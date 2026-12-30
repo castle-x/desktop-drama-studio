@@ -1,0 +1,48 @@
+{
+  "id": "1230-175629-0aec",
+  "scene": "s3",
+  "by": "AI",
+  "at": "2026-12-30T17:56:29",
+  "width": 432,
+  "height": 768,
+  "frames": 497,
+  "clips": [
+    [
+      0,
+      497,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 120,
+        "b": 201,
+        "z": 1.8,
+        "x": 250,
+        "y": 380,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "scale": 2.5,
+  "touch": true,
+  "system": "ios",
+  "rendered": 1798630200,
+  "effects": [
+    {
+      "id": "hum",
+      "at": 86,
+      "volume": 0.7
+    },
+    {
+      "id": "thud",
+      "at": 395,
+      "volume": 0.7
+    }
+  ]
+}

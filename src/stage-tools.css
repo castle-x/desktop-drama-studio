@@ -1,0 +1,267 @@
+/* 只在工作台里看得到、不进成片的东西：剧本驱动的指针，和歌单选段窗口。 */
+#actor {
+  position: absolute;
+  z-index: 2147483647;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  filter: drop-shadow(1px 1px 1px #0006);
+}
+#actor[hidden] {
+  display: none;
+}
+#actor svg {
+  display: block;
+  transform-origin: 0 0;
+  transition: scale 60ms;
+}
+#actor i {
+  position: absolute;
+  top: -15px;
+  left: -15px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgb(255 255 255 / 0.6);
+  border-radius: 50%;
+  background: rgb(120 120 120 / 0.35);
+  transition: scale 60ms;
+}
+#actor[data-down] i {
+  scale: 0.8;
+  background: rgb(120 120 120 / 0.6);
+}
+#actor[data-down] svg {
+  scale: 0.86;
+}
+#actor b {
+  position: absolute;
+  top: 20px;
+  left: 14px;
+  padding: 3px 9px 4px;
+  border-radius: 99px;
+  background: #111;
+  color: #fff;
+  font: 500 12px/16px 'PingFang SC', sans-serif;
+  white-space: nowrap;
+}
+#actor b:empty {
+  display: none;
+}
+#hook-editor {
+  --ink: #111;
+  --muted: #646464;
+  --line: #d9d9d9;
+  --well: #f0f0f0;
+  --lit: #e4e4e4;
+  --panel: #fff;
+  --peak: #b9b9b9;
+  inset: 0;
+  width: 820px;
+  max-width: 94vw;
+  max-height: 92vh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.3);
+  font: 13px/1.5 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+[data-theme='dark'] #hook-editor {
+  --ink: #eee;
+  --muted: #aaa;
+  --line: #303030;
+  --well: #202020;
+  --lit: #2e2e2e;
+  --panel: #181818;
+  --peak: #5c5c5c;
+}
+#hook-editor::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+#hook-editor header {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 8px 0 20px;
+}
+#hook-editor header strong {
+  margin-right: auto;
+  font-size: 16px;
+  font-weight: 600;
+}
+#hook-editor button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--well);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+#hook-editor :focus-visible {
+  outline: none;
+}
+#hook-editor button:is(:hover, :focus-visible) {
+  background: var(--lit);
+}
+#hook-editor #hc {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: none;
+  font-size: 20px;
+}
+#hook-editor #hc:hover {
+  background: var(--well);
+}
+.hook-grid {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+}
+#hook-editor nav {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  max-height: 440px;
+  padding: 4px 8px 12px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#hook-editor nav button {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  overflow: hidden;
+  background: none;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#hook-editor nav button:is(:hover, .over) {
+  background: var(--well);
+}
+#hook-editor nav button[aria-pressed='true'] {
+  background: var(--lit);
+}
+#hook-editor section {
+  align-self: center;
+  min-width: 0;
+  padding: 12px 24px 24px 16px;
+}
+#hook-editor h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#hook-editor p {
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+#hook-editor .import {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hook-editor section:has(.cut[hidden]) .import {
+  height: 120px;
+}
+.waveform {
+  position: relative;
+  height: 104px;
+  border-radius: 8px;
+  background: var(--well);
+  touch-action: none;
+  cursor: crosshair;
+}
+.waveform canvas {
+  width: 100%;
+  height: 100%;
+  color: var(--ink);
+  border-color: var(--peak);
+}
+.waveform .region {
+  position: absolute;
+  inset: 0 auto;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  cursor: grab;
+}
+.waveform i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  border-radius: 4px;
+  background: var(--ink);
+  cursor: ew-resize;
+}
+.waveform i:first-child {
+  left: -5px;
+}
+.waveform i:last-child {
+  right: -5px;
+}
+.waveform b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #e5484d;
+  pointer-events: none;
+}
+#hook-editor :is(.hook-ruler, .bounds, .listen, footer) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#hook-editor .hook-ruler {
+  justify-content: space-between;
+  margin: 6px 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#hook-editor :is(output, .hook-ruler) {
+  font-variant-numeric: tabular-nums;
+}
+#hook-editor output {
+  margin-left: auto;
+}
+#hook-editor input[type='number'] {
+  width: 84px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  appearance: textfield;
+}
+#hook-editor input[type='number']::-webkit-inner-spin-button {
+  display: none;
+}
+#hook-editor .listen {
+  margin-top: 14px;
+}
+#hook-editor .listen label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+#hook-editor input[type='checkbox'] {
+  accent-color: var(--ink);
+}
+#hook-editor footer {
+  justify-content: end;
+  margin-top: 20px;
+}
+#hook-editor #audition {
+  background: var(--ink);
+  color: var(--panel);
+}

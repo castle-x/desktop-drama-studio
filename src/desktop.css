@@ -1,0 +1,1288 @@
+[hidden] {
+  display: none !important;
+}
+button,
+[data-action],
+[data-launch],
+.oo08-group-head,
+.oo08-popup-close {
+  cursor: pointer;
+}
+#xp-desktop {
+  font:
+    12px Tahoma,
+    'SimSun',
+    'Songti SC',
+    sans-serif;
+}
+.desktop-icon {
+  width: 72px;
+  height: 70px;
+}
+.desktop-icon img {
+  pointer-events: none;
+}
+.xp-taskbar {
+  z-index: 100000;
+}
+.taskbar-btn {
+  flex: 1;
+  min-width: 0;
+}
+.taskbar-btn span,
+.song,
+.player li span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#xp-ctx,
+#start-menu,
+#xp-balloon,
+#oo-popup {
+  z-index: 100001;
+}
+#start-menu {
+  position: absolute;
+  bottom: 26px;
+  left: 0;
+  width: 225px;
+  border: 2px solid #1664c6;
+  border-bottom: solid 14px #2c7edc;
+  background: white;
+  border-radius: 6px 6px 0 0;
+  box-shadow: 3px 3px 6px #0006;
+}
+#start-menu header {
+  padding: 12px;
+  color: white;
+  font:
+    bold 15px Tahoma,
+    sans-serif;
+  background: linear-gradient(#1260ce, #3989e8);
+  border-bottom: 2px solid orange;
+}
+#start-menu div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+}
+#start-menu div:hover {
+  background: #316ac5;
+  color: white;
+}
+#xp-desktop .maximized {
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: calc(100% - 26px) !important;
+}
+#xp-desktop #win-ooPanel.maximized {
+  left: auto !important;
+  right: 0;
+  width: 248px !important;
+}
+.xp-start-btn:hover,
+.taskbar-btn:hover,
+.xp-btn:hover,
+.oo08-panel-footer img:hover {
+  filter: brightness(1.16);
+}
+[data-action]:active,
+.taskbar-btn:active,
+.xp-start-btn:active {
+  filter: brightness(0.86);
+}
+.oo08-ctrl:hover {
+  background: linear-gradient(#b5f1ff, #378be4 55%, #286dbd);
+}
+.oo08-ctrl.close:hover {
+  background: linear-gradient(#ffbf91, #ee4c23 56%, #c22503);
+}
+.oo08-tab:hover,
+.tools button:hover,
+.strip-buttons button:hover,
+.oo-pop button:hover {
+  background: #fff8df59;
+  box-shadow: inset 0 0 0 1px #438fd9;
+}
+.oo08-history-link:hover {
+  color: #004cd6;
+  text-decoration: underline;
+}
+.oo08-chat-left .oo08-btn:hover {
+  background: linear-gradient(white, #b1e3ff);
+  border-color: #1464b4;
+}
+.oo08-chat-left .send:hover {
+  background: linear-gradient(#fffceb, #ffce65);
+}
+.oo08-win,
+.oo08-real-input,
+.oo08-chat-log {
+  font:
+    12px/1.5 Tahoma,
+    SimSun,
+    'Songti SC',
+    sans-serif;
+}
+.oo08-real-input {
+  line-height: 1.45;
+}
+.oo08-chat-log > * {
+  flex: none;
+}
+.oo08-chat-right {
+  width: 138px;
+}
+
+.oo08-input-box.interactive {
+  height: 78px !important;
+}
+.oo08-input-box:focus-within {
+  border-color: #3185ce;
+}
+.search {
+  background: transparent;
+  border: none;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  font:
+    12px Tahoma,
+    sans-serif;
+  user-select: text;
+}
+.folded .oo08-contact {
+  display: none;
+}
+.folded .oo08-green-tri {
+  transform: rotate(-90deg);
+}
+.oo-pop {
+  position: absolute;
+  bottom: 140px;
+  left: 10px;
+  background: #f5fbff;
+  border: 1px solid #518ccd;
+  padding: 5px;
+  box-shadow: 2px 3px 6px #22446656;
+  z-index: 9;
+}
+.oo-pop[data-menu='faces'] {
+  display: grid;
+  grid-template-columns: repeat(8, 30px);
+}
+.oo-pop button {
+  padding: 3px;
+  border: 1px solid #e1ecfa;
+  background: white;
+  color: #134f88;
+}
+.oo-pop[data-menu='history'] {
+  width: 490px;
+}
+.oo-pop .oo08-chat-log {
+  height: 205px;
+  background: white;
+  overflow: auto;
+}
+#win-cmd,
+#win-notepad {
+  width: 684px;
+  height: 483px;
+  flex-direction: column;
+}
+.terminal {
+  background: black;
+  color: #c0c0c0;
+  overflow-y: scroll;
+  flex: 1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    14px/18px 'Courier New',
+    SimSun,
+    'Songti SC',
+    monospace;
+  cursor: text;
+}
+.terminal span,
+.terminal b {
+  user-select: text;
+  font: inherit;
+}
+.terminal textarea,
+#win-notepad textarea {
+  user-select: text;
+  resize: none;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  vertical-align: top;
+  outline: 0;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+}
+.terminal textarea {
+  caret-color: currentColor;
+}
+#win-notepad textarea {
+  flex: 1;
+  background: white;
+  padding: 3px;
+  overflow: auto;
+  font:
+    15px/1.4 SimSun,
+    monospace;
+}
+.terminal {
+  position: relative;
+}
+.terminal.block-caret textarea {
+  caret-color: transparent;
+}
+.cmd-caret {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+  width: 1ch;
+  height: 2px;
+  background: currentColor;
+  animation: blink 1.06s steps(1) infinite;
+}
+.block-caret:focus-within .cmd-caret {
+  display: block;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+#xp-desktop .maximized .oo08-ctrl.max span {
+  box-shadow:
+    2px -2px 0 #3688d8,
+    3px -3px 0 white;
+}
+#boot {
+  position: absolute;
+  inset: 0;
+  z-index: 200000;
+}
+.terminal {
+  -webkit-font-smoothing: auto;
+}
+#xp-desktop:focus {
+  outline: none;
+}
+#xp-ctx,
+#xp-ctx .xp-context-menu {
+  width: 146px;
+  background: white;
+  border: 1px solid #aca899;
+  padding: 2px;
+  box-shadow: 3px 3px 4px #0005;
+  z-index: 100010;
+  font:
+    12px/1 Tahoma,
+    SimSun,
+    'Songti SC',
+    sans-serif;
+}
+#xp-ctx .xp-context-menu {
+  width: max-content;
+  min-width: 150px;
+}
+#xp-ctx .xp-menu-item {
+  position: relative;
+  cursor: default;
+  white-space: nowrap;
+  line-height: 20px;
+  height: 20px;
+  font-size: 12px;
+  padding: 0 22px;
+  justify-content: flex-start;
+}
+#xp-ctx .xp-menu-item b {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  background: center/16px no-repeat;
+  text-align: center;
+  font:
+    13px/16px Tahoma,
+    sans-serif;
+}
+#xp-ctx [aria-haspopup]:after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  border: 4px solid transparent;
+  border-right: 0;
+  border-left: 4px solid currentColor;
+}
+#xp-ctx .xp-menu-sep {
+  margin: 3px 3px;
+  background: #aca899;
+}
+#xp-ctx .disabled {
+  color: #aca899;
+}
+.desktop-icon .xp-rename {
+  width: 74px;
+  min-height: 19px;
+  border: 1px solid #000;
+  color: black;
+  background: white;
+  text-align: center;
+  position: relative;
+  z-index: 5;
+  font:
+    12px Tahoma,
+    SimSun,
+    'Songti SC';
+  pointer-events: auto;
+  user-select: text;
+  outline: 0;
+}
+.desktop-icon:has(.xp-rename) {
+  z-index: 4;
+}
+.shell-panel {
+  z-index: 100003;
+  top: 15%;
+  left: calc(50% - 165px);
+  width: 330px;
+  color: #000;
+  font:
+    12px/1.6 Tahoma,
+    SimSun,
+    'Songti SC',
+    sans-serif;
+}
+.shell-panel .xp-win-titlebar {
+  cursor: default;
+}
+.shell-panel .xp-ctrl {
+  padding: 0;
+  color: white;
+  font: bold 16px Tahoma;
+}
+.shell-body,
+.shell-panel footer {
+  background: #ece9d8;
+}
+.shell-body {
+  padding: 12px 10px 6px;
+}
+.shell-panel fieldset {
+  border: 1px solid #aca899;
+  padding: 9px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.shell-panel footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 5px 10px 10px;
+}
+.shell-panel textarea,
+.xp-empty-folder {
+  background: white;
+  width: 100%;
+  height: 190px;
+  border: 1px inset #ccc;
+  user-select: text;
+  resize: none;
+}
+.xp-wall {
+  width: 174px;
+  height: 136px;
+  border: 7px ridge #bbb;
+  background-size: cover;
+  background-position: center;
+  margin: 0 auto 14px;
+}
+.wall-options {
+  margin: 3px 0 9px;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 1px inset #aaa;
+}
+.wall-options button {
+  font: inherit;
+  color: #000;
+  padding: 0 5px;
+  text-align: left;
+  background: white;
+  border: 0;
+}
+.wall-options .chosen {
+  background: #316ac5;
+  color: white;
+}
+.wall-options.colors {
+  flex-direction: row;
+}
+.wall-options.colors button {
+  height: 22px;
+  flex: 1;
+  border: 2px solid white;
+}
+.wall-options.colors button:hover {
+  border-color: #316ac5;
+}
+
+/* Keep the header and data on the same columns at the compact Explorer width. */
+#win-explorer .exp-list-head,
+#win-explorer .exp-row {
+  display: grid;
+  grid-template-columns: minmax(117px, 1fr) 46px 65px 116px;
+  white-space: nowrap;
+}
+#win-explorer .exp-list-head > div,
+#win-explorer .exp-row > div {
+  width: auto;
+  min-width: 0;
+  padding-inline: 4px;
+}
+#win-explorer .exp-col-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#win-explorer .exp-col-date {
+  font-size: 10px;
+}
+
+/* XP consoles were hosted by CSRSS and retained the classic non-client area. */
+#win-cmd {
+  border-radius: 0;
+  background: #d4d0c8;
+  padding: 4px;
+  box-shadow:
+    inset 1px 1px #d4d0c8,
+    inset -1px -1px #404040,
+    inset 2px 2px white,
+    inset -2px -2px #808080;
+}
+#win-cmd .xp-win-titlebar {
+  margin: 0 0 1px;
+  height: 20px;
+  padding: 0 2px;
+  font:
+    bold 12px/16px Tahoma,
+    SimSun,
+    sans-serif;
+  text-shadow: none;
+  background: linear-gradient(90deg, #0a246a, #a6caf0);
+}
+#win-cmd.inactive .xp-win-titlebar {
+  background: linear-gradient(90deg, #808080, #c0c0c0);
+  color: #d4d0c8;
+}
+#win-cmd.maximized {
+  padding: 0;
+  box-shadow: none;
+}
+#win-cmd .xp-win-controls {
+  gap: 0;
+}
+#win-cmd .xp-ctrl,
+.cmd-scroll button,
+.cmd-scroll i {
+  border: 0;
+  border-radius: 0;
+  width: 16px;
+  height: 14px;
+  opacity: 1;
+  color: black;
+  filter: none;
+  background: #d4d0c8;
+  box-shadow:
+    inset 1px 1px white,
+    inset -1px -1px #404040,
+    inset 2px 2px #d4d0c8,
+    inset -2px -2px #808080;
+}
+#win-cmd .xp-ctrl.close {
+  margin-left: 2px;
+}
+#win-cmd .xp-ctrl.close::before {
+  width: 9px;
+  height: 8px;
+}
+#win-cmd .xp-ctrl[data-action='min']::before {
+  height: 2px;
+  width: 6px;
+  left: 4px;
+  bottom: 4px;
+}
+#win-cmd .xp-ctrl[data-action='max']::before {
+  width: 9px;
+  height: 8px;
+  border-top-width: 2px;
+}
+#win-cmd.maximized .xp-ctrl[data-action='max']::before,
+#win-cmd.maximized .xp-ctrl[data-action='max']::after {
+  width: 7px;
+  height: 6px;
+}
+#win-cmd .xp-ctrl:active,
+.cmd-scroll button:active {
+  box-shadow:
+    inset 1px 1px #404040,
+    inset -1px -1px white,
+    inset 2px 2px #808080;
+}
+#win-cmd .xp-ctrl:active::before,
+#win-cmd .xp-ctrl:active::after {
+  margin: 2px 0 0 2px;
+}
+.cmd-body {
+  display: flex;
+  flex: 1;
+  border: 2px inset #eee;
+  min-height: 0;
+}
+.terminal {
+  scrollbar-width: none;
+  min-width: 0;
+}
+.cmd-scroll {
+  display: flex;
+  flex-direction: column;
+  width: 17px;
+  background: repeating-conic-gradient(white 0 25%, #d4d0c8 0 50%) 0 0 / 2px 2px;
+}
+.cmd-scroll div {
+  flex: 1;
+  position: relative;
+}
+.cmd-scroll i {
+  position: absolute;
+  width: 100%;
+}
+.cmd-scroll button {
+  width: 100%;
+  padding: 0;
+  cursor: default;
+  display: block;
+  height: 17px;
+  background: #d4d0c8
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M0 5L4.5 0 9 5Z'/%3E%3C/svg%3E")
+    center no-repeat;
+}
+.cmd-scroll button:last-child {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M0 1L4.5 6 9 1Z'/%3E%3C/svg%3E");
+}
+.terminal::after {
+  content: '';
+  display: block;
+  height: var(--buffer-space);
+}
+#win-explorer:not(.maximized) .exp-statusbar::after {
+  content: '';
+  margin: auto -6px 1px auto;
+  width: 13px;
+  height: 13px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  background: repeating-linear-gradient(135deg, white 0 1px, #aca899 1px 3px, transparent 3px 4px);
+}
+#win-explorer.inactive .exp-row.selected {
+  color: black;
+  background: #ece9d8;
+}
+
+/* Notification area, connection status and power dialogs */
+#tray-net,
+.xp-speaker {
+  display: flex;
+  align-items: center;
+  position: relative;
+  cursor: default;
+}
+.xp-speaker.muted:after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  background: linear-gradient(135deg, transparent 38%, red 38% 62%, transparent 62%), white;
+  border: 1px solid red;
+  border-radius: 50%;
+  pointer-events: none;
+}
+#xp-tray-popup {
+  position: absolute;
+  bottom: 26px;
+  right: 45px;
+  z-index: 100020;
+  color: black;
+}
+#xp-tray-popup .xp-context-menu {
+  position: static;
+  width: 154px;
+  box-shadow: 3px 3px 4px #0005;
+}
+#xp-tray-popup .xp-menu-item {
+  font-size: 12px;
+  justify-content: flex-start;
+  height: 21px;
+  padding: 0 6px;
+  cursor: default;
+}
+#xp-tray-popup .xp-menu-item b {
+  width: 18px;
+}
+#xp-tray-popup .xp-menu-item:hover {
+  color: white;
+  background: #316ac5;
+}
+#xp-tray-popup .xp-menu-item:first-child {
+  font-weight: bold;
+}
+.xp-volume {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: #ece9d8;
+  border: 2px outset #f7f5eb;
+  padding: 9px;
+  box-shadow: 2px 2px 4px #0004;
+}
+.xp-volume label {
+  display: flex;
+  align-items: center;
+}
+.xp-volume [type='range'] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  height: 92px;
+  accent-color: #598fd7;
+}
+#xp-balloon {
+  bottom: 42px;
+  right: 39px;
+  width: 222px;
+  padding: 8px 9px 10px;
+  font-size: 12px;
+  cursor: default;
+}
+#xp-balloon::after {
+  bottom: -15px;
+  right: var(--tip, 31px);
+  border-width: 15px 0 0 14px;
+}
+#xp-balloon .balloon-head > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.net-status fieldset {
+  border: 1px solid #b7b7aa;
+  border-radius: 4px;
+  padding: 8px 14px;
+}
+.net-status legend {
+  color: #0046d5;
+}
+.net-status p {
+  margin: 5px;
+}
+.net-status p span {
+  float: right;
+  width: 55%;
+}
+.net-status fieldset div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.net-status footer {
+  display: flex;
+  justify-content: space-between;
+}
+#start-menu {
+  border-bottom: 2px solid #1764c6;
+}
+#start-menu footer {
+  padding: 6px;
+  background: linear-gradient(#4499ef, #1864ce);
+  text-align: right;
+}
+#start-menu button {
+  background: none;
+  border: 0;
+  color: white;
+  font:
+    12px SimSun,
+    'Songti SC',
+    sans-serif;
+  padding: 3px;
+}
+#start-menu button:hover {
+  background: #165cc3;
+}
+#start-menu b {
+  display: inline-block;
+  vertical-align: middle;
+  line-height: 19px;
+  font-size: 17px;
+  width: 21px;
+  border-radius: 3px;
+  background: linear-gradient(#ff9862, #ce2906);
+  border: 1px solid white;
+}
+#power-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 210000;
+  display: grid;
+  place-items: center;
+  background: black;
+  color: white;
+}
+[data-power='confirm'] #power-screen {
+  background: #0005;
+  backdrop-filter: grayscale(1);
+}
+.xp-power {
+  width: 316px;
+  background: #003399;
+  border: 1px solid #00205b;
+  font:
+    12px Tahoma,
+    SimSun,
+    'Songti SC',
+    sans-serif;
+  box-shadow: 2px 3px 5px #0006;
+}
+.xp-power header svg {
+  width: 32px;
+  height: 32px;
+  transform: skew(-10deg);
+}
+.xp-power header {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  font-size: 19px;
+}
+.xp-power > div {
+  display: flex;
+  padding: 18px 6px 16px;
+  background: linear-gradient(90deg, #5890e4, #86adf1, #5c8de4);
+  border-block: 2px solid #b4cef9;
+}
+.xp-power > div button {
+  background: none;
+  color: white;
+  width: 33.33%;
+  border: none;
+  font:
+    bold 12px SimSun,
+    'Songti SC',
+    sans-serif;
+  text-shadow: 1px 1px #29518e;
+}
+.xp-power button i {
+  display: block;
+  margin: 0 auto 8px;
+  border: 1px solid white;
+  height: 34px;
+  width: 34px;
+  border-radius: 5px;
+  box-shadow:
+    inset 1px 2px 3px #fffb,
+    inset -1px -1px 3px #0004,
+    1px 2px 2px #174891;
+  background: linear-gradient(#ffb636, #ec7900);
+  font: 25px/31px Arial;
+}
+.xp-power button:nth-child(2) i {
+  background: linear-gradient(#ff896d, #db2c0c);
+}
+.xp-power button:nth-child(3) i {
+  background: linear-gradient(#9be565, #329224);
+}
+.xp-power button:hover i {
+  filter: brightness(1.25);
+}
+.xp-power button:active i {
+  filter: brightness(0.85);
+}
+.xp-power footer {
+  padding: 9px;
+  display: flex;
+  justify-content: end;
+}
+.xp-power footer button {
+  color: #111;
+  min-width: 60px;
+}
+.xp-end {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse at 15% 22%, #95b8fa, #5a7edc 55%);
+  display: grid;
+  place-items: center;
+  border-block: 75px solid #003399;
+  box-shadow:
+    inset 0 2px #ccdfff,
+    inset 0 -2px #f89a36;
+}
+.xp-end > div {
+  text-align: right;
+  font: italic bold 40px/1 Arial;
+  text-shadow: 2px 2px #294f9c;
+}
+.xp-end svg {
+  height: 68px;
+  width: 68px;
+  float: left;
+  margin: 0 12px 0 0;
+  transform: skew(-10deg);
+  filter: drop-shadow(1px 2px 2px #163889);
+}
+.xp-end small {
+  display: block;
+  text-align: left;
+  font-size: 14px;
+  padding-top: 5px;
+}
+.xp-end sup {
+  color: #ff7919;
+  font-size: 21px;
+  vertical-align: top;
+}
+.xp-end p {
+  clear: both;
+  padding-top: 16px;
+  font:
+    bold 18px SimSun,
+    'Songti SC',
+    sans-serif;
+  margin-top: 24px;
+}
+
+/* IE 6 chrome and local start pages */
+#win-ie {
+  width: 900px;
+  height: 610px;
+  flex-direction: column;
+  color: black;
+}
+#win-ie button {
+  background: none;
+  border: 1px solid transparent;
+  font: inherit;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 1px 5px;
+  cursor: default;
+  white-space: nowrap;
+}
+#win-ie button:hover {
+  border: 1px solid #a9a696;
+  box-shadow: inset 1px 1px white;
+  background: #fff8;
+}
+#win-ie button:active {
+  box-shadow: inset 1px 1px #999;
+}
+#win-ie button:disabled {
+  filter: grayscale(1);
+  opacity: 0.52;
+}
+#win-ie img {
+  vertical-align: middle;
+  object-fit: contain;
+}
+.ie-menu,
+.ie-tools,
+.ie-address,
+#win-ie footer {
+  display: flex;
+  align-items: center;
+  background: #ece9d8;
+  box-shadow:
+    inset 0 1px white,
+    inset 0 -1px #c4bfaf;
+  flex: none;
+}
+.ie-menu {
+  height: 23px;
+}
+.ie-menu span {
+  margin-left: auto;
+  width: 39px;
+  text-align: center;
+  background: white;
+}
+.ie-tools {
+  height: 37px;
+  gap: 2px;
+}
+.ie-tools button {
+  height: 31px;
+}
+.ie-tools b {
+  font: bold 25px/1 Arial;
+  text-shadow: 1px 1px 1px #837861;
+}
+.ie-tools button:nth-child(2),
+.ie-tools button:nth-child(5) {
+  margin-right: 7px;
+}
+.ie-tools:before,
+.ie-menu:before,
+.ie-address:before {
+  content: '';
+  width: 2px;
+  height: 70%;
+  margin: 0 4px;
+  box-shadow:
+    -1px 0 white,
+    1px 0 #bab7a9;
+}
+.ie-address {
+  height: 25px;
+}
+.ie-address label {
+  margin-right: 6px;
+  color: #555;
+}
+.ie-address div {
+  background: white;
+  display: flex;
+  align-items: center;
+  border: 1px solid #7f9db9;
+  flex: 1;
+  padding-left: 2px;
+  height: 20px;
+}
+.ie-address input {
+  border: none;
+  flex: 1;
+  outline: none;
+  font:
+    12px Tahoma,
+    sans-serif;
+  user-select: text;
+}
+#win-ie .ie-address div button {
+  background: linear-gradient(105deg, #e1edff, #a4bde7);
+  color: #294a92;
+  width: 17px;
+  font-size: 10px;
+}
+.ie-fly {
+  position: absolute;
+  top: 52px;
+  z-index: 3;
+  min-width: 130px;
+  background: white;
+  border: 1px solid #888;
+  box-shadow: 2px 3px 3px #0004;
+  padding: 3px;
+}
+#win-ie .ie-fly button {
+  display: flex;
+  width: 100%;
+  height: 21px;
+  justify-content: start;
+  padding-left: 16px;
+}
+#win-ie .ie-fly button:hover,
+#win-ie .ie-menu button:hover {
+  color: white;
+  background: #316ac5;
+  box-shadow: none;
+}
+.ie-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  background: white;
+  border: 2px inset #eee;
+}
+.ie-body aside {
+  width: 154px;
+  overflow: auto;
+  flex: none;
+  padding: 8px;
+  border-right: 3px ridge #ece9d8;
+  background: #fafafa;
+  line-height: 24px;
+}
+.ie-body aside button {
+  float: right;
+}
+.ie-body article {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-color: #b8cbeb #f3f1eb;
+  line-height: 1.65;
+  font-family: SimSun, 'Songti SC', serif;
+  padding: 5px 9px 16px;
+}
+.ie-body a {
+  text-decoration: none;
+  color: #003399;
+  cursor: pointer;
+}
+.ie-body a:hover {
+  text-decoration: underline;
+  color: #f00;
+}
+.ie-body article > * {
+  max-width: 960px;
+  margin-inline: auto;
+}
+#win-ie footer {
+  height: 21px;
+  gap: 4px;
+  padding: 1px 35px 1px 4px;
+}
+#win-ie footer span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#win-ie footer i {
+  height: 17px;
+  width: 138px;
+  border-inline: 2px groove white;
+}
+.gao-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 6px;
+  text-align: center;
+}
+.gao-head > b {
+  font: bold italic 36px/1 Arial;
+  color: #128900;
+  letter-spacing: -2px;
+}
+.gao-head em {
+  color: #ff6200;
+}
+.gao-head small {
+  font:
+    bold 16px SimSun,
+    'Songti SC',
+    serif;
+  letter-spacing: 1px;
+  color: #137d02;
+  margin-left: 5px;
+}
+.ie-search {
+  background: #f1f7ff;
+  border: 1px solid #98bdea;
+  padding: 3px 0 9px;
+  text-align: center;
+}
+#win-ie .ie-search div button {
+  padding: 1px 9px;
+  color: #003399;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#win-ie .ie-search div button.sel {
+  font-weight: bold;
+  color: black;
+  text-decoration: none;
+}
+.ie-search label {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+}
+.ie-search input {
+  width: 48%;
+  height: 25px;
+  font: 15px Arial;
+  padding: 2px 4px;
+  border: 2px inset #ddd;
+  user-select: text;
+}
+.ie-body strong {
+  color: #e00;
+  font: bold 22px Arial;
+}
+.ie-body strong svg {
+  height: 1.05em;
+  margin: 0 0.08em;
+  vertical-align: -0.18em;
+}
+#win-ie .ie-search label button {
+  height: 26px;
+  font-size: 14px;
+  padding: 0 12px;
+  background: linear-gradient(#fff, #dad9d4);
+  border: 1px solid #777;
+}
+.gao-tips {
+  text-align: center;
+  line-height: 26px;
+  color: #777;
+}
+.gao-cols {
+  display: grid;
+  grid-template-columns: 18% 1fr;
+  gap: 7px;
+  font-size: 14px;
+  min-width: 650px;
+}
+.gao-cols aside,
+.gao-famous,
+.gao-groups {
+  border: 1px solid #8bb6e4;
+  text-align: center;
+}
+.gao-cols aside {
+  width: auto;
+  background: #f1f7ff;
+  padding: 0;
+  line-height: 26px;
+}
+.gao-cols h4,
+.ie-site h4,
+.ie-results h4 {
+  margin: 0;
+  background: #deefff;
+  color: #15559a;
+  line-height: 25px;
+  font-size: 13px;
+}
+.gao-cols aside a {
+  display: inline-block;
+  width: 50%;
+  font-size: 12px;
+}
+.gao-famous {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  line-height: 27px;
+  padding: 3px 0;
+  margin-bottom: 6px;
+}
+.gao-famous a:nth-child(5n) {
+  color: #128000;
+}
+.gao-famous a:nth-child(7n) {
+  color: #e00;
+}
+.gao-groups > div {
+  display: grid;
+  grid-template-columns: 60px repeat(6, 1fr);
+  line-height: 27px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.gao-groups > div:nth-child(odd) {
+  background: #f0f7ff;
+}
+.gao-groups a:first-child {
+  color: #087c0c;
+  font-weight: bold;
+}
+.ie-body center {
+  color: #777;
+  margin-top: 12px;
+}
+.ie-baidoo,
+.ie-site {
+  text-align: center;
+  font-size: 14px;
+  padding: 15px;
+}
+.ie-baidoo {
+  padding-top: 76px;
+}
+.ie-baidoo > strong {
+  font-size: 54px;
+}
+.ie-baidoo .ie-search {
+  background: white;
+  border: 0;
+  margin: 16px auto;
+}
+.ie-baidoo label strong {
+  display: none;
+}
+.ie-site h1 {
+  color: #d51500;
+  font: italic bold 32px Arial;
+}
+.ie-site h4 {
+  margin: 14px 0;
+}
+.ie-results {
+  padding: 10px 20px;
+}
+.ie-results a {
+  font-size: 16px;
+  color: #00c;
+  text-decoration: underline;
+}
+.ie-results em {
+  color: green;
+  font-style: normal;
+}
+.ie-error {
+  width: 440px;
+  margin: 24px;
+  font-size: 14px;
+}
+.ie-music,
+.ie-forum {
+  padding: 6px 20px;
+  font-size: 14px;
+}
+.ie-music > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.ie-music h2,
+.ie-forum h2 {
+  color: #183994;
+}
+.ie-music h4,
+.ie-forum h4 {
+  padding: 4px 10px;
+  background: #e5efff;
+  color: #174a92;
+  border-top: 1px solid #86a5d5;
+}
+.ie-forum > div {
+  padding: 6px;
+  border-bottom: 1px dashed #d6deea;
+}
+.ie-forum span {
+  float: right;
+  color: #686868;
+}
+.ie-music a,
+.ie-forum a {
+  text-decoration: underline;
+  color: #00c;
+}

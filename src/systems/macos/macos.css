@@ -1,0 +1,1455 @@
+/* 水果电脑，浅色。尺寸按真机的点数：菜单栏 30，工具栏 52，按钮 36，红绿灯 14 间距 23，侧栏内缩 8。 */
+.mac {
+  --ink: rgb(0 0 0 / 0.85);
+  --soft: rgb(0 0 0 / 0.5);
+  --faint: rgb(0 0 0 / 0.28);
+  --line: rgb(0 0 0 / 0.09);
+  --lit: rgb(0 0 0 / 0.075);
+  --blue: #0088ff;
+  --rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.55), inset 1px 1px 1px -0.5px rgb(255 255 255 / 0.95), inset -1px -1px 1px -0.5px rgb(255 255 255 / 0.75);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #2f7fd8 url('../../../assets/macos/wallpaper.webp') center / cover;
+  color: var(--ink);
+  font:
+    13px/16px -apple-system,
+    'PingFang SC',
+    sans-serif;
+  cursor: default;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+.mac *,
+.mac *::before {
+  box-sizing: border-box;
+}
+.mac :is(h1, h2, p, pre) {
+  margin: 0;
+  font: inherit;
+}
+.mac button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+.mac :is(input, textarea) {
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  caret-color: var(--blue);
+  resize: none;
+  user-select: text;
+}
+.mac :is(input, textarea)::placeholder {
+  color: var(--soft);
+}
+.mac ::selection {
+  background: #b3d7ff;
+}
+/* 模糊层自己带圆角，不靠外层裁：外层裁不住它，缩小显示时会露出直角 */
+.mac-frost {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  backdrop-filter: var(--frost);
+}
+.mac-glyph {
+  flex: none;
+  display: block;
+}
+
+/* 菜单栏 */
+.mac-bar {
+  position: absolute;
+  z-index: 40;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  height: 30px;
+  padding: 3px 9px;
+  color: #fff;
+  text-shadow: 0 0 6px rgb(0 40 100 / 0.35);
+}
+.mac-bar nav,
+.mac-status {
+  display: flex;
+  align-items: center;
+}
+.mac-bar nav > span,
+.mac-status > * {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.mac-bar nav > :nth-child(2) {
+  font-weight: 700;
+}
+.mac-bar .mac-lit {
+  background: rgb(255 255 255 / 0.28);
+}
+.mac-status > * {
+  padding: 0 7px;
+}
+.mac-status time {
+  padding-right: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.mac-battery::before {
+  content: '';
+  width: 23px;
+  height: 11.5px;
+  border: 1px solid rgb(255 255 255 / 0.6);
+  border-radius: 4px;
+}
+.mac-battery::after {
+  content: '';
+  width: 1.5px;
+  height: 4px;
+  margin-left: 1px;
+  border-radius: 0 2px 2px 0;
+  background: rgb(255 255 255 / 0.6);
+}
+.mac-battery {
+  position: relative;
+}
+.mac-battery i {
+  position: absolute;
+  left: 9px;
+  width: 16px;
+  height: 7.5px;
+  border-radius: 2.2px;
+  background: #fff;
+}
+.mac-offline {
+  opacity: 0.45;
+}
+
+/* 无线网菜单 */
+.mac-nets {
+  width: 268px;
+  padding: 9px;
+}
+.mac-nets p {
+  padding: 0 6px 5px;
+  color: var(--soft);
+  font-size: 11px;
+  font-weight: 600;
+}
+.mac-net-head,
+.mac-net {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+.mac-net {
+  gap: 9px;
+  height: 34px;
+}
+.mac-net span {
+  flex: 1;
+}
+.mac-net em {
+  color: var(--soft);
+  font-size: 11px;
+  font-style: normal;
+}
+.mac-net i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--lit);
+}
+.mac-joined i {
+  background: var(--blue);
+  color: #fff;
+}
+.mac .mac-switch {
+  width: 38px;
+  height: 22px;
+  padding: 2px;
+  border-radius: 11px;
+  background: rgb(0 0 0 / 0.16);
+  transition: background-color 0.2s;
+}
+.mac-switch i {
+  display: block;
+  width: 22px;
+  height: 18px;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  transition: translate 0.2s;
+}
+.mac .mac-switch[aria-checked='true'] {
+  background: var(--blue);
+}
+.mac-switch[aria-checked='true'] i {
+  translate: 12px;
+}
+
+/* 登录画面 */
+.mac-locked > :not(.mac-login, .boot) {
+  visibility: hidden;
+}
+.mac-login {
+  position: absolute;
+  z-index: 80;
+  inset: 0;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 1px 8px rgb(0 30 80 / 0.35);
+}
+.mac-login header {
+  position: absolute;
+  inset: 11% 0 auto;
+}
+.mac-login header span {
+  display: block;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+}
+.mac-login header b {
+  font-size: 92px;
+  font-weight: 600;
+  line-height: 100px;
+  font-variant-numeric: tabular-nums;
+}
+.mac-login form {
+  position: absolute;
+  inset: auto 0 9%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+.mac-login-face {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(#8fa6c8, #5d7599);
+  font-size: 24px;
+  font-style: normal;
+  font-weight: 600;
+}
+.mac-login-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mac-login strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.mac-login label {
+  display: flex;
+  align-items: center;
+  width: 172px;
+  height: 30px;
+  padding: 0 5px 0 13px;
+  border-radius: 15px;
+  background: rgb(255 255 255 / 0.26);
+  text-shadow: none;
+}
+.mac-login input {
+  flex: 1;
+  min-width: 0;
+  color: #fff;
+  caret-color: #fff;
+}
+.mac-login input::placeholder {
+  color: rgb(255 255 255 / 0.72);
+}
+.mac-login button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.3);
+}
+
+/* 菜单 */
+.mac-menu {
+  position: absolute;
+  z-index: 60;
+  min-width: 190px;
+  padding: 5px;
+  border-radius: 13px;
+  background: rgb(250 251 253 / 0.86);
+  box-shadow:
+    var(--rim),
+    0 0 0 0.5px rgb(0 0 0 / 0.16),
+    0 10px 34px rgb(0 0 0 / 0.24);
+  --frost: blur(30px) saturate(1.8);
+}
+.mac-menu hr {
+  height: 1px;
+  margin: 5px 11px;
+  border: 0;
+  background: var(--line);
+}
+.mac-item {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 11px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.mac-item > i {
+  display: none;
+  width: 16px;
+  margin-right: 7px;
+}
+.mac-menu-icons .mac-item > i {
+  display: block;
+}
+.mac-item span {
+  flex: 1;
+}
+.mac-item kbd {
+  margin-left: 30px;
+  color: var(--faint);
+  font: inherit;
+  letter-spacing: 1px;
+}
+.mac-item[data-off] {
+  color: var(--faint);
+}
+.mac-item:not([data-off]):hover {
+  background: var(--blue);
+  color: #fff;
+}
+.mac-item:not([data-off]):hover kbd {
+  color: rgb(255 255 255 / 0.8);
+}
+
+/* 桌面和文件图标 */
+.mac-desk {
+  position: absolute;
+  inset: 38px 8px 80px 0;
+  display: flex;
+  flex-flow: column wrap-reverse;
+  align-content: flex-start;
+  gap: 8px 0;
+}
+.mac-file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 104px;
+  min-height: 98px;
+}
+.mac-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding: 4px;
+  border-radius: 9px;
+}
+.mac-icon img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+.mac-icon .mac-thumb {
+  width: auto;
+  height: auto;
+  max-width: 62px;
+  max-height: 54px;
+  border: 2px solid #fff;
+  border-radius: 3px;
+  box-shadow: 0 0.5px 3px rgb(0 0 0 / 0.4);
+}
+.mac-ext {
+  position: absolute;
+  bottom: 9px;
+  color: #8b9099;
+  font: 700 8.5px/10px -apple-system, sans-serif;
+  letter-spacing: 0.2px;
+}
+.mac-file > b {
+  margin-top: -3px;
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 15px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mac-picked > .mac-icon {
+  background: rgb(0 0 0 / 0.1);
+}
+.mac-picked > b {
+  background: var(--blue);
+  color: #fff;
+}
+.mac-desk .mac-file > b {
+  color: #fff;
+  font-weight: 500;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
+}
+.mac-desk .mac-picked > .mac-icon {
+  background: rgb(0 0 0 / 0.22);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+}
+
+/* 程序坞 */
+.mac-dock {
+  position: absolute;
+  z-index: 30;
+  bottom: 6px;
+  left: 50%;
+  display: flex;
+  gap: 7px;
+  height: 66px;
+  padding: 8px 10px;
+  border-radius: 23px;
+  background: rgb(255 255 255 / 0.24);
+  box-shadow:
+    var(--rim),
+    0 0 0 0.5px rgb(0 0 0 / 0.1),
+    0 6px 24px rgb(0 0 0 / 0.16);
+  --frost: blur(18px) saturate(1.7);
+  transform: translateX(-50%);
+}
+.mac-dock hr {
+  width: 1px;
+  height: 44px;
+  margin: 2px 4px;
+  border: 0;
+  background: rgb(255 255 255 / 0.4);
+}
+.mac-tile {
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+.mac-face {
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+.mac-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1.5px 2px rgb(0 0 0 / 0.2));
+}
+.mac-tile:active > .mac-face {
+  filter: brightness(0.7);
+}
+.mac-tile > em {
+  position: absolute;
+  bottom: 66px;
+  left: 50%;
+  display: none;
+  padding: 4px 12px 5px;
+  border-radius: 13px;
+  background: rgb(250 251 253 / 0.86);
+  box-shadow:
+    var(--rim),
+    0 0 0 0.5px rgb(0 0 0 / 0.12),
+    0 4px 14px rgb(0 0 0 / 0.2);
+  font-style: normal;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.mac-tile:hover > em {
+  display: block;
+}
+.mac-face span {
+  position: absolute;
+  inset: 5px 0 0;
+  text-align: center;
+  pointer-events: none;
+}
+.mac-face span i {
+  display: block;
+  color: #ff3b30;
+  font: 600 10px/12px -apple-system, 'PingFang SC', sans-serif;
+}
+.mac-face span b {
+  display: block;
+  color: #1d1d1f;
+  font: 300 27px/27px -apple-system, sans-serif;
+}
+.mac-running::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 22px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.62);
+}
+
+/* 窗口 */
+.mac-wins {
+  position: absolute;
+  z-index: 10;
+  width: 0;
+  height: 0;
+}
+.mac-win {
+  position: absolute;
+  border-radius: var(--r);
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.18),
+    0 8px 26px rgb(0 0 0 / 0.2);
+}
+.mac-front {
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.24),
+    0 3px 10px rgb(0 0 0 / 0.12),
+    0 22px 56px rgb(0 0 0 / 0.36);
+}
+.mac-body {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #fff;
+}
+.mac-lights {
+  position: absolute;
+  z-index: 5;
+  top: var(--ly);
+  left: var(--lx);
+  display: flex;
+  gap: 9px;
+}
+.mac-lights button {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #d3d4d6;
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.1);
+}
+:is(.mac-front > .mac-lights, .mac-lights:hover) button {
+  background: #ff5f57;
+  box-shadow: inset 0 0 0 0.5px rgb(150 0 0 / 0.3);
+}
+:is(.mac-front > .mac-lights, .mac-lights:hover) button:nth-child(2) {
+  background: #febc2e;
+  box-shadow: inset 0 0 0 0.5px rgb(140 80 0 / 0.3);
+}
+:is(.mac-front > .mac-lights, .mac-lights:hover) button:nth-child(3) {
+  background: #28c840;
+  box-shadow: inset 0 0 0 0.5px rgb(0 90 10 / 0.3);
+}
+.mac-lights svg {
+  display: block;
+  opacity: 0;
+  fill: none;
+  stroke: rgb(0 0 0 / 0.55);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.mac-lights:hover svg {
+  opacity: 1;
+}
+.mac-solid {
+  fill: rgb(0 0 0 / 0.55);
+  stroke: none;
+}
+.mac-lights button:active {
+  filter: brightness(0.8);
+}
+
+/* 工具栏：按钮装在玻璃胶囊里 */
+.mac-tools {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 8px;
+}
+.mac-tools h1 {
+  flex: 1;
+  overflow: hidden;
+  padding-left: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mac-pill {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.86);
+  box-shadow:
+    inset 0 0 0 0.5px #fff,
+    0 0 0 0.5px rgb(0 0 0 / 0.07),
+    0 1px 2px rgb(0 0 0 / 0.05),
+    0 3px 12px rgb(0 0 0 / 0.1);
+}
+.mac-pill button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 28px;
+  border-radius: 14px;
+}
+.mac-round button {
+  width: 28px;
+}
+.mac-pill button:hover {
+  background: rgb(0 0 0 / 0.05);
+}
+.mac-pill button:active {
+  background: rgb(0 0 0 / 0.12);
+}
+.mac-pill button:disabled {
+  background: none;
+  color: var(--faint);
+}
+.mac-seg .mac-on {
+  background: var(--lit);
+}
+.mac-pill .mac-word {
+  width: auto;
+  padding: 0 10px;
+  font-weight: 500;
+}
+.mac-find {
+  gap: 6px;
+  width: 158px;
+  padding: 0 12px;
+  color: var(--soft);
+}
+.mac-find input {
+  width: 100%;
+  color: var(--ink);
+}
+
+/* 侧栏：浮在窗口里的一块玻璃 */
+.mac-split {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding-left: 216px;
+}
+.mac-side {
+  position: absolute;
+  z-index: 3;
+  inset: 8px auto 8px 8px;
+  width: 208px;
+  padding-top: 44px;
+  border-radius: calc(var(--r) - 8px);
+  background: linear-gradient(#f4f7fb, #eff3f8 55%, #edf2f8);
+  box-shadow:
+    inset 0 0 0 0.5px #fff,
+    0 0 0 0.5px rgb(0 0 0 / 0.1),
+    0 2px 14px rgb(0 0 0 / 0.09);
+}
+.mac-side-list {
+  overflow: auto;
+  height: 100%;
+  padding: 0 10px 10px;
+  scrollbar-width: none;
+}
+.mac-side h2 {
+  padding: 10px 8px 5px;
+  color: var(--soft);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+}
+.mac-place {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 9px;
+}
+.mac-place svg {
+  color: var(--blue);
+}
+.mac-place span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mac-place em {
+  color: var(--soft);
+  font-style: normal;
+}
+.mac-place.mac-on {
+  background: var(--lit);
+}
+.mac-front .mac-place.mac-on > span {
+  color: #0073e0;
+}
+.mac-split > main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* 内容滚到工具栏下面时渐渐淡出 */
+:is(.mac-as-icons, .mac-cards, .mac-sheet) {
+  mask-image: linear-gradient(transparent, #000 14px);
+}
+
+/* 仿达 */
+.mac-files {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.mac-as-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 112px);
+  grid-auto-rows: max-content;
+  gap: 10px 4px;
+  justify-content: space-evenly;
+  padding: 12px;
+}
+.mac-as-icons .mac-file {
+  width: 112px;
+}
+.mac-as-list {
+  padding: 0 10px;
+}
+.mac-row {
+  display: grid;
+  grid-template-columns: 1fr 158px 78px 126px;
+  flex: none;
+  align-items: center;
+  width: auto;
+  height: 26px;
+  min-height: 0;
+  border-radius: 7px;
+  color: var(--soft);
+  font-size: 12px;
+}
+.mac-row > span {
+  overflow: hidden;
+  padding: 0 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mac-row > :nth-child(3) {
+  text-align: right;
+}
+.mac-row > :first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+.mac-row b {
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+.mac-row:nth-child(odd) {
+  background: rgb(0 0 0 / 0.035);
+}
+.mac-row .mac-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+}
+.mac-row .mac-icon img {
+  width: 18px;
+  height: 18px;
+  border-width: 0;
+}
+.mac-row .mac-ext {
+  display: none;
+}
+.mac-row.mac-picked,
+.mac-row.mac-picked > * {
+  background: var(--blue);
+  color: #fff;
+}
+.mac-row.mac-head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 500;
+}
+.mac-head > :first-child {
+  color: inherit;
+}
+.mac-manager footer {
+  flex: none;
+  color: var(--soft);
+  font-size: 11px;
+}
+.mac-manager footer p {
+  padding: 5px 0 7px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.mac-path {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  height: 25px;
+  padding: 0 14px;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+.mac-path span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mac-path img {
+  width: 14px;
+  height: 14px;
+}
+
+/* 快速查看 */
+.mac-win[data-win='look'] > .mac-body {
+  display: flex;
+  flex-direction: column;
+  background: #f6f7f9;
+}
+.mac-look {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 8px;
+}
+.mac-look > b {
+  flex: 1;
+  overflow: hidden;
+  padding-left: 4px;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mac-look-text,
+.mac-look-sheet,
+.mac-look-paper {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: none;
+  user-select: text;
+}
+.mac .mac-look-text {
+  margin: 0 8px 8px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.07);
+  font-size: 14px;
+  line-height: 23px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mac .mac-mono {
+  font: 12.5px/20px ui-monospace, Menlo, 'PingFang SC', monospace;
+}
+.mac-look-pic {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0 8px 8px;
+}
+.mac-look-pic img {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  border-radius: 18px;
+  object-fit: contain;
+}
+.mac-look-paper {
+  padding: 6px 60px 30px;
+}
+.mac-look-paper article {
+  min-height: 100%;
+  padding: 44px 50px;
+  background: #fff;
+  box-shadow: 0 1px 8px rgb(0 0 0 / 0.16);
+  font-size: 13.5px;
+  line-height: 24px;
+  white-space: pre-wrap;
+}
+.mac-look-sheet {
+  margin: 0 8px 8px;
+  border-radius: 18px;
+  background: #fff;
+}
+.mac-look-sheet table {
+  border-collapse: collapse;
+}
+.mac-look-sheet td {
+  min-width: 96px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.mac-look-sheet tr:first-child {
+  background: #f1f3f6;
+  font-weight: 600;
+}
+.mac-look-info {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 40px 24px;
+}
+.mac-look-info .mac-icon,
+.mac-look-info .mac-icon img {
+  width: 128px;
+  height: 128px;
+}
+.mac-look-info .mac-ext {
+  bottom: 18px;
+  font-size: 17px;
+  line-height: 18px;
+}
+.mac-look-info h2 {
+  margin-bottom: 6px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+.mac-look-info p {
+  color: var(--soft);
+}
+
+/* 浏览器 */
+.mac-browser {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mac-browser .mac-tools {
+  padding-left: 92px;
+}
+.mac-address {
+  position: relative;
+  flex: 0 1 470px;
+  gap: 6px;
+  overflow: hidden;
+  margin: 0 auto;
+  padding: 0 5px 0 13px;
+}
+.mac-address input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+.mac-address > svg {
+  visibility: hidden;
+  color: var(--soft);
+}
+.mac-editing {
+  box-shadow:
+    0 0 0 3px rgb(0 136 255 / 0.35),
+    0 3px 12px rgb(0 0 0 / 0.08);
+}
+.mac-editing input {
+  text-align: left;
+}
+:is(.mac-editing, .mac-blank) > svg {
+  visibility: visible;
+}
+:is(.mac-editing, .mac-blank) > button {
+  visibility: hidden;
+}
+.mac-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2.5px;
+  border-radius: 0 2px 2px 0;
+  background: var(--blue);
+}
+.mac-tabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding: 0 8px 8px;
+}
+.mac-tab {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 28px;
+  padding: 0 28px;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.045);
+  color: var(--soft);
+  font-size: 12px;
+}
+.mac-tab.mac-on {
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.08),
+    0 2px 8px rgb(0 0 0 / 0.1);
+  color: var(--ink);
+}
+.mac-tab span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mac-tab button {
+  position: absolute;
+  left: 6px;
+  display: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.mac-tab:hover button {
+  display: grid;
+}
+.mac-tab button:hover {
+  background: rgb(0 0 0 / 0.08);
+}
+.mac-view {
+  flex: 1;
+  overflow: auto;
+  border-top: 1px solid rgb(0 0 0 / 0.06);
+  scrollbar-width: none;
+}
+.mac-start {
+  min-height: 100%;
+  padding: 44px 0;
+  background: linear-gradient(#f3f7fc, #e9f1f9);
+}
+.mac-start section {
+  width: 640px;
+  margin: 0 auto 34px;
+}
+.mac-start h2 {
+  margin-bottom: 16px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 24px;
+}
+.mac-tiles {
+  display: grid;
+  grid-template-columns: repeat(8, 64px);
+  justify-content: space-between;
+}
+.mac-tiles i {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 17px;
+  background-image: linear-gradient(rgb(255 255 255 / 0.28), transparent);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.5),
+    0 2px 7px rgb(0 0 0 / 0.12);
+  color: #fff;
+}
+.mac-tiles span {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  text-align: center;
+}
+.mac-report {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 18px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.8);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.05);
+}
+.mac-failed {
+  height: 100%;
+  padding: 150px 80px 0;
+  background: #f6f6f8;
+  color: #6e6e73;
+  text-align: center;
+}
+.mac .mac-failed h1 {
+  margin-bottom: 14px;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 32px;
+}
+.mac .mac-failed p {
+  max-width: 560px;
+  margin: 0 auto;
+  font-size: 14px;
+  line-height: 22px;
+}
+.mac-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 38px 32px 70px;
+  color: #1d1d1f;
+  font-size: 16px;
+  line-height: 1.75;
+  user-select: text;
+}
+.mac .mac-page :is(h1, h2, h3) {
+  margin: 1.5em 0 0.5em;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.mac .mac-page h1 {
+  margin-top: 0;
+  font-size: 32px;
+}
+.mac .mac-page h2 {
+  font-size: 23px;
+}
+.mac .mac-page h3 {
+  font-size: 18px;
+}
+.mac .mac-page p {
+  margin: 0 0 1em;
+}
+.mac-page a {
+  color: #0066cc;
+  text-decoration: none;
+}
+.mac-page a:hover {
+  text-decoration: underline;
+}
+.mac-page img {
+  display: block;
+  max-width: 100%;
+  margin: 1.4em auto;
+  border-radius: 10px;
+}
+.mac-page :is(ul, ol) {
+  margin: 0 0 1em;
+  padding-left: 1.5em;
+}
+.mac-page blockquote {
+  margin: 1.2em 0;
+  padding-left: 1em;
+  border-left: 3px solid #d2d2d7;
+  color: #6e6e73;
+}
+.mac-page hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid #d2d2d7;
+}
+.mac-page table {
+  width: 100%;
+  margin: 1.2em 0;
+  border-collapse: collapse;
+}
+.mac-page :is(td, th) {
+  padding: 8px 10px;
+  border-bottom: 1px solid #e5e5ea;
+  text-align: left;
+}
+
+/* 备忘录 */
+.mac-notes .mac-place svg {
+  color: #e0a100;
+}
+.mac-front .mac-notes .mac-place.mac-on > span {
+  color: inherit;
+}
+.mac-column {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 236px;
+  border-right: 1px solid var(--line);
+}
+.mac-column header {
+  height: 52px;
+  padding: 9px 20px 0;
+}
+.mac-column h1 {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.mac-column header p {
+  color: var(--soft);
+  font-size: 11px;
+}
+.mac-cards {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 10px 10px;
+  scrollbar-width: none;
+}
+.mac-cards h2 {
+  padding: 8px 10px 6px;
+  color: var(--soft);
+  font-weight: 700;
+}
+.mac-card {
+  position: relative;
+  padding: 9px 12px 10px;
+  border-radius: 12px;
+}
+.mac-card + .mac-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 12px;
+  left: 12px;
+  height: 1px;
+  background: var(--line);
+}
+.mac-card.mac-on {
+  background: var(--lit);
+}
+.mac-card.mac-on::before,
+.mac-card.mac-on + .mac-card::before {
+  background: none;
+}
+.mac-card :is(b, p) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mac-card p {
+  margin-top: 2px;
+  color: var(--soft);
+  font-size: 12px;
+}
+.mac-card time {
+  margin-right: 7px;
+  color: var(--ink);
+}
+.mac-card time:empty {
+  display: none;
+}
+.mac-card small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--soft);
+  font-size: 11px;
+}
+.mac-notes .mac-tools {
+  justify-content: flex-end;
+}
+.mac-notes .mac-tools > :first-child {
+  margin-right: auto;
+}
+.mac-sheet {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: 14px 30px 40px;
+  scrollbar-width: none;
+}
+.mac-sheet time {
+  margin-bottom: 12px;
+  color: var(--soft);
+  font-size: 11px;
+  text-align: center;
+}
+.mac-sheet textarea {
+  flex: none;
+  overflow: hidden;
+  width: 100%;
+  caret-color: #e0a100;
+  field-sizing: content;
+}
+.mac-sheet .mac-title {
+  margin-bottom: 6px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 31px;
+}
+.mac-sheet .mac-text {
+  font-size: 15px;
+  line-height: 24px;
+}
+.mac-none > * {
+  visibility: hidden;
+}
+
+/* 终端 */
+.mac-term {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+.mac-term header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  color: #5b5b5e;
+}
+.mac-term header svg {
+  color: #42a5e8;
+}
+.mac-front .mac-term header {
+  color: #3a3a3c;
+}
+.mac-screen {
+  flex: 1;
+  overflow: auto;
+  padding: 2px 8px 10px;
+  color: #000;
+  font:
+    13px/18px ui-monospace,
+    Menlo,
+    'PingFang SC',
+    monospace;
+  scrollbar-width: none;
+}
+.mac-screen pre,
+.mac-prompt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 16;
+  user-select: text;
+}
+.mac-prompt {
+  position: relative;
+}
+.mac-prompt b {
+  font-weight: 400;
+}
+.mac-prompt i {
+  box-shadow: inset 0 0 0 1px #8e8e93;
+  font-style: normal;
+}
+.mac-front .mac-prompt i {
+  background: #9a9a9f;
+  box-shadow: none;
+}
+.mac-prompt input {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  opacity: 0;
+}
+
+/* 横幅 */
+.mac-banners {
+  position: absolute;
+  z-index: 50;
+  top: 38px;
+  right: 10px;
+  width: 348px;
+}
+.mac-banner {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 8px;
+  padding: 11px 14px 12px 12px;
+  border-radius: 23px;
+  background: rgb(249 251 253 / 0.84);
+  box-shadow:
+    var(--rim),
+    0 0 0 0.5px rgb(0 0 0 / 0.12),
+    0 8px 28px rgb(0 0 0 / 0.2);
+  --frost: blur(26px) saturate(1.8);
+}
+.mac-banner > .mac-face {
+  zoom: 0.8;
+}
+.mac-badge {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: linear-gradient(#a5abb6, #7d848f);
+  color: #fff;
+}
+.mac-said {
+  flex: 1;
+  min-width: 0;
+}
+.mac-banner b {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mac-banner p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 1px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mac-banner time {
+  align-self: flex-start;
+  color: var(--soft);
+  font-size: 11px;
+}

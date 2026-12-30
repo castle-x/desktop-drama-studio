@@ -1,0 +1,48 @@
+{
+  "id": "1230-175651-c295",
+  "scene": "s2",
+  "by": "AI",
+  "at": "2026-12-30T17:56:51",
+  "width": 432,
+  "height": 768,
+  "frames": 730,
+  "clips": [
+    [
+      0,
+      730,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 270,
+        "b": 369,
+        "z": 1.6,
+        "x": 190,
+        "y": 420,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "scale": 2.5,
+  "touch": true,
+  "system": "android",
+  "rendered": 1798630214,
+  "effects": [
+    {
+      "id": "hum",
+      "at": 252,
+      "volume": 0.7
+    },
+    {
+      "id": "drone",
+      "at": 282,
+      "volume": 0.35
+    }
+  ]
+}

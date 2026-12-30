@@ -1,0 +1,65 @@
+{
+  "id": "1230-191205-4ffc",
+  "scene": "s3",
+  "by": "AI",
+  "at": "2026-12-30T19:12:05",
+  "width": 1280,
+  "height": 720,
+  "frames": 515,
+  "clips": [
+    [
+      0,
+      515,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 57,
+        "b": 162,
+        "z": 1.9,
+        "x": 850,
+        "y": 480,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 174,
+        "b": 336,
+        "z": 1.2,
+        "x": 747,
+        "y": 300,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 384,
+        "b": 513,
+        "z": 1.5,
+        "x": 842,
+        "y": 400,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "scale": 1.5,
+  "system": "macos",
+  "rendered": 1798630217,
+  "effects": [
+    {
+      "id": "heart",
+      "at": 57,
+      "volume": 0.35
+    },
+    {
+      "id": "static",
+      "at": 217,
+      "volume": 0.7
+    }
+  ]
+}

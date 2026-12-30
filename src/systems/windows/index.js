@@ -1,0 +1,312 @@
+// XP 自己管窗口，不用 createDevice，直接给出同一组接口。桌面本身在 src/interactive.js，这里管怎么演。
+import { mountInteractiveDesktop, WINDOWS } from '../../interactive.js';
+import { changeFile, now, world } from '../../world.js';
+import { box, center, shown } from '../hand.js';
+import { chosen } from '../index.js';
+
+export default function (root, { system, project }) {
+  const ids = chosen(system.id, project.apps);
+  const desk = mountInteractiveDesktop(root, { people: project.people, ids });
+  const { windows, winEls } = desk;
+  const can = (act) => ids.some((id) => system.apps[id].does?.includes(act));
+  const $ = (selector) => root.querySelector(selector);
+  const icon = (app, more = '') => $(`.desktop-icon[data-app="${app}"]${more}`);
+  const row = (id) => $(`#win-ooPanel [data-contact-id="${CSS.escape(id ?? '')}"]`);
+  const drawer = () => $('#win-ooPanel [data-action="open-group"]');
+  const chatWin = (to) => (desk.isGroup(to) ? 'ooGroup' : 'ooSingle');
+  const chatOpen = (to) => windows[chatWin(to)].open && (desk.isGroup(to) || desk.talking() === to);
+  const opened = () =>
+    Object.keys(windows)
+      .filter((key) => windows[key].open)
+      .sort((a, b) => windows[b].z - windows[a].z);
+  /** 元素中间没有被别的窗口挡住 */
+  const clear = (el) => el.contains(document.elementFromPoint(...center(el)));
+
+  // 每一句落在桌面的哪里：悬停剧本时点亮它，演的时候指针走到它
+  function spot(line) {
+    const first = (...list) => list.find(shown) ?? null;
+    const app = { group: 'chat' }[line.app] ?? line.app,
+      to = line.do === 'open' ? (line.with ?? 'group') : line.to;
+    if (['open', 'close'].includes(line.do) && app !== 'chat')
+      return line.do === 'open' ? icon(app) : first(...(WINDOWS[app] ?? [app]).map((key) => winEls[key]));
+    if (line.do === 'open') return desk.isGroup(to) ? drawer() : row(to);
+    if (line.do === 'reply')
+      return chatOpen(to)
+        ? winEls[chatWin(to)].querySelector('.oo08-real-input')
+        : desk.isGroup(to)
+          ? drawer()
+          : row(to);
+    if (line.do === 'cmd') return first(winEls.cmd, icon('cmd'));
+    if (line.do === 'out') return winEls.cmd;
+    if (line.do === 'write') return first(winEls.notepad, icon('notepad'));
+    if (line.do === 'file') return first(winEls.explorer, icon('explorer'));
+    if (line.do === 'browse') return first($('#win-ie .ie-address input'), icon('ie'));
+    if (line.do === 'dial') return first($('#win-dialup [data-action="dial-connect"]'), icon('dialup'));
+    if (line.do === 'say' && desk.isGroup(to)) return first($('#win-ooGroup .oo08-chat-log'), drawer());
+    if (line.do === 'say' || line.do === 'shake') return first(winEls.ooSingle, $('#tray-oo'));
+    if (line.do === 'online') return row(line.who);
+    if (line.do === 'net') return line.off ? first($('#tray-net')) : first(winEls.dialup, icon('dialup'));
+    if (line.do === 'change') return first(winEls.explorer, icon('explorer'));
+    return null;
+  }
+
+  /** 让一个窗口到最前面：没开就双击图标，被挡住或最小化就点任务栏。OO 主面板不在任务栏，点托盘 */
+  async function show(key, hand) {
+    const el = winEls[key];
+    if (key === 'ooPanel' && windows[key].open && opened()[0] === key && shown(el)) return el;
+    if (key === 'ooPanel' && shown($('#tray-oo')) && !$('#tray-oo').dataset.unread) {
+      await hand.click($('#tray-oo'));
+      await hand.wait(300);
+    } else if (key === 'ooPanel' || !windows[key].open) {
+      await hand.click(icon(key), true);
+      await hand.wait(300);
+    } else {
+      const task = $(`[data-task="${key}"]`);
+      if (!task.classList.contains('active')) {
+        await hand.click(task);
+        await hand.wait(220);
+      }
+    }
+    if (!shown(el)) throw Error('窗口没有打开');
+    return el;
+  }
+  async function showChat(to, hand) {
+    if (chatOpen(to)) return show(chatWin(to), hand);
+    if (desk.isGroup(to) && to !== 'group' && to !== desk.group().id) throw Error('OO 里只能开第一个群');
+    const target = () => (desk.isGroup(to) ? drawer() : row(to));
+    if (shown(winEls.ooPanel)) target()?.scrollIntoView({ block: 'nearest' });
+    if (!shown(target()) || !clear(target())) await show('ooPanel', hand);
+    const el = target();
+    if (!shown(el)) throw Error('好友列表里没有这个人');
+    el.scrollIntoView({ block: 'nearest' });
+    await hand.click(el, !desk.isGroup(to));
+    await hand.wait(300);
+    return winEls[chatWin(to)];
+  }
+  /** 点右上角的叉。一个应用开着几个窗口就从最前面的关起 */
+  async function leave(app, hand) {
+    for (const key of opened().filter((key) => (WINDOWS[app] ?? [app]).includes(key))) {
+      if (!shown(winEls[key]) || opened()[0] !== key) await show(key, hand);
+      await hand.click(winEls[key].querySelector('[data-action=close]'));
+      await hand.wait(220);
+    }
+  }
+
+  // 不用手的事，直接发生。数字是演的时候停多久
+  const outside = {
+    say: [desk.say, 1100],
+    online: [(line) => desk.online(line.who), 1300],
+    shake: [(line) => desk.shake(line.who), 900],
+    change: [(line) => (changeFile(line.file, line.add), desk.changed()), 700],
+  };
+  const acts = {
+    async boot(line, next, hand) {
+      if (desk.phase() !== 'off') throw Error('已经开着机');
+      hand.jump([-40, -40]);
+      await hand.wait(700);
+      desk.boot();
+      while (desk.phase() !== 'on') await hand.wait(40);
+      const { w, h } = box($('#xp-desktop'));
+      hand.jump([Math.round(w * 0.5), Math.round(h * 0.5)]);
+      return hand.wait(900);
+    },
+    /** 在桌面空白处按右键，选「刷新」 */
+    async refresh(line, next, hand) {
+      const { w, h } = box($('#xp-desktop'));
+      for (let i = 0; i < (line.n ?? 1); i++) {
+        await hand.menu([Math.round(w * 0.52) + i * 26, Math.round(h * 0.42) + i * 18]);
+        await hand.wait(i ? 240 : 420);
+        const item = $('#xp-ctx [data-ctx="refresh"]');
+        if (!shown(item)) throw Error('桌面被窗口挡住了');
+        await hand.click(item);
+        await hand.wait(320);
+      }
+    },
+    async net(line, next, hand) {
+      if (!line.off) return acts.dial(line, next, hand);
+      const tray = $('#tray-net');
+      if (!shown(tray)) throw Error('已经断开了');
+      await hand.menu(tray);
+      await hand.wait(380);
+      await hand.click($('#xp-tray-popup [data-choice="断开(D)"]'));
+      return hand.wait(600);
+    },
+    async chat(line, next, hand) {
+      await showChat(line.app === 'group' ? 'group' : line.with, hand);
+      return hand.wait(300);
+    },
+    async reply(line, next, hand) {
+      const el = (await showChat(line.to, hand)).querySelector('.oo08-real-input');
+      await hand.click(el);
+      await hand.type(el, line.text);
+      await hand.wait(320);
+      hand.enter(el);
+      return hand.wait(500);
+    },
+    async cmd(line, next, hand) {
+      const el = await show('cmd', hand),
+        input = el.querySelector('textarea'),
+        b = box(el);
+      // 指针让到窗口右下，不挡正在打的字
+      await hand.walk([b.x + b.w * 0.82, b.y + b.h * 0.8]);
+      await hand.type(input, line.text);
+      await hand.wait(260);
+      // 下一句是屏幕输出，或者是模拟不了的程序，就由剧本接着给结果
+      world.output = next?.do === 'out' || /^python/i.test(line.text);
+      hand.enter(input);
+      if (world.output) el.busy(true);
+      world.output = false;
+      return hand.wait(600);
+    },
+    async out(line, next, hand) {
+      const el = await show('cmd', hand);
+      await hand.wait(line.who ? 900 : 350);
+      for (const text of line.text.split('\n')) {
+        el.print(text + '\n');
+        await hand.wait(60);
+      }
+      if (next?.do !== 'out') el.busy(false);
+      return hand.wait(500);
+    },
+    async write(line, next, hand) {
+      const el = await show('notepad', hand),
+        input = el.querySelector('textarea'),
+        [x, y] = center(el);
+      await hand.walk([x + 90, y + 60]);
+      await hand.press(input);
+      desk.openNote();
+      await hand.type(input, line.text, 0.34);
+      return hand.wait(700);
+    },
+    async browse(line, next, hand) {
+      const input = (await show('ie', hand)).querySelector('.ie-address input');
+      await hand.click(input);
+      input.value = '';
+      await hand.type(input, line.text, 0.6);
+      await hand.wait(250);
+      input.form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      return hand.wait(1200);
+    },
+    async dial(line, next, hand) {
+      await show('dialup', hand);
+      const el = $('#win-dialup [data-action="dial-connect"]');
+      if (!shown(el)) throw Error('已经连上网了');
+      await hand.click(el);
+      return hand.wait(3300);
+    },
+    /** 从「我的文档」一层层双击进去。写了「我的电脑」就从那里开始 */
+    async file(line, next, hand) {
+      const names = line.text
+          .split(/[\\/]/)
+          .map((name) => name.trim())
+          .filter(Boolean),
+        computer = names[0] === '我的电脑',
+        base = computer ? [] : desk.disk.docs(),
+        { path } = desk.explorer;
+      if (computer || names[0] === '我的文档') names.shift();
+      if (windows.explorer.open) await show('explorer', hand);
+      else {
+        await hand.click(icon('explorer', computer ? '[data-place]' : ''), true);
+        await hand.wait(300);
+      }
+      const nav = async (key) => {
+        await hand.click(winEls.explorer.querySelector(`[data-nav="${key}"]`));
+        await hand.wait(300);
+      };
+      const starts = (list, head) => head.every((name, i) => list[i] === name);
+      const target = [...base, ...names];
+      if (!starts(path(), base)) await nav(computer ? 'computer' : 'docs');
+      while (!starts(target, path())) await nav('up');
+      for (const name of target.slice(path().length)) {
+        const rows = [...winEls.explorer.querySelectorAll('.exp-row')],
+          el =
+            rows.find((one) => [one.dataset.row, one.title].includes(name)) ??
+            rows.find((one) => one.dataset.row.replace(/\.[^.]+$/, '') === name);
+        if (!el) throw Error('没有这个文件或文件夹：' + name);
+        el.scrollIntoView({ block: 'nearest' });
+        await hand.wait(200);
+        await hand.click(el.querySelector('.exp-col-name'), true);
+        await hand.wait(450);
+      }
+      return hand.wait(300);
+    },
+  };
+
+  /** 桌面现在的样子，给 AI 看的文字版 */
+  function describe() {
+    const talk = (id) =>
+      desk
+        .lines(id)
+        .slice(-12)
+        .map((m) => m.note ?? `${m.sender}：${m.text || '（图片）'}`);
+    const open = (key) => windows[key].open;
+    const partner = desk.talking();
+    return {
+      clock: now().slice(0, 16),
+      power: desk.phase(),
+      windows: opened().map((key) => (windows[key].min ? { app: key, minimized: true } : { app: key })),
+      ...(open('ooSingle') && {
+        chat: {
+          with: desk.contact(partner).name,
+          messages: talk(partner),
+          draft: winEls.ooSingle.querySelector('.oo08-real-input')?.value ?? '',
+        },
+      }),
+      ...(open('ooGroup') && { group: talk('group') }),
+      ...(open('cmd') && { cmd: winEls.cmd.querySelector('.terminal span').textContent.slice(-3000) }),
+      ...(open('notepad') && { notepad: winEls.notepad.querySelector('textarea').value }),
+      ...(open('ie') && { ie: winEls.ie.querySelector('.ie-address input').value }),
+      ...(open('explorer') && {
+        folder: {
+          path: desk.explorer.path().join('\\') || '我的电脑',
+          items: [...winEls.explorer.querySelectorAll('.exp-row')].map((one) => one.title),
+        },
+      }),
+      ...(ids.includes('ooPanel') && {
+        friends: desk.known().map((c) => c.name + (c.offline ? '（离线）' : '')),
+      }),
+    };
+  }
+
+  const ready = () => {
+    if (desk.phase() !== 'on') throw Error('设备没有开机');
+  };
+  const missing = () => Error('现在选用的应用里，没有会做这件事的');
+  return {
+    apps: ids,
+    async perform(line, next, hand) {
+      if (line.do !== 'boot') ready();
+      if (['open', 'close'].includes(line.do) && !['chat', 'group'].includes(line.app)) {
+        if (!ids.includes(line.app)) throw Error('这个项目没有选用这个应用');
+        await (line.do === 'open' ? show : leave)(line.app, hand);
+        return hand.wait(300);
+      }
+      if (outside[line.do]) {
+        this.cue(line);
+        return hand.wait(outside[line.do][1]);
+      }
+      const act = line.do === 'open' ? 'chat' : line.do;
+      if (!acts[act] || !(system.does.includes(act) || can(act === 'chat' ? 'say' : act))) throw missing();
+      return acts[act](line, next, hand);
+    },
+    /** 不用手的事：来消息、上线、抖动。不动指针 */
+    cue(line) {
+      ready();
+      if (!outside[line.do]) throw Error('这件事要用手做');
+      if (!system.does.includes(line.do) && !can(line.do)) throw missing();
+      outside[line.do][0](line);
+    },
+    spot,
+    reset: (scene) => desk.fresh(scene.open ?? [], scene.world),
+    enter: (scene) => desk.enter(scene.world),
+    cast: desk.cast,
+    size: desk.size,
+    launch: (id) => desk.launch(id),
+    phase: desk.phase,
+    power: desk.power,
+    icon: (id) => new URL('../../../' + system.apps[id].icon, import.meta.url).href,
+    describe,
+    /** 场控的音乐：选歌、录不录进成片、开录时从头放。没选芊芊静听就没有 */
+    music: desk.music,
+  };
+}

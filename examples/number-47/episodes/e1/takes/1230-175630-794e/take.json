@@ -1,0 +1,43 @@
+{
+  "id": "1230-175630-794e",
+  "scene": "s4",
+  "by": "AI",
+  "at": "2026-12-30T17:56:30",
+  "width": 432,
+  "height": 768,
+  "frames": 323,
+  "clips": [
+    [
+      0,
+      323,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": []
+  },
+  "state": "ready",
+  "scale": 2.5,
+  "touch": true,
+  "system": "ios",
+  "rendered": 1798630222,
+  "effects": [
+    {
+      "id": "thud",
+      "at": 220,
+      "volume": 1
+    },
+    {
+      "id": "ringing",
+      "at": 252,
+      "volume": 0.35
+    },
+    {
+      "id": "rise",
+      "at": 320,
+      "volume": 0.7
+    }
+  ]
+}

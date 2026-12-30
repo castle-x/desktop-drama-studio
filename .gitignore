@@ -1,0 +1,23 @@
+.DS_Store
+.pnpm-store/
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+.tmp/
+.playwright-cli/
+.env
+.env.*
+!.env.example
+
+# 打包结果、你的项目和导出的成片
+/web/
+/works/
+/renders/
+
+# 示例图片的原图太大，只留本机；仓库里放同名的 .webp
+/generated-images/**/*.png
+
+# 自己放的歌，不进仓库
+/assets/music/*
+!/assets/music/README.md

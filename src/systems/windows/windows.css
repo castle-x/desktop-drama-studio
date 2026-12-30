@@ -1,0 +1,38 @@
+/* XP 占满整个画面。其余样式在 src/ 下的 styles、desktop、classic 里。 */
+#root .viewport,
+#xp-desktop {
+  width: 100%;
+  height: 100%;
+}
+.terminal.busy > :is(b, textarea, .cmd-caret) {
+  visibility: hidden;
+}
+#win-explorer .exp-list {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#win-explorer [data-nav]:not(.disabled) {
+  cursor: pointer;
+}
+#win-explorer .exp-card-body [data-nav]:hover {
+  text-decoration: underline;
+}
+#win-picture {
+  width: 620px;
+  height: 500px;
+  flex-direction: column;
+}
+.picture-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  background: #eef3fa;
+}
+.picture-body img {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}

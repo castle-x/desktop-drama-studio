@@ -1,0 +1,48 @@
+{
+  "id": "1230-175654-a748",
+  "scene": "s5",
+  "by": "AI",
+  "at": "2026-12-30T17:56:54",
+  "width": 432,
+  "height": 768,
+  "frames": 299,
+  "clips": [
+    [
+      0,
+      299,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 180,
+        "b": 297,
+        "z": 1.8,
+        "x": 190,
+        "y": 400,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "scale": 2.5,
+  "touch": true,
+  "system": "android",
+  "rendered": 1798630228,
+  "effects": [
+    {
+      "id": "rise",
+      "at": 27,
+      "volume": 0.7
+    },
+    {
+      "id": "hum",
+      "at": 147,
+      "volume": 1
+    }
+  ]
+}

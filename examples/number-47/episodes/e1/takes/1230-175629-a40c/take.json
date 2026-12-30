@@ -1,0 +1,38 @@
+{
+  "id": "1230-175629-a40c",
+  "scene": "s2",
+  "by": "AI",
+  "at": "2026-12-30T17:56:29",
+  "width": 432,
+  "height": 768,
+  "frames": 253,
+  "clips": [
+    [
+      0,
+      253,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": []
+  },
+  "state": "ready",
+  "scale": 2.5,
+  "touch": true,
+  "system": "ios",
+  "rendered": 1798630213,
+  "effects": [
+    {
+      "id": "thud",
+      "at": 3,
+      "volume": 0.35
+    },
+    {
+      "id": "drone",
+      "at": 99,
+      "volume": 0.35
+    }
+  ]
+}

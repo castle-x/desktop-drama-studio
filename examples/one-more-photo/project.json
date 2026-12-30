@@ -1,0 +1,20 @@
+{
+ "name": "多了一张",
+ "year": 2026,
+ "system": "android",
+ "apps": [
+  "weixing",
+  "messages",
+  "phone",
+  "browser",
+  "files",
+  "notes"
+ ],
+ "story": "半夜两点，阿宁躺在床上给手机充上电。相册里多了一张照片，拍的是她自己，正躺在床上玩手机。\n她一个人住。",
+ "rules": "所有事都发生在这部手机的屏幕上。\n拍照的人从不出声，每一张都更近一点。",
+ "ai": true,
+ "rev": 1,
+ "episodes": [
+  "e1"
+ ]
+}
