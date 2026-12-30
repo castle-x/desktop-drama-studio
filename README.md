@@ -31,13 +31,18 @@
 帮我在这台电脑上装好并启动「桌面短剧工作台」：
 https://github.com/castle-x/desktop-drama-studio
 
-1. 看清这台电脑是 macOS、Windows 还是 Linux，检查 Git、Python 3.9+、Node.js 20+、pnpm、FFmpeg 和 ffprobe。缺什么就用包管理器装上（macOS 用 Homebrew，Windows 用 winget，Linux 用系统自带的），已经能用的不要动。FFmpeg 要支持 libx264 和 AAC。
+1. 看清这台电脑是 macOS、Windows 还是 Linux，检查这些工具：
+   Git、Python 3.9+、Node.js 20+、pnpm、FFmpeg 和 ffprobe（要支持 libx264 和 AAC）。
+   缺什么就用包管理器装上：macOS 用 Homebrew，Windows 用 winget，Linux 用系统自带的。
+   已经能用的不要动。
 2. 把仓库克隆到我的用户目录。已经克隆过就直接用，不要动里面的 works/，那是我的项目。
 3. 在仓库根目录安装依赖：
    - 运行 pnpm install --frozen-lockfile
-   - 运行 pnpm exec playwright-core install chromium --only-shell。Linux 上再加 --with-deps，并装一款中文字体，比如 Noto Sans CJK。
+   - 运行 pnpm exec playwright-core install chromium --only-shell
+     Linux 上再加 --with-deps，并装一款中文字体，比如 Noto Sans CJK。
    - 用 Python 建虚拟环境 .venv，在里面安装 numpy 和 opencv-python-headless。
-4. 在仓库根目录用 Python 运行 serve.py，放在后台，你结束以后也要继续运行。默认端口是 4188，被占用就加 --port 换一个，不要关掉别的程序。
+4. 在仓库根目录用 Python 运行 serve.py，放在后台，你结束以后也要继续运行。
+   默认端口是 4188，被占用就加 --port 换一个，不要关掉别的程序。
 5. 确认网页能打开，首页有四个示例项目。有报错就查明原因并修好，不要跳过。
 6. 用浏览器替我打开网页，再告诉我地址、怎么停止、下次怎么启动。
 
