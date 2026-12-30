@@ -3,7 +3,7 @@
 一台设备 = 一个系统外壳 + 几个应用。外壳管「窗口或页面怎么开、怎么关」，应用只管自己里面的事。剧本、场控和 AI 都通过同一套动作（`src/actions.js`）操作它们。
 
 ```
-src/systems/<系统>/manifest.js   清单：名字、版本、画面尺寸、有哪些应用、各自会哪些动作。只有数据，Node 里也会读
+src/systems/<系统>/manifest.js   清单：名字、版本、画面尺寸（第一种是默认，电脑用 4:3）、有哪些应用、各自会哪些动作。只有数据，Node 里也会读
 src/systems/<系统>/index.js      默认导出 (root, { system, project }) => device，一般就是 createDevice({...})
 src/systems/<系统>/*.css         这个系统的样式
 src/apps/<应用>/                  几个系统共用的应用
