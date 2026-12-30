@@ -45,27 +45,27 @@
     {
       "id": "rise",
       "at": 85,
-      "volume": 0.7
+      "volume": 0.35
     },
     {
       "id": "hum",
       "at": 205,
-      "volume": 1
+      "volume": 0.7
     },
     {
       "id": "screech",
       "at": 205,
-      "volume": 0.35
+      "volume": 0.18
     },
     {
       "id": "ringing",
       "at": 409,
-      "volume": 0.7
+      "volume": 0.35
     },
     {
       "id": "hum",
       "at": 618,
-      "volume": 0.7
+      "volume": 0.49
     }
   ]
 }

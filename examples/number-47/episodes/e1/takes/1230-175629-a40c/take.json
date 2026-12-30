@@ -27,12 +27,12 @@
     {
       "id": "thud",
       "at": 3,
-      "volume": 0.35
+      "volume": 0.25
     },
     {
       "id": "drone",
       "at": 99,
-      "volume": 0.35
+      "volume": 0.25
     }
   ]
 }

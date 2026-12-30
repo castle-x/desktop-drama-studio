@@ -1,0 +1,35 @@
+{
+  "id": "1231-013006-5eda",
+  "scene": "s1",
+  "by": "AI",
+  "at": "2026-12-31T01:30:06",
+  "width": 1280,
+  "height": 720,
+  "frames": 417,
+  "clips": [
+    [
+      0,
+      417,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 132,
+        "b": 414,
+        "z": 1.5,
+        "x": 842,
+        "y": 430,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "scale": 1.5,
+  "system": "macos",
+  "rendered": 1798651810
+}

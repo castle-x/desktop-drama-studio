@@ -37,12 +37,12 @@
     {
       "id": "rise",
       "at": 27,
-      "volume": 0.7
+      "volume": 0.35
     },
     {
       "id": "hum",
       "at": 147,
-      "volume": 1
+      "volume": 0.7
     }
   ]
 }

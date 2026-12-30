@@ -1,0 +1,36 @@
+{
+  "id": "1230-213131-4572",
+  "scene": "s1",
+  "by": "AI",
+  "at": "2026-12-30T21:31:31",
+  "width": 432,
+  "height": 768,
+  "frames": 513,
+  "clips": [
+    [
+      0,
+      513,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 341,
+        "b": 409,
+        "z": 1.5,
+        "x": 216,
+        "y": 380,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "scale": 2.5,
+  "touch": true,
+  "system": "ios",
+  "rendered": 1798637498
+}

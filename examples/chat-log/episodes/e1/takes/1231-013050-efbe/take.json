@@ -1,0 +1,88 @@
+{
+  "id": "1231-013050-efbe",
+  "scene": "s5",
+  "by": "AI",
+  "at": "2026-12-31T01:30:50",
+  "width": 1280,
+  "height": 720,
+  "frames": 984,
+  "clips": [
+    [
+      0,
+      984,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 6,
+        "b": 66,
+        "z": 1.5,
+        "x": 842,
+        "y": 430,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 261,
+        "b": 414,
+        "z": 1.6,
+        "x": 800,
+        "y": 480,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 507,
+        "b": 600,
+        "z": 1.9,
+        "x": 850,
+        "y": 480,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 615,
+        "b": 732,
+        "z": 1.2,
+        "x": 747,
+        "y": 300,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 780,
+        "b": 978,
+        "z": 1.2,
+        "x": 640,
+        "y": 335,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "scale": 1.5,
+  "system": "macos",
+  "effects": [
+    {
+      "id": "static",
+      "at": 241,
+      "volume": 0.1
+    },
+    {
+      "id": "hum",
+      "at": 509,
+      "volume": 0.15
+    },
+    {
+      "id": "hum",
+      "at": 630,
+      "volume": 0.49
+    }
+  ],
+  "rendered": 1798651859
+}

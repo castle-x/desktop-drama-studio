@@ -27,17 +27,17 @@
     {
       "id": "thud",
       "at": 220,
-      "volume": 1
+      "volume": 0.7
     },
     {
       "id": "ringing",
       "at": 252,
-      "volume": 0.35
+      "volume": 0.18
     },
     {
       "id": "rise",
       "at": 320,
-      "volume": 0.7
+      "volume": 0.35
     }
   ]
 }

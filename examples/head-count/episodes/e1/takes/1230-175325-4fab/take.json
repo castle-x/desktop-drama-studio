@@ -36,27 +36,27 @@
     {
       "id": "thud",
       "at": 186,
-      "volume": 0.35
+      "volume": 0.25
     },
     {
       "id": "drone",
       "at": 240,
-      "volume": 0.35
+      "volume": 0.25
     },
     {
       "id": "thud",
       "at": 379,
-      "volume": 0.7
+      "volume": 0.49
     },
     {
       "id": "thud",
       "at": 572,
-      "volume": 1
+      "volume": 0.7
     },
     {
       "id": "heart",
       "at": 594,
-      "volume": 0.7
+      "volume": 0.49
     }
   ]
 }

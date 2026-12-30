@@ -37,12 +37,12 @@
     {
       "id": "hum",
       "at": 252,
-      "volume": 0.7
+      "volume": 0.49
     },
     {
       "id": "drone",
       "at": 282,
-      "volume": 0.35
+      "volume": 0.25
     }
   ]
 }

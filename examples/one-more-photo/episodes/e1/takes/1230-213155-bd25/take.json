@@ -1,0 +1,26 @@
+{
+  "id": "1230-213155-bd25",
+  "scene": "s1",
+  "by": "AI",
+  "at": "2026-12-30T21:31:55",
+  "width": 432,
+  "height": 768,
+  "frames": 486,
+  "clips": [
+    [
+      0,
+      486,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": []
+  },
+  "state": "ready",
+  "scale": 2.5,
+  "touch": true,
+  "system": "android",
+  "rendered": 1798637519
+}

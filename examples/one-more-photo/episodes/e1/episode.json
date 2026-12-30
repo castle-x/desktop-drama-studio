@@ -2,7 +2,7 @@
   "id": "e1",
   "name": "门口",
   "about": "相册里多了一张照片，拍的是正在看手机的她。",
-  "rev": 11,
+  "rev": 12,
   "scenes": [
     {
       "id": "s1",
@@ -11,7 +11,6 @@
       "world": {
         "clock": "2026-04-18T02:11:10",
         "off": true,
-        "net": false,
         "files": {
           "DCIM": {
             "Camera": {
@@ -43,16 +42,6 @@
           "id": "l4",
           "do": "wait",
           "sec": 0.4
-        },
-        {
-          "id": "l5",
-          "who": "me",
-          "do": "net"
-        },
-        {
-          "id": "l6",
-          "do": "wait",
-          "sec": 0.5
         },
         {
           "id": "l7",
@@ -88,7 +77,7 @@
           "text": "我看看今天拍的猫就睡"
         }
       ],
-      "pick": "1230-175651-a79d"
+      "pick": "1230-213155-bd25"
     },
     {
       "id": "s2",
@@ -127,9 +116,26 @@
           "text": "DCIM/Camera/0418 02.12.jpg"
         },
         {
+          "id": "s2fx1",
+          "do": "sfx",
+          "fx": "hum",
+          "vol": 0.49
+        },
+        {
           "id": "lf",
           "do": "wait",
-          "sec": 3.5
+          "sec": 0.5
+        },
+        {
+          "id": "s2fx2",
+          "do": "sfx",
+          "fx": "drone",
+          "vol": 0.25
+        },
+        {
+          "id": "lfz",
+          "do": "wait",
+          "sec": 3.0
         },
         {
           "id": "lg",
@@ -195,6 +201,12 @@
           "text": "DCIM/Camera/"
         },
         {
+          "id": "s3fx3",
+          "do": "sfx",
+          "fx": "static",
+          "vol": 0.18
+        },
+        {
           "id": "lm",
           "do": "change",
           "file": "DCIM/Camera/0418 02.15.jpg",
@@ -210,6 +222,18 @@
           "who": "me",
           "do": "file",
           "text": "DCIM/Camera/0418 02.15.jpg"
+        },
+        {
+          "id": "s3fx4",
+          "do": "sfx",
+          "fx": "screech",
+          "vol": 0.35
+        },
+        {
+          "id": "s3fx5",
+          "do": "sfx",
+          "fx": "heart",
+          "vol": 0.49
         },
         {
           "id": "lp",
@@ -264,6 +288,12 @@
           "who": "me",
           "do": "file",
           "text": "DCIM/Camera/0418 02.17.jpg"
+        },
+        {
+          "id": "s4fx6",
+          "do": "sfx",
+          "fx": "ringing",
+          "vol": 0.35
         },
         {
           "id": "lu",
@@ -350,10 +380,22 @@
           "text": "DCIM/Camera/0418 02.20 小棠家.jpg"
         },
         {
+          "id": "s5fx7",
+          "do": "sfx",
+          "fx": "rise",
+          "vol": 0.35
+        },
+        {
           "id": "l14",
           "who": "me",
           "do": "file",
           "text": "DCIM/Camera/0418 02.20 小棠家.jpg"
+        },
+        {
+          "id": "s5fx8",
+          "do": "sfx",
+          "fx": "hum",
+          "vol": 0.7
         },
         {
           "id": "l15",

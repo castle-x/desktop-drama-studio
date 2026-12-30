@@ -37,17 +37,17 @@
     {
       "id": "static",
       "at": 104,
-      "volume": 0.35
+      "volume": 0.18
     },
     {
       "id": "screech",
       "at": 186,
-      "volume": 0.7
+      "volume": 0.35
     },
     {
       "id": "heart",
       "at": 201,
-      "volume": 0.7
+      "volume": 0.49
     }
   ]
 }
