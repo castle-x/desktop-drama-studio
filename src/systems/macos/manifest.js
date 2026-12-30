@@ -6,9 +6,9 @@ export default {
   years: [2025, 9999],
   icon: 'assets/macos/system.svg',
   sizes: [
+    { w: 960, h: 720, scale: 1.5, name: '4:3' },
     { w: 1280, h: 720, scale: 1.5, name: '16:9' },
     { w: 1280, h: 800, scale: 1.5, name: '16:10' },
-    { w: 960, h: 720, scale: 1.5, name: '4:3' },
   ],
   styles: ['systems/macos/macos', 'systems/boot', 'apps/weixing/weixing'],
   does: ['notify', 'boot', 'net', 'change', 'trash'],

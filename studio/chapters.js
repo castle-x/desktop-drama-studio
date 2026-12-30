@@ -38,7 +38,7 @@ export const CHAPTERS = [
     { at: EP, enter: ep('shoot', quiet), target: '[data-help=drivers]', title: '谁来操作', body: '「手动」是你自己演，「照剧本」自动演，「AI」是把要求复制给 Agent，由它来演。', draw: 'drivers' },
     { at: EP, enter: ep('shoot', () => remote.episode?.side('desk')), target: '.sd-left', title: '场控', body: '自己演的时候，用它给戏：让别人发来消息、上线，或者放一首歌。', draw: 'props' },
     { at: EP, enter: ep('shoot', () => remote.episode?.side('script')), target: '[data-help=rec]', title: '录制', body: '点一下开始，再点一下存好。选「整集」会按场切开，一场一条。', draw: 'rec' },
-    { at: EP, enter: ep('shoot', () => remote.episode?.side('script')), target: '[data-help=size]', title: '尺寸', body: '换画面比例。桌面弄乱了，在这里回到开场。', draw: 'size' },
+    { at: EP, enter: ep('shoot', () => remote.episode?.side('script')), target: '[data-help=size]', title: '尺寸', body: '换画面比例，电脑默认 4:3，整个项目都用它。桌面弄乱了，在这里回到开场。', draw: 'size' },
   ] },
   { id: 'cut', name: '剪辑', steps: [
     { at: EP, enter: ep('cut'), target: '.sd-takes', title: '挑一条', body: '同一场可以拍很多条，打勾的那条用进成片。', draw: 'takes' },

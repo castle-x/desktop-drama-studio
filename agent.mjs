@@ -42,8 +42,8 @@ const saveEpisode = (p, e, patch = {}) => {
   return call(`episodes/${p.id}/${e.id}`, { base: e.rev ?? 0, episode: { name, about, scenes: scenes.map(({ takes, ...s }) => s) } });
 };
 const saveProject = (p, patch) => {
-  const { name, year, system, apps, story, rules, characters, episodes } = { ...p, ...patch };
-  return call('projects/' + p.id, { base: p.rev ?? 0, project: { name, year, system, apps, story, rules, characters, episodes: episodes.map((e) => e.id) } });
+  const { name, year, system, ratio, apps, story, rules, characters, episodes } = { ...p, ...patch };
+  return call('projects/' + p.id, { base: p.rev ?? 0, project: { name, year, system, ratio, apps, story, rules, characters, episodes: episodes.map((e) => e.id) } });
 };
 function parse(words, texts) {
   const lines = [];
@@ -73,11 +73,12 @@ const which = (what) => ({ type: ['string', 'integer'], description: `${what}：
 const P = { project: which('项目') }, E = { ...P, episode: which('分集') }, S = { ...E, scene: which('场') };
 const tools = {
   list_projects: ['列出所有项目：年份、用的系统、分集', {}, [], async () => (await call('projects')).projects.map((p, i) => ({ number: i + 1, id: p.id, name: p.name, year: p.year, system: systems[p.system].version, episodes: p.episodes.map((e) => e.name), open_notes: p.notes.filter((n) => !n.done).length }))],
-  list_systems: ['新建项目时能选的系统，和各自有哪些应用', {}, [], async () => Object.values(systems).map((s) => ({ id: s.id, name: s.name, version: s.version, years: s.years, apps: Object.entries(s.apps).map(([id, a]) => ({ id, name: a.name, version: a.version, always: a.always })) }))],
-  create_project: ['新建项目。先用 list_systems 看有哪些系统和应用', { name: str('项目名称'), year: { type: 'integer', description: '故事发生在哪一年' }, system: { type: 'string', enum: Object.keys(systems) }, apps: many('用哪些应用（编号），不填就全选') }, ['name', 'year', 'system'], async ({ name, year, system, apps }) => {
+  list_systems: ['新建项目时能选的系统，和各自有哪些应用', {}, [], async () => Object.values(systems).map((s) => ({ id: s.id, name: s.name, version: s.version, years: s.years, ratios: s.sizes.map((z) => z.name), apps: Object.entries(s.apps).map(([id, a]) => ({ id, name: a.name, version: a.version, always: a.always })) }))],
+  create_project: ['新建项目。先用 list_systems 看有哪些系统和应用', { name: str('项目名称'), year: { type: 'integer', description: '故事发生在哪一年' }, system: { type: 'string', enum: Object.keys(systems) }, apps: many('用哪些应用（编号），不填就全选'), ratio: str('画面比例，不填就用这个系统的第一种：电脑 4:3，手机 9:16') }, ['name', 'year', 'system'], async ({ name, year, system, apps, ratio }) => {
     const unknown = apps?.filter((a) => !systems[system].apps[a]);
     if (unknown?.length) throw Error('这个系统里没有：' + unknown.join('、'));
-    const p = { id: uid('p'), rev: 0, name, year, system, apps: chosen(system, apps), story: '', rules: '', characters: [{ id: 'me', name: '主角', line: '' }], episodes: [] };
+    if (ratio && !systems[system].sizes.some((s) => s.name === ratio)) throw Error('这个系统没有这个比例，可以选：' + systems[system].sizes.map((s) => s.name).join('、'));
+    const p = { id: uid('p'), rev: 0, name, year, system, ratio, apps: chosen(system, apps), story: '', rules: '', characters: [{ id: 'me', name: '主角', line: '' }], episodes: [] };
     await saveProject(p, {});
     return { id: p.id, ...howto(grammar({ system, apps: p.apps, people: p.characters })) };
   }],

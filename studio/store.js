@@ -33,9 +33,9 @@ export function useProjects(say, hear, fresh) {
       const p = at(pid)
       d.projects.delete(pid)
       if (!p) continue
-      const { name, year, system, apps, story, rules, characters } = p
+      const { name, year, system, ratio, apps, story, rules, characters } = p
       // 新的分集要先有文件夹，再写进顺序里
-      try { const { rev } = await post('projects/' + pid, { base: p.rev, project: { name, year, system, apps, story, rules, characters, episodes: p.episodes.map(e => e.id) } }); project(pid, () => ({ rev })) }
+      try { const { rev } = await post('projects/' + pid, { base: p.rev, project: { name, year, system, ratio, apps, story, rules, characters, episodes: p.episodes.map(e => e.id) } }); project(pid, () => ({ rev })) }
       catch (error) {
         if (error.status === 409) { const now = await get('projects/' + pid); project(pid, () => now); say('别处刚改过这个项目，已换成最新内容'); continue }
         d.projects.add(pid); throw error

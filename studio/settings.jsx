@@ -5,8 +5,8 @@ import { HighlightGroup, Moon, Segments, SelectMenu, Sun } from './kit'
 import { lang } from './lang'
 import { prompts, useNotes } from './notes'
 import { Modal } from './parts'
-import { AppRows, Preview, SystemRows, usual } from './systems'
-import { systems } from '../src/systems/index.js'
+import { AppRows, Preview, ratios, SystemRows, usual } from './systems'
+import { sizeOf, systems } from '../src/systems/index.js'
 
 const AGENTS = [['claudeCode', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['vscode', 'VS Code'], ['agent', '其他 Agent']]
 const ago = at => { const s = Date.now() / 1000 - at; return s < 90 ? '刚刚' : s < 3600 ? `${Math.round(s / 60)} 分钟前` : new Date(at * 1000).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }
@@ -29,15 +29,17 @@ function Agents({ say, changed }) {
 function Device({ project, tools }) {
   const { missing } = lang(project), system = systems[project.system], lines = project.episodes.flatMap(e => e.scenes.flatMap(s => s.lines)), picked = project.apps ?? Object.keys(system.apps)
   const lost = lines.filter(missing).length, [show, setShow] = useState('')
+  const size = sizeOf(project.system, project.ratio), other = project.episodes.flatMap(e => e.scenes.map(s => s.takes.find(t => t.id === s.pick))).filter(t => t && t.width * size.h !== t.height * size.w).length
   return <>
     <div className="set-title"><h3>系统</h3></div>
     <div className="set-line"><img src={'../' + system.icon} alt="" width="28" height="28" /><div><b>{system.version}</b><small>{system.note}</small></div>
       <SelectMenu label="系统" value={project.system} options={Object.values(systems).map(s => ({ value: s.id, label: s.name }))} disabled={lines.length > 0} hint={lines.length ? '已经写了剧本，换系统动作会对不上' : undefined} onChange={id => tools.set({ system: id, apps: Object.keys(systems[id].apps) })} /></div>
+    <div className="set-line"><div><b>画面比例</b><small>{other ? `有 ${other} 场录的是别的比例，重录后才会变` : '录制和导出都用它'}</small></div><SelectMenu label="画面比例" value={size.name} options={ratios(project.system)} onChange={ratio => tools.set({ ratio })} /></div>
     <div className="set-line"><div><b>故事发生在哪一年</b><small>新的场次从这一年开始</small></div><YearInput value={project.year} onChange={year => { if (year !== project.year) tools.set({ year }) }} /></div>
     <div className="set-title"><h3>应用</h3></div>
     {lost > 0 && <p className="set-late">剧本里有 {lost} 句用到没选的应用，演不了</p>}
     <AppRows system={system} picked={picked} onChange={apps => tools.set({ apps })} onShow={setShow} />
-    <Preview system={project.system} year={project.year} apps={picked} show={show} />
+    <Preview system={project.system} ratio={project.ratio} year={project.year} apps={picked} show={show} />
   </>
 }
 export function Settings({ part, go, project, tools, mode, setMode, say, replay, agents, onClose }) {

@@ -170,6 +170,9 @@ class Library:
         year, apps, people = data["year"], data.get("apps"), data["characters"]
         if type(year) is not int or not 1980 <= year <= 2100 or not re.fullmatch(r"[a-z]{2,20}", data["system"]):
             raise ValueError("年份或系统不对")
+        ratio = data.get("ratio")
+        if ratio is not None and (not isinstance(ratio, str) or not re.fullmatch(r"[\w:]{1,10}", ratio)):
+            raise ValueError("画面比例不对")
         if apps is not None and any(not isinstance(a, str) or not re.fullmatch(r"\w{1,30}", a) for a in apps):
             raise ValueError("应用不对")
         ids = [p["id"] for p in people]
@@ -187,6 +190,7 @@ class Library:
                 raise Conflict()
             new = {"name": text("name", 60) or "未命名", "year": year, "system": data["system"], "apps": apps,
                    "story": text("story", 40000), "rules": text("rules", 40000), "rev": base + 1,
+                   **({"ratio": ratio} if ratio else {}),
                    "episodes": [named(e) for e in data.get("episodes", old["episodes"])]}
             write(home / "characters.json", people)
             write(home / "project.json", new)

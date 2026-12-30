@@ -87,8 +87,9 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(self.make("p2", 0, characters=[])[0], 400)
         self.assertEqual(self.make("p2", 0, year="2008")[0], 400)
         self.assertEqual(self.make("p2", 0, system="../x")[0], 400)
-        self.make("p2", 0)
-        self.assertEqual([p["id"] for p in self.call("/api/projects")[1]["projects"]], ["p2", "p1"])
+        self.assertEqual(self.make("p2", 0, ratio="../x")[0], 400)
+        self.make("p2", 0, ratio="16:9")
+        self.assertEqual([(p["id"], p.get("ratio")) for p in self.call("/api/projects")[1]["projects"]], [("p2", "16:9"), ("p1", None)])
         self.call("/api/projects", {"order": ["p1", "p2"]})
         first = self.call("/api/projects")[1]["projects"][0]
         self.assertEqual((first["name"], first["rules"], len(first["episodes"])), ("改名", "不能联网", 1))

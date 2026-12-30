@@ -1,6 +1,6 @@
 // 系统和应用的选法，新建项目和设置共用。内容都来自各系统的清单
 import { useEffect, useRef, useState } from 'react'
-import { chosen, systems } from '../src/systems/index.js'
+import { chosen, sizeOf, systems } from '../src/systems/index.js'
 import { HighlightGroup, SwitchTrack } from './kit'
 
 const list = Object.values(systems)
@@ -18,9 +18,12 @@ export function AppRows({ system, picked, onChange, onShow }) {
       <img src={'../' + app.icon} alt="" /><span><b>{app.name}</b><small>{app.version}</small></span><SwitchTrack on={on} /></button> })}</HighlightGroup>
 }
 
+/** 能选的画面比例，写上导出来多大 */
+export const ratios = system => systems[system].sizes.map(s => ({ value: s.name, label: `${s.name} ${s.w * (s.scale ?? 1)}×${s.h * (s.scale ?? 1)}` }))
+
 /** 真的那台设备，缩小了看。show 是刚选上的应用，打开给人看一眼 */
-export function Preview({ system, year, apps, show }) {
-  const frame = useRef(null), box = useRef(null), [ready, setReady] = useState(null), [room, setRoom] = useState([1, 1]), { w, h } = systems[system].sizes[0], key = system + chosen(system, apps)
+export function Preview({ system, ratio, year, apps, show }) {
+  const frame = useRef(null), box = useRef(null), [ready, setReady] = useState(null), [room, setRoom] = useState([1, 1]), { w, h } = sizeOf(system, ratio), key = system + chosen(system, apps)
   useEffect(() => { const el = box.current, watch = new ResizeObserver(() => setRoom([el.clientWidth, el.clientHeight])); watch.observe(el); return () => watch.disconnect() }, [])
   useEffect(() => {
     let live = true, timer
@@ -29,11 +32,12 @@ export function Preview({ system, year, apps, show }) {
       if (s?.system !== system) { timer = setTimeout(look, 60); return }
       await s.load({ apps, people: [{ id: 'me', name: '我' }] })
       if (!live) return
-      s.mute(true); s.reset({ open: show ? [show] : systems[system].open, world: { clock: `${year}-07-18T10:09` } }); setReady(key)
+      s.size(w, h); s.mute(true); s.reset({ open: show ? [show] : systems[system].open, world: { clock: `${year}-07-18T10:09` } }); setReady(key)
     }
     look(); return () => { live = false; clearTimeout(timer) }
   }, [key])
   useEffect(() => { if (ready === key && show) frame.current.contentWindow.stage.launch(show) }, [show, ready, key])
+  useEffect(() => { if (ready === key) frame.current.contentWindow.stage.size(w, h) }, [w, h, ready, key])
   const k = Math.min(room[0] / w, room[1] / h)
   return <div ref={box} className="pj-preview"><div style={{ width: w * k, height: h * k, opacity: ready === key ? 1 : 0 }}><iframe key={key} ref={frame} title="预览" inert src={`/stage.html?system=${system}`} style={{ width: w, height: h, transform: `scale(${k})` }} /></div></div>
 }

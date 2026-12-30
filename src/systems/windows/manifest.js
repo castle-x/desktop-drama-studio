@@ -6,8 +6,8 @@ export default {
   years: [2001, 2014],
   icon: 'assets/windows/windows.svg',
   sizes: [
-    { w: 1280, h: 720, name: '16:9' },
     { w: 1024, h: 768, name: '4:3' },
+    { w: 1280, h: 720, name: '16:9' },
     { w: 1280, h: 800, name: '16:10' },
   ],
   styles: ['styles', 'desktop', 'classic', 'systems/windows/windows'],

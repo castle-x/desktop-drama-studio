@@ -1,6 +1,7 @@
 // 一集的工作台：写剧本、拍、剪。三种操作方式（手动、照剧本、AI）最后都一句一句交给舞台去演。
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { chosen, systems } from '../src/systems/index.js'
+import { chosen, sizeOf, systems } from '../src/systems/index.js'
+import { ratios } from './systems'
 import { seat } from './agent'
 import { effectOf } from '../src/effects.js'
 import { get, media } from './api'
@@ -41,16 +42,19 @@ function Blocking({ stage, line, before, touch, size: [w, h] }) {
 }
 
 export function Episode({ episode, project, tools, open: go2, add, say, theme, help, settings, setPlace, exporting, setExporting }) {
-  const words = useLang(), { read, short, write } = words, system = systems[project.system], SIZES = system.sizes, address = project.id + '/' + episode.id
+  const words = useLang(), { read, short, write } = words, system = systems[project.system], address = project.id + '/' + episode.id
   const { id } = episode, series = project.episodes, open = next => go2(project.id, next), back = () => go2(project.id)
   const notes = useNotes(), { fresh, setFresh } = notes, [over, setOver] = useState('')
   const [land] = useState(() => remote.land), [mode, setMode] = useState(land ? 'cut' : 'script'), [sceneId, setSceneId] = useState(() => land?.scene ?? (episode.scenes.find(s => project.id === GUIDE ? !s.world.off : !s.pick && s.lines.length) ?? episode.scenes[0])?.id ?? ''), [takeId, setTake] = useState(land?.take ?? null)
   const [hover, onHover] = useState(null), [picked, setPicked] = useState(null), [editing, setEditing] = useState(''), [lens, setLens] = useState(null), [run, setRun] = useState(null), [side, setSide] = useState('script')
   const [driver, setDriver] = useState('manual'), [span, setSpan] = useState('scene'), [task, setTask] = useState(''), [rec, setRec] = useState(null), [time, setTime] = useState(0), [saving, setSaving] = useState(false), [stuck, setStuck] = useState(null)
   const [opened, setOpened] = useState(() => new Set([sceneId])), [q, setQ] = useState('')
-  const [size, setSize] = useState(0), [pure, setPure] = useState(false), [raw, setRaw] = useState(false), [sound, setSound] = useState(true), [ready, setReady] = useState(false), [win, setWin] = useState([innerWidth, innerHeight]), [guest, setGuest] = useState(null)
+  const [pure, setPure] = useState(false), [raw, setRaw] = useState(false), [sound, setSound] = useState(true), [ready, setReady] = useState(false), [win, setWin] = useState([innerWidth, innerHeight]), [guest, setGuest] = useState(null)
   const [settled, setSettled] = useState(0), last = useRef(null), frame = useRef(null), order = useRef(0), chain = useRef(null), resume = useRef(null), past = useRef([])
-  const scene = episode.scenes.find(s => s.id === sceneId) ?? episode.scenes[0] ?? NONE, { w, h } = SIZES[size]
+  const scene = episode.scenes.find(s => s.id === sceneId) ?? episode.scenes[0] ?? NONE, sized = useRef(null)
+  // 录到一半不换画面
+  if (!rec) sized.current = sizeOf(project.system, project.ratio)
+  const { w, h, name: ratio } = sized.current
   const take = scene.takes.find(t => t.id === takeId) ?? scene.takes.find(t => t.id === scene.pick) ?? scene.takes[0]
   // 演和录是异步的，随时要拿到最新的一份
   const live = useRef({}), tape = useRef(null), settling = useRef(0)
@@ -75,11 +79,12 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
   kitted.current = { apps: project.apps, people: project.characters }
   useEffect(() => {
     setReady(false)
-    const on = async () => { const it = stage(); try { await it.load(kitted.current); it.size(SIZES[size].w, SIZES[size].h); it.mute(!sound); if (stage() === it) setReady(true) } catch (error) { say('这台设备没打开：' + error.message) } }
+    const on = async () => { const it = stage(); try { await it.load(kitted.current); it.size(sized.current.w, sized.current.h); it.mute(!sound); if (stage() === it) setReady(true) } catch (error) { say('这台设备没打开：' + error.message) } }
     if (stage()?.system === system.id) on()
     addEventListener('stage-ready', on); return () => removeEventListener('stage-ready', on)
   }, [device])
   useEffect(() => { if (ready) stage().cast(project.characters) }, [ready, project.characters])
+  useEffect(() => { if (ready) stage().size(w, h) }, [ready, w, h])
   useEffect(() => { if (ready) stage().theme(theme) }, [ready, theme])
   // 交还给人的时候把焦点也拿回来，不然按键会打进设备里
   const human = useCallback(() => { stage()?.actor(null); if (document.activeElement === frame.current) frame.current.blur() }, [])
@@ -504,7 +509,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
         {driver === 'ai' && !rec && !saving && <button type="button" className="toolbar-button" data-help="rec" data-highlight-row="" onClick={copyTask}><Copy size={16} />复制提示词</button>}
         {(driver !== 'ai' || rec || saving) && <button type="button" className="toolbar-button sd-rec" data-help="rec" data-highlight-row="" data-live={rec ? '' : undefined} disabled={(saving && !stuck) || !ready} aria-label={rec ? '停止录制' : undefined} onClick={stuck ?? record}><i aria-hidden="true" />{rec ? <span className="tabular-nums">{String(Math.floor(time / 60)).padStart(2, '0')}:{String(Math.floor(time % 60)).padStart(2, '0')}</span> : stuck ? '重试保存' : saving ? '保存中' : '录制'}</button>}
         {rec && <button type="button" className="toolbar-button" data-highlight-row="" onClick={hold}>{rec.session.paused ? <Play size={16} weight="fill" /> : <Pause size={16} />}{rec.session.paused ? '继续' : '暂停'}</button>}
-        {!rec && <span data-help="size"><SelectMenu label="画面" placement="up" value={size} options={SIZES.map((s, value) => ({ value, label: `${s.name} ${s.w * (s.scale ?? 1)}×${s.h * (s.scale ?? 1)}` }))} onChange={next => { setSize(next); requestAnimationFrame(() => stage()?.size(SIZES[next].w, SIZES[next].h)) }} actions={[{ label: raw ? '适应窗口' : '原始大小', icon: Expand, onSelect: () => setRaw(on => !on) }, { label: '回到开场', icon: ArrowClockwise, onSelect: () => { halt(); set(scene) } }, { label: '关机或开机', icon: Desktop, onSelect: () => stage()?.power() }]} /></span>}
+        {!rec && <span data-help="size"><SelectMenu label="画面" placement="up" value={ratio} options={ratios(project.system)} onChange={next => tools.set({ ratio: next })} actions={[{ label: raw ? '适应窗口' : '原始大小', icon: Expand, onSelect: () => setRaw(on => !on) }, { label: '回到开场', icon: ArrowClockwise, onSelect: () => { halt(); set(scene) } }, { label: '关机或开机', icon: Desktop, onSelect: () => stage()?.power() }]} /></span>}
       </FilterToolbar></div>
       {guest && <div className="agent-capsule sd-capsule" style={{ left: free[0] + wide / 2 }}><LightLap active={!guest.taken} /><div className="agent-capsule-row"><span className="agent-capsule-head"><span className="agent-capsule-mark" data-breath={guest.taken ? undefined : ''}><Agent size={14} /></span><span className="agent-capsule-say" role="status"><span className="agent-capsule-name">AI</span>{guest.taken ? <span className="agent-capsule-words"><span className="agent-capsule-line">已停下，由你操作</span></span> : <span className="sheen agent-capsule-words"><span className="agent-capsule-line">{run?.text ?? '在想下一步'}</span></span>}</span>{run && <span className="agent-capsule-step tabular-nums">{run.step}/{run.of}</span>}</span>
         <button type="button" className="agent-capsule-place focus-ring" onClick={guest.taken ? () => setGuest(rec ? {} : null) : takeOver}>{guest.taken ? '交还' : '接管'}</button></div></div>}

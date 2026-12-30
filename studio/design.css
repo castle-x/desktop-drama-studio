@@ -17,7 +17,7 @@
 .ls .wk-card { opacity: 1; filter: none; }
 .ls .wk-card > * { opacity: calc(1 - var(--d, 0) * .5); }
 .ls .wk-card:hover { background-color: var(--dot-dim); }
-.ls .wk-cover { flex: none; width: 272px; border-radius: 12px; box-shadow: none; }
+.ls .wk-cover { flex: none; width: 224px; aspect-ratio: 4 / 3; border-radius: 12px; box-shadow: none; }
 .ls .wk-info { flex: 1; align-items: flex-start; min-height: 0; padding: 10px 6px 6px 16px; }
 .ls .wk-text { align-content: start; align-self: stretch; grid-template-rows: auto 1fr auto; }
 .ls .wk-text b { font-size: 17px; font-weight: 600; line-height: 26px; }
@@ -513,7 +513,7 @@ button.sd-clock-at:disabled { opacity: 1; cursor: inherit; }
 .ls.ep > .ls-rows { align-self: start; gap: 4px; width: min(720px, 100%); margin: 0 auto; background: var(--color-canvas); box-shadow: 0 0 20px 16px var(--color-canvas); /* 点阵不压在字下面 */ }
 .ls.ep .wk-card { align-items: center; padding: 8px; border-radius: 16px; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .ls.ep .wk-card:is(:hover, :focus-within) { background: var(--dot-dim); }
-.ls.ep .wk-cover { width: 144px; border-radius: 10px; }
+.ls.ep .wk-cover { width: 120px; border-radius: 10px; }
 .ls.ep .wk-info { align-items: center; padding: 0 4px 0 14px; }
 .ls.ep .wk-text { grid-template: auto auto / minmax(0, 1fr) auto; align-content: center; column-gap: 20px; }
 .ls.ep .wk-text b { grid-area: 1 / 1; font-size: 15px; line-height: 24px; }
