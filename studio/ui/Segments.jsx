@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import { direction } from './directionKeys'
 
 /*
@@ -32,7 +32,8 @@ export default function Segments({ label, value, options, onChange, className = 
     place(index, !from || !to || from === to ? '' : from.offsetTop !== to.offsetTop ? 'row' : from.offsetLeft < to.offsetLeft ? 'next' : 'prev')
     shown.current = index
   }, [index, place])
-  useEffect(() => {
+  // 用 layout effect：离开页面时要和引用一起拆，晚一帧会去量已经不在的东西
+  useLayoutEffect(() => {
     let first = true
     const watch = new ResizeObserver(() => { if (first) { first = false; return } if (!hold.current) place(shown.current) })
     watch.observe(root.current)

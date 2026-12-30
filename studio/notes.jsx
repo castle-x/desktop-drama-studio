@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { createPortal } from 'react-dom'
 import { systems } from '../src/systems/index.js'
 import { lang } from './lang'
-import { Check, Copy, HighlightGroup, Note, Pop, PopLayer, Trash, within, X } from './kit'
+import { Check, Copy, HighlightGroup, Keys, Note, Pop, PopLayer, Trash, within, X } from './kit'
 import { wait } from './api'
 import { remote } from './remote'
 import { GUIDE, newLine, uid } from './store'
@@ -49,6 +49,8 @@ async function copy(text) {
 
 export function NotesProvider({ project, tools, say, route, open, fresh, setFresh, children }) {
   const [on, setOn] = useState(false), [edit, setEdit] = useState(null), [focus, setFocus] = useState('')
+  // 打开着的那一页说现在指的是哪里：{ at, rect }。有就直接写，没有才进批注去点
+  const aim = useRef(null)
   const list = useMemo(() => (project?.notes ?? []).filter(n => locate(project, n)), [project]), now = useRef({})
   Object.assign(now.current, { list, project, edit })
   const put = useCallback(next => tools.notes(next), [tools])
@@ -64,7 +66,9 @@ export function NotesProvider({ project, tools, say, route, open, fresh, setFres
   const left = list.filter(n => !n.done)
   const send = () => give(prompts.notes(project, left))
   const visit = n => { if (n.at.ep && n.at.kind !== 'about') { if (route[1] !== n.at.ep) open(project.id, n.at.ep) } else if (route[1]) open(project.id); setFocus(n.id) }
-  const value = { on, setOn, list, left, edit, start, drop, send, give, visit, focus, setFocus, fresh, setFresh, project }
+  const write = () => { const hit = aim.current?.(); if (hit) start(hit.at, hit.rect); else setOn(true) }
+  now.current.write = write
+  const value = { on, setOn, aim, write, list, left, edit, start, drop, send, give, visit, focus, setFocus, fresh, setFresh, project }
 
   // 引导拿示例演一遍 Agent 改批注：照批注加一句停顿，再打勾
   const act = async todo => {
@@ -81,8 +85,8 @@ export function NotesProvider({ project, tools, say, route, open, fresh, setFres
   useEffect(() => { document.documentElement.toggleAttribute('data-noting', on) }, [on])
   useEffect(() => {
     const key = event => {
-      if (event.target.closest?.('input, textarea') || event.metaKey || event.ctrlKey || document.querySelector('.modal, .hp-layer')) return
-      if (event.key.toLowerCase() === 'n' && (on || document.querySelector('[data-help=notes][aria-label=批注]'))) { event.preventDefault(); setOn(old => !old) }
+      if (event.target.closest?.('input, textarea, [role="menu"], [role="listbox"]') || event.metaKey || event.ctrlKey || event.altKey || now.current.edit || document.querySelector('.modal, .hp-layer')) return
+      if (event.code === 'KeyC' && (on || document.querySelector('[data-help=notes][aria-label=批注]'))) { event.preventDefault(); if (on) setOn(false); else now.current.write() }
       if (event.key === 'Escape' && on && !now.current.edit) setOn(false)
     }
     addEventListener('keydown', key); return () => removeEventListener('keydown', key)
@@ -138,8 +142,9 @@ export function Pins({ at }) {
 // 系统外壳给能单独说的部分起了名字，写在 data-part 上
 const PARTS = '[data-part], [data-win]'
 /** 桌面和影片上的批注：点一个窗口，或者拖一个框。坐标是画面自己的像素 */
-export function Marks({ at, size: [w, h], frame, onStart }) {
-  const { on, list, start, edit } = useNotes(), root = useRef(null), pen = useRef(null), [hot, setHot] = useState(null), [box, setBox] = useState(null)
+/** direct：画面停住了，不用先进批注，点哪里就写哪里 */
+export function Marks({ at, size: [w, h], frame, onStart, direct }) {
+  const { on: noting, list, start, edit } = useNotes(), on = noting || direct, [tip, setTip] = useState(null), root = useRef(null), pen = useRef(null), [hot, setHot] = useState(null), [box, setBox] = useState(null)
   const mine = list.filter(n => n.at.kind === at.kind && n.at.scene === at.scene && (at.kind === 'desk' || (n.at.take === at.take && Math.abs(n.at.frame - at.frame) < 15)))
   const xy = event => { const r = root.current.getBoundingClientRect(), k = w / r.width; return [Math.max(0, Math.min(w, (event.clientX - r.left) * k)), Math.max(0, Math.min(h, (event.clientY - r.top) * k))].map(Math.round) }
   const part = ([x, y]) => { const el = frame?.contentDocument?.elementFromPoint(x, y)?.closest(PARTS); if (!el) return null; const r = el.getBoundingClientRect(); return { on: el.dataset.part || '窗口', box: [r.left, r.top, r.width, r.height].map(Math.round) } }
@@ -149,19 +154,23 @@ export function Marks({ at, size: [w, h], frame, onStart }) {
     start({ ...at, ...target, size: [w, h] }, { left, top, width: b[2] * k, height: b[3] * k, right: left + b[2] * k, bottom: top + b[3] * k })
   }
   const down = event => { if (event.button) return; event.preventDefault(); pen.current = { from: xy(event), x: event.clientX, y: event.clientY }; event.currentTarget.setPointerCapture(event.pointerId) }
-  const move = event => { const p = pen.current; if (!p) return setHot(part(xy(event))); if (!box && Math.hypot(event.clientX - p.x, event.clientY - p.y) < 5) return undefined; const q = xy(event), a = p.from; setHot(null); setBox([Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.abs(a[0] - q[0]), Math.abs(a[1] - q[1])]); return undefined }
-  const up = event => { if (!pen.current) return; pen.current = null; setBox(null); if (box) { if (box[2] > 8 && box[3] > 8) begin({ box }) } else begin(part(xy(event)) ?? {}) }
+  const move = event => { if (direct && !noting) { const r = root.current.getBoundingClientRect(); setTip({ left: event.clientX - r.left, top: event.clientY - r.top, zoom: r.width / w }) } const p = pen.current; if (!p) return setHot(part(xy(event))); if (!box && Math.hypot(event.clientX - p.x, event.clientY - p.y) < 5) return undefined; const q = xy(event), a = p.from; setHot(null); setBox([Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.abs(a[0] - q[0]), Math.abs(a[1] - q[1])]); return undefined }
+  const up = event => { if (!pen.current) return; pen.current = null; setBox(null); setTip(null); if (box) { if (box[2] > 8 && box[3] > 8) begin({ box }) } else begin(part(xy(event)) ?? {}) }
   const style = b => ({ left: b[0], top: b[1], width: b[2], height: b[3] })
   if (!on && !mine.length) return null
-  return <div ref={root} className="nt-marks" data-on={on || undefined} data-kind={at.kind} onPointerDown={on ? down : undefined} onPointerMove={on ? move : undefined} onPointerUp={on ? up : undefined} onPointerLeave={() => setHot(null)}>
-    {hot && !edit && <div className="nt-mark" data-hot="" style={style(hot.box)} />}{box && <div className="nt-mark" data-hot="" style={style(box)} />}
+  return <div ref={root} className="nt-marks" data-on={on || undefined} data-kind={at.kind} onPointerDown={on ? down : undefined} onPointerMove={on ? move : undefined} onPointerUp={on ? up : undefined} onPointerLeave={() => { setHot(null); setTip(null) }}>
+    {hot && !edit && <div className="nt-mark" data-hot="" style={style(hot.box)} />}{box && <div className="nt-mark" data-hot="" style={style(box)} />}{tip && !box && !edit && <span className="nt-say" style={{ left: tip.left / tip.zoom, top: tip.top / tip.zoom }}>点一下写批注</span>}
     {mine.map(n => <div key={n.id} className="nt-mark" style={style(n.at.box ?? [0, 0, w, h])}><Badge note={n} no={list.indexOf(n) + 1} /></div>)}
   </div>
 }
 
+/** 写批注：名字和按键一直写在一起，不用悬停去找 */
+export const NoteHere = ({ run }) => <button type="button" className="nt-here" data-no-tip="" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); run() }}><Note size={14} aria-hidden="true" />批注<Keys label="C" /></button>
+
 export function NoteButton({ className, text = true }) {
-  const { setOn, left } = useNotes()
-  return <button type="button" className={className} data-help="notes" data-shortcut="N" aria-label="批注" onClick={() => setOn(true)}><Note size={18} aria-hidden="true" />{text && <span>批注</span>}{left.length > 0 && <em className="nt-count tabular-nums">{left.length}</em>}</button>
+  const { setOn, left, write } = useNotes()
+  return <span className="nt-button"><button type="button" className={className} data-help="notes" data-no-tip={text ? '' : undefined} data-shortcut={text ? undefined : 'C'} aria-label="批注" onClick={write}><Note size={18} aria-hidden="true" />{text && <><span>批注</span><Keys label="C" /></>}</button>
+    {left.length > 0 && <button type="button" className="nt-count tabular-nums" aria-label={`${left.length} 条批注，复制提示词`} onClick={() => setOn(true)}>{left.length}</button>}</span>
 }
 /** 批注时顶栏右侧换成这一条 */
 export function NoteBar({ hint = '点要改的地方，画面上可以拖框', className = '' }) {

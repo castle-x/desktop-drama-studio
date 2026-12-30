@@ -184,7 +184,7 @@ export function Inspector({ cut }) {
   const hear = e => { cut.play(false); hush(); playEffect(e.id, e.volume).catch(() => {}) }
   const tune = patch => { const next = { ...effect, ...patch }; change({ effects: take.effects.map((e, k) => k === i ? next : e) }); hear(next) }
   return <aside className="canvas-panel sd-side" aria-label="设置">
-    <div className="canvas-panel-head"><h2>{what}{!effect && ' ' + (i + 1)}</h2><button type="button" className="canvas-panel-icon" aria-label={'删除' + what} data-shortcut="⌫" disabled={Boolean(clip) && clips.length === 1} onClick={() => { if (effect) { hush(); change({ effects: take.effects.toSpliced(i, 1) }) } else if (shot) change({ motion: { ...motion, shots: motion.shots.toSpliced(i, 1) } }); else change({ clips: clips.toSpliced(i, 1) }); setPick({ kind: clip ? 'clip' : pick.kind, i: Math.max(0, i - 1) }) }}><Trash size={16} /></button></div>
+    <div className="canvas-panel-head"><h2>{what}{!effect && ' ' + (i + 1)}</h2><button type="button" className="canvas-panel-icon" aria-label={'删除' + what} data-shortcut="X" disabled={Boolean(clip) && clips.length === 1} onClick={() => { if (effect) { hush(); change({ effects: take.effects.toSpliced(i, 1) }) } else if (shot) change({ motion: { ...motion, shots: motion.shots.toSpliced(i, 1) } }); else change({ clips: clips.toSpliced(i, 1) }); setPick({ kind: clip ? 'clip' : pick.kind, i: Math.max(0, i - 1) }) }}><Trash size={16} /></button></div>
     <HighlightGroup className="sd-sets" key={pick.kind}>
       {shot ? <>
         <Row name="倍率"><Segments fold label="倍率" value={shot.z} onChange={z => set({ z })} options={[1.2, 1.4, 1.65, 2, 2.5, 3].map(value => ({ value, label: value + '×' }))} /></Row>

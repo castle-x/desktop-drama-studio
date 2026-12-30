@@ -55,12 +55,12 @@ class LibraryTest(unittest.TestCase):
         return self.call(f"/api/episodes/p1/{episode}", {"base": base, "episode": {"name": name, "scenes": [
             {"id": "s1", "name": "开场", "lines": [{"id": "l1", "do": "say", "who": "yi", "text": "在吗"}], **scene}]}})
 
-    def film(self):
+    def film(self, **more):
         subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=1", "-f", "lavfi",
                         "-i", "sine=d=1:r=48000", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
                         str(self.root / "a.mp4")], check=True)
         meta = json.dumps({"width": 1280, "height": 720, "frames": 30, "clips": [[0, 30, 1]], "marks": [3],
-                           "motion": {"smooth": 0, "pulse": False, "shots": []}}).encode()
+                           "motion": {"smooth": 0, "pulse": False, "shots": []}, **more}).encode()
         status, take = self.call("/api/takes?project=p1&episode=e1&scene=s1&kind=film&by=x",
                                  len(meta).to_bytes(4, "little") + meta + (self.root / "a.mp4").read_bytes())
         self.assertEqual(status, 200)
@@ -174,6 +174,12 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(self.call("/api/ask", {"op": "screen"}), (200, {"ok": 7}))
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg required")
+    def test_script_sounds_come_with_the_take(self):
+        self.save("e1", 0, "第一集")
+        hum = {"id": "hum", "at": 3, "volume": .7}
+        take = self.film(effects=[hum])
+        self.assertEqual(self.call(f"/api/takes/p1/e1/{take}")[1]["effects"], [hum])
+
     def test_take_to_film(self):
         take = self.film()
         scene = self.call("/api/episodes/p1/e1")[1]["scenes"][0]

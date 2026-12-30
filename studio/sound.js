@@ -1,4 +1,4 @@
-// 剪辑页和看成片时放音效。导出由 recording.py 混音，位置和音量一致。
+// 试演、剪辑和看成片时放音效。导出由 recording.py 混音，位置和音量一致。
 const url = id => new URL(`../assets/effects/${id}.mp3`, document.baseURI)
 const buffers = new Map(), live = new Set()
 let audio, turn = 0
@@ -22,9 +22,12 @@ export async function playEffect(id, volume, from = 0, onEnd) {
   source.start(0, at)
   return undefined
 }
+/** 暂停时一起停住，false 从停住的地方接着响 */
+export function hold(on) { if (audio) { if (on) audio.suspend(); else audio.resume() } }
 /** 全部停下，fade 秒内收掉 */
 export function hush(fade = .04) {
   turn++
+  if (audio?.state === 'suspended') { fade = 0; audio.resume() }
   for (const { source, gain } of live) { const now = audio.currentTime; gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.linearRampToValueAtTime(0, now + fade); source.stop(now + fade) }
   live.clear()
 }

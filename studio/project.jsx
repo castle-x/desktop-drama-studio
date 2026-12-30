@@ -104,7 +104,7 @@ function Cast({ project, tools, say }) {
   const drop = p => { const at = characters.indexOf(p); tools.set(o => ({ characters: o.characters.filter(c => c.id !== p.id) })); say({ text: `已删除「${p.name}」`, action: '撤销', onAction: () => tools.set(o => ({ characters: o.characters.toSpliced(at, 0, p) })), duration: 6000 }) }
   const add = kind => { const id = uid('c'); tools.set(p => ({ characters: [...p.characters, { id, ...NEW[kind] }] })); setOn(id) }
   const kinds = [['person', '人物'], words.chatGroups && ['group', '群聊'], words.prints && ['screen', '命令行里的程序']].filter(Boolean)
-  return <section data-help="cast"><h2>角色</h2><HighlightGroup className="sd-cast" rowSelector=".sd-person">{characters.map(p => {
+  return <section data-help="cast"><h2>角色</h2><HighlightGroup className="sd-cast" rowSelector=".sd-person">{characters.filter(p => !p.extra).map(p => {
     const seen = episodes.flatMap((e, i) => { const count = e.scenes.flatMap(s => s.lines).filter(l => [l.who, l.to, l.with].includes(p.id)).length; return count ? [{ e, i, count }] : [] }), open = on === p.id, person = !p.kind && !p.screen
     const hint = p.id === 'me' ? '主角不能删，可以改名' : seen.length ? '剧本里还有这个角色的句子' : undefined
     return <div key={p.id} className="pj-who"><Pins at={{ kind: 'who', who: p.id }} />
@@ -113,7 +113,7 @@ function Cast({ project, tools, say }) {
         <dt>名字</dt><dd><Field one value={p.name} label="名字" onSave={name => name && set(p.id, { name })} /></dd>
         {person && <><dt>头像</dt><dd><Face p={p} say={say} onPick={avatar => set(p.id, { avatar: avatar || undefined })} /></dd></>}
         <dt>{person ? '这个人' : '说明'}</dt><dd><Field value={p.line ?? ''} label="说明" placeholder={person ? '是谁，怎么说话' : '在故事里是什么'} onSave={line => set(p.id, { line })} /></dd>
-        {p.kind === 'group' && <><dt>成员</dt><dd className="pj-in">{characters.filter(c => c.id !== 'me' && !c.kind && !c.screen).map(c => { const out = p.without?.includes(c.id); return <button key={c.id} type="button" aria-pressed={!out} onClick={() => set(p.id, { without: out ? p.without.filter(o => o !== c.id) : [...p.without ?? [], c.id] })}>{c.name}</button> })}</dd></>}
+        {p.kind === 'group' && <><dt>成员</dt><dd className="pj-in">{characters.filter(c => c.id !== 'me' && !c.kind && !c.screen && !c.extra === !p.extra).map(c => { const out = p.without?.includes(c.id); return <button key={c.id} type="button" aria-pressed={!out} onClick={() => set(p.id, { without: out ? p.without.filter(o => o !== c.id) : [...p.without ?? [], c.id] })}>{c.name}</button> })}</dd></>}
         {person && <><dt>签名</dt><dd><Field one value={p.say ?? ''} label="签名" placeholder="没有签名" onSave={text => set(p.id, { say: text })} /></dd></>}
         {seen.length > 0 && <><dt>出场</dt><dd className="pj-seen">{seen.map(({ e, i, count }) => <span key={e.id}>第 {i + 1} 集「{e.name}」{count} 句</span>)}</dd></>}
         <dt /><dd><button type="button" className="toolbar-button pj-drop" aria-disabled={Boolean(hint) || undefined} data-hint={hint} onClick={() => { if (!hint) drop(p) }}><Trash size={16} />删除</button></dd>

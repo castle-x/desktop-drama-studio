@@ -51,7 +51,7 @@ body { min-width: 1120px; }
 .sd-export { height: 30px; margin-left: 4px; padding: 0 12px; border-radius: var(--radius-sm); }
 .sd-export:hover { color: var(--color-on-primary); }
 .sd-stage { position: absolute; top: 0; left: 0; z-index: 1; overflow: hidden; border-radius: calc(10px / var(--k)); background: #000; box-shadow: 0 0 0 calc(1px / var(--k)) var(--color-line), var(--shadow-float); transform-origin: 0 0; transition: transform 320ms var(--ease-enter); }
-.sd-stage iframe { display: block; width: 100%; height: 100%; border: 0; }
+.sd-stage iframe { display: block; width: 100%; height: 100%; border: 0; transform-origin: 0 0; transition: transform 367ms cubic-bezier(.55, 0, .45, 1); }
 .sd-studio[data-rec] .sd-stage { box-shadow: 0 0 0 calc(2px / var(--k)) var(--color-error); }
 .sd-stage[data-empty] { visibility: hidden; }
 .sd-boot { position: absolute; inset: 0; display: grid; place-items: center; background: #000; color: #fff; font-size: 20px; }
@@ -79,31 +79,11 @@ body { min-width: 1120px; }
 
 /* 剧本 */
 .sd-sheet { position: absolute; top: 60px; bottom: 0; left: 0; overflow-y: auto; padding: 12px 20px 80px 24px; box-sizing: border-box; scrollbar-width: thin; }
-.sd-scene { margin-bottom: 4px; }
-.sd-scene-head { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 12px; border-radius: var(--radius-control); color: var(--color-muted); cursor: pointer; }
-.sd-scene:not([data-on]) .sd-scene-head:hover { background: var(--dot-dim); }
-.sd-caret { flex: none; rotate: -90deg; transition: rotate var(--duration-feedback); }
-.sd-scene[data-on] .sd-caret { rotate: 0deg; }
-.sd-scene-name { display: flex; align-items: baseline; gap: 10px; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font-size: 13px; white-space: nowrap; }
-.sd-scene-name b { overflow: hidden; color: var(--color-ink); font-size: 16px; font-weight: 600; text-overflow: ellipsis; }
-.sd-scene-time { margin-left: auto; font-size: 12px; white-space: nowrap; }
-.sd-scene-acts { flex: none; }
-.sd-lines { margin: 4px 0; }
-.sd-lines > div { display: grid; gap: 4px; }
-.sd-line { scroll-margin: 90px 0; position: relative; display: grid; grid-template-columns: 24px 64px minmax(0, 1fr); align-items: start; padding: 9px 72px 9px 8px; border-radius: var(--radius-control); cursor: pointer; }
-.sd-line[data-on] { background: var(--dot-lit); }
-.sd-line[data-live] { background: var(--color-primary); color: var(--color-on-primary); }
-.sd-line[data-live] :is(.sd-who, .sd-words, .sd-words i, .canvas-panel-icon) { color: inherit; }
-.sd-line[data-done] { opacity: .5; }
-.sd-grip { display: grid; place-items: center; width: 20px; height: 24px; margin-left: -2px; color: var(--color-faint); cursor: grab; opacity: 0; touch-action: none; }
-.sd-line:hover .sd-grip { opacity: 1; }
+.sd-grip { display: grid; place-items: center; width: 20px; height: 24px; color: var(--color-faint); cursor: grab; touch-action: none; }
 .sd-who { color: var(--color-muted); font-size: 13px; line-height: 24px; white-space: nowrap; }
 .sd-words { color: var(--color-ink); font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
-.sd-words i { color: var(--color-muted); font-size: 13px; font-style: normal; }
-.sd-words i + span { margin-left: 8px; }
-.sd-acts { position: absolute; top: 7px; right: 6px; display: flex; gap: 2px; opacity: 0; }
-.sd-line:is(:hover, :focus-within, [data-live]) .sd-acts, .sd-acts:has([aria-expanded="true"]) { opacity: 1; }
-.sd-edit { display: block; field-sizing: content; width: calc(100% + 64px); min-height: 24px; margin: 0; padding: 0; border: 0; outline: 0; resize: none; background: none; color: inherit; font: inherit; }
+.sd-words[data-soft] { color: var(--color-muted); }
+.sd-edit { display: block; field-sizing: content; width: 100%; min-height: 24px; margin: 0; padding: 0; border: 0; outline: 0; resize: none; background: none; color: inherit; font: inherit; }
 .sd-compose { position: relative; display: flex; align-items: flex-start; gap: 4px; min-height: 44px; margin: 8px 0 20px; padding: 8px 10px 8px 4px; border-radius: var(--radius-control); background: var(--dot-dim); box-sizing: border-box; }
 .sd-compose:focus-within { background: var(--dot-lit); }
 .sd-compose textarea { flex: 1; field-sizing: content; min-width: 0; min-height: 28px; max-height: 240px; margin: 0; padding: 2px 4px; border: 0; outline: 0; resize: none; background: none; color: var(--color-ink); font: 400 15px/24px var(--font-sans); }
@@ -115,23 +95,31 @@ button.history-pill.sd-as:not(:disabled):hover { background: var(--color-primary
 .sd-actions .menu-item[data-at] { background: var(--color-overlay); }
 .sd-fill { color: var(--color-muted); font-size: 12px; }
 .sd-words [data-code] { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font-family: var(--font-mono, ui-monospace, monospace); font-size: 13px; line-height: 21px; white-space: pre-wrap; }
-.sd-words i + [data-code] { display: -webkit-inline-box; vertical-align: top; max-width: calc(100% - 100px); margin-top: 1px; }
-.sd-line[data-on] .sd-words [data-code], .sd-line[data-live] .sd-words [data-code] { -webkit-line-clamp: none; }
 .sd-words .history-pill { margin-left: 8px; font-style: normal; vertical-align: 1px; }
-.sd-scene-name span { font-size: 12px; }
 .sd-add-scene { margin-left: 4px; color: var(--color-muted); }
 .sd-add-scene:hover { background: var(--dot-dim); color: var(--color-ink); border-radius: var(--radius-control); }
 
 .sd-studio .sd-left { top: 64px; right: auto; left: 12px; width: 312px; max-height: none; bottom: 12px; }
 .sd-left-head { flex: none; padding: 8px; }
 .sd-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 12px; scrollbar-width: thin; }
-.sd-script[data-tight] .sd-scene-head { padding: 0 8px 0 8px; min-height: 40px; }
-.sd-script[data-tight] .sd-scene-name b { font-size: 14px; }
-.sd-script[data-tight] .sd-line { grid-template-columns: 52px minmax(0, 1fr); padding: 7px 8px; }
-.sd-script[data-tight] .sd-words { font-size: 13px; line-height: 20px; }
-.sd-script[data-tight] .sd-who { font-size: 12px; line-height: 20px; }
-.sd-script[data-tight] .sd-words [data-code] { font-size: 12px; line-height: 19px; -webkit-line-clamp: 3; }
-.sd-script[data-tight] .sd-acts { display: none; }
+/* 拍摄页里只看的剧本 */
+.sd-scene { margin-bottom: 4px; }
+.sd-scene-head { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px; border-radius: var(--radius-control); color: var(--color-muted); cursor: pointer; }
+.sd-scene-head:hover { background: var(--dot-dim); }
+.sd-caret { flex: none; rotate: -90deg; transition: rotate var(--duration-feedback); }
+.sd-scene[data-on] .sd-caret { rotate: 0deg; }
+.sd-scene-name { display: flex; align-items: baseline; gap: 10px; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font-size: 13px; white-space: nowrap; }
+.sd-scene-name b { overflow: hidden; color: var(--color-ink); font-size: 14px; font-weight: 600; text-overflow: ellipsis; }
+.sd-scene-time { margin-left: auto; font-size: 12px; white-space: nowrap; }
+.sd-lines { margin: 4px 0; }
+.sd-lines > div { display: grid; gap: 4px; }
+.sd-line { scroll-margin: 90px 0; position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: start; padding: 7px 8px; border-radius: var(--radius-control); cursor: pointer; }
+.sd-line[data-live] { background: var(--color-primary); color: var(--color-on-primary); }
+.sd-line[data-live] :is(.sd-who, .sd-words) { color: inherit; }
+.sd-line[data-done] { opacity: .5; }
+.sd-script .sd-words { font-size: 13px; line-height: 20px; }
+.sd-script .sd-who { overflow: hidden; font-size: 12px; line-height: 20px; text-overflow: ellipsis; }
+.sd-script .sd-words [data-code] { font-size: 12px; line-height: 19px; -webkit-line-clamp: 3; }
 .sd-desk { display: grid; gap: 20px; padding: 4px 4px 8px; }
 .sd-desk section { display: grid; gap: 4px; }
 .sd-desk h3, .sd-group { margin: 0; padding: 4px 8px; color: var(--color-muted); font-size: 12px; font-weight: 500; }
@@ -233,3 +221,7 @@ button.history-pill.sd-as:not(:disabled):hover { background: var(--color-primary
 @media (prefers-reduced-motion: reduce) { .sd-stage, .sd-fold { transition: none; } .sd-walk, .sd-tip { animation: none; } }
 .sd-nth { margin-right: 8px; color: var(--color-muted); font-style: normal; }
 span.sd-export { display: inline-flex; align-items: center; opacity: .7; cursor: default; }
+
+/* 拍摄页的剧本里，动作写在内容前面 */
+.sc-lead { margin-right: 8px; color: var(--color-muted); }
+.sd-line[data-live] .sc-lead { color: inherit; opacity: .7; }

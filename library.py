@@ -348,6 +348,10 @@ class Library:
                 "clips": meta.pop("clips"), "motion": meta.pop("motion"), "state": "rendering",
                 **{k: meta[k] for k in LOOK if meta.get(k)}, **({"film": True} if kind == "film" else {})}
         try:
+            # Sounds written in the script arrive with the recording and are editable from there on.
+            effects = recording.check_effects(meta.pop("effects", None) or [], max(1, info["frames"]))
+            if effects:
+                info["effects"] = effects
             track = {k: meta.pop(k, None) for k in TRACK}
             if kind == "raw":
                 recording.check(meta)

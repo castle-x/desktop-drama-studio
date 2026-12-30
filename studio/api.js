@@ -4,7 +4,7 @@ const headers = { 'X-XP-Studio': '1', 'X-Client': client }
 async function call(path, init) {
   let answer
   try { answer = await fetch('/api/' + path, { cache: 'no-store', ...init, headers }) } catch { throw Object.assign(Error('连不上本地服务，确认 serve.py 还在运行'), { offline: true }) }
-  if (!answer.ok) throw Object.assign(Error((await answer.json().catch(() => ({}))).error || '本机处理失败'), { status: answer.status })
+  if (!answer.ok) throw Object.assign(Error((await answer.json().catch(() => ({}))).error || (answer.status === 404 ? '已经不在了' : `本机处理失败（${answer.status}）`)), { status: answer.status })
   return answer
 }
 export const get = path => call(path).then(answer => answer.json())
