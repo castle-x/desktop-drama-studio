@@ -1,0 +1,71 @@
+{
+  "id": "1231-021400-e1b1",
+  "scene": "s4",
+  "by": "AI",
+  "at": "2026-12-31T02:14:00",
+  "width": 1024,
+  "height": 768,
+  "frames": 731,
+  "clips": [
+    [
+      0,
+      731,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 6,
+        "b": 468,
+        "z": 1.7,
+        "x": 475,
+        "y": 346,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 510,
+        "b": 729,
+        "z": 1.6,
+        "x": 400,
+        "y": 373,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "scale": 1,
+  "system": "windows",
+  "effects": [
+    {
+      "id": "rise",
+      "at": 100,
+      "volume": 0.35
+    },
+    {
+      "id": "hum",
+      "at": 234,
+      "volume": 0.7
+    },
+    {
+      "id": "screech",
+      "at": 234,
+      "volume": 0.18
+    },
+    {
+      "id": "ringing",
+      "at": 438,
+      "volume": 0.35
+    },
+    {
+      "id": "hum",
+      "at": 655,
+      "volume": 0.49
+    }
+  ],
+  "rendered": 1798654443
+}

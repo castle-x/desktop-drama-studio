@@ -1,0 +1,51 @@
+{
+  "id": "1231-015107-dfb7",
+  "scene": "s4",
+  "by": "AI",
+  "at": "2026-12-31T01:51:07",
+  "width": 960,
+  "height": 720,
+  "frames": 452,
+  "clips": [
+    [
+      0,
+      452,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 54,
+        "b": 240,
+        "z": 1.8,
+        "x": 690,
+        "y": 430,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 288,
+        "b": 450,
+        "z": 1.73,
+        "x": 682,
+        "y": 425,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "scale": 1.5,
+  "system": "macos",
+  "effects": [
+    {
+      "id": "heart",
+      "at": 225,
+      "volume": 0.25
+    }
+  ],
+  "rendered": 1798653070
+}

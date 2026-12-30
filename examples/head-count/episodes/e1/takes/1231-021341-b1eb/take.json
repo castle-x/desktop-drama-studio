@@ -1,0 +1,44 @@
+{
+  "id": "1231-021341-b1eb",
+  "scene": "s1",
+  "by": "AI",
+  "at": "2026-12-31T02:13:41",
+  "width": 1024,
+  "height": 768,
+  "frames": 835,
+  "clips": [
+    [
+      0,
+      835,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 369,
+        "b": 501,
+        "z": 1.6,
+        "x": 380,
+        "y": 240,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 639,
+        "b": 831,
+        "z": 1.6,
+        "x": 400,
+        "y": 373,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "scale": 1,
+  "system": "windows",
+  "rendered": 1798654426
+}

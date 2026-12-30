@@ -1,0 +1,62 @@
+{
+  "id": "1231-021335-ab49",
+  "scene": "s3",
+  "by": "AI",
+  "at": "2026-12-31T02:13:35",
+  "width": 1024,
+  "height": 768,
+  "frames": 649,
+  "clips": [
+    [
+      0,
+      649,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 30,
+        "b": 645,
+        "z": 1.7,
+        "x": 475,
+        "y": 346,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "scale": 1,
+  "system": "windows",
+  "effects": [
+    {
+      "id": "thud",
+      "at": 173,
+      "volume": 0.25
+    },
+    {
+      "id": "drone",
+      "at": 212,
+      "volume": 0.25
+    },
+    {
+      "id": "thud",
+      "at": 365,
+      "volume": 0.49
+    },
+    {
+      "id": "thud",
+      "at": 557,
+      "volume": 0.7
+    },
+    {
+      "id": "heart",
+      "at": 557,
+      "volume": 0.49
+    }
+  ],
+  "rendered": 1798654419
+}

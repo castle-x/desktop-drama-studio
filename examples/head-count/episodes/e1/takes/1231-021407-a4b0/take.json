@@ -1,0 +1,61 @@
+{
+  "id": "1231-021407-a4b0",
+  "scene": "s2",
+  "by": "AI",
+  "at": "2026-12-31T02:14:07",
+  "width": 1024,
+  "height": 768,
+  "frames": 755,
+  "clips": [
+    [
+      0,
+      755,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 60,
+        "b": 546,
+        "z": 1.45,
+        "x": 512,
+        "y": 360,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 588,
+        "b": 753,
+        "z": 1.6,
+        "x": 400,
+        "y": 373,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "scale": 1,
+  "system": "windows",
+  "effects": [
+    {
+      "id": "hum",
+      "at": 470,
+      "volume": 0.49
+    },
+    {
+      "id": "drone",
+      "at": 535,
+      "volume": 0.25
+    },
+    {
+      "id": "thud",
+      "at": 684,
+      "volume": 0.25
+    }
+  ],
+  "rendered": 1798654450
+}

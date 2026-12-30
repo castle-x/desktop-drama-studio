@@ -1,0 +1,35 @@
+{
+  "id": "1231-015034-bbca",
+  "scene": "s1",
+  "by": "AI",
+  "at": "2026-12-31T01:50:34",
+  "width": 960,
+  "height": 720,
+  "frames": 415,
+  "clips": [
+    [
+      0,
+      415,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 3,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 132,
+        "b": 411,
+        "z": 1.73,
+        "x": 682,
+        "y": 425,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "scale": 1.5,
+  "system": "macos",
+  "rendered": 1798653038
+}
