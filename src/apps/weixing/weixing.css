@@ -241,11 +241,50 @@
   z-index: 20;
   inset: 0;
   display: grid;
+  grid-template: 100% / 100%;
   place-items: center;
+  overflow: hidden;
   background: #000;
 }
 .wx-view[hidden] {
   display: none;
+}
+.wx-film {
+  position: relative;
+  display: block;
+  width: fit-content;
+}
+.wx-film > i {
+  position: absolute;
+  inset: 0;
+  width: 44px;
+  height: 44px;
+  margin: auto;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.3);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.wx-film > i::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 15px;
+  border: solid transparent;
+  border-width: 9px 0 9px 14px;
+  border-left-color: #fff;
+}
+.wx-film > b {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  text-shadow: 0 0 3px rgb(0 0 0 / 0.6);
+  pointer-events: none;
 }
 .wx-view img {
   width: 100%;
@@ -277,6 +316,24 @@
   flex: none;
   padding: 11px 40px;
   text-align: center;
+}
+.wx-loading {
+  display: grid;
+  place-items: center;
+  height: 52px;
+}
+.wx-loading i {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgb(0 0 0 / 0.12);
+  border-top-color: rgb(0 0 0 / 0.45);
+  border-radius: 50%;
+  animation: wx-turn 0.7s linear infinite;
+}
+@keyframes wx-turn {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .wx-log h2 {
   font-size: 13px;
@@ -347,7 +404,7 @@
   font-size: 12px;
   line-height: 17px;
 }
-.wx-entry :is(p, .wx-image) {
+.wx-entry :is(p, .wx-image, .wx-film) {
   grid-column: 1 / -1;
 }
 .wx-entry p {
@@ -357,9 +414,22 @@
 }
 
 /* 电脑版 */
+/* 聊天记录能拖到窗口外面，这一层不裁，圆角由里面的几块自己收 */
 .wx-desk {
   display: grid;
   grid-template-columns: 80px 244px minmax(0, 1fr);
+  overflow: visible;
+  border-radius: inherit;
+}
+.wx-nav {
+  border-radius: var(--r) 0 0 var(--r);
+}
+.wx-main {
+  overflow: hidden;
+  border-radius: 0 var(--r) var(--r) 0;
+}
+.wx-desk > .wx-view {
+  border-radius: inherit;
 }
 .wx-drag {
   position: absolute;

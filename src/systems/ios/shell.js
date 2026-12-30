@@ -46,7 +46,7 @@ export default function shell(root, kit) {
   wins.after(keyboard.el);
   const control = createControl(kit, { opened: (on) => screen.classList.toggle('ios-under', on) });
   $('.ios-status').before(control.el);
-  const boot = createBoot(screen, { kind: 'fruit', seconds: 3.6, ready: () => setLock(true) });
+  const boot = createBoot(screen, { kind: 'fruit', seconds: 1.7, ready: () => setLock(true) });
   kit.key = keyboard.find; // 键盘上的一个键，应用演的时候去点它
 
   const made = {}, // 每个应用的一整屏：{ win, body }
@@ -455,6 +455,7 @@ export default function shell(root, kit) {
       dial(true);
       if (control.at()) control.paint();
     },
+    clock: () => [$('.ios-lock-time'), $('.ios-status time')].find((el) => el.offsetWidth),
     spot: (line) => (line.do === 'net' ? $('.ios-signs') : null),
     reset() {
       control.reset();

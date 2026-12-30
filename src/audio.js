@@ -24,6 +24,30 @@ const level = {
 export const context = new AudioContext({ latencyHint: 'interactive' });
 export const desktopMix = context.createGain();
 desktopMix.connect(context.destination);
+/** 快进补演的时候不出声 */
+export const quiet = { on: false };
+/** 放一段写在剧本里的声音（data:audio），返回停下它的函数 */
+export function playData(url) {
+  let src,
+    over = quiet.on || !url;
+  if (!over)
+    context.decodeAudioData(Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer).then(
+      (buffer) => {
+        if (over) return;
+        src = context.createBufferSource();
+        src.buffer = buffer;
+        const gain = context.createGain();
+        gain.gain.value = 0.6;
+        src.connect(gain).connect(desktopMix);
+        src.start();
+      },
+      (e) => console.warn('视频的声音放不出来', e),
+    );
+  return () => {
+    over = true;
+    src?.stop();
+  };
+}
 export const monitorMix = context.createGain();
 monitorMix.connect(context.destination);
 /** 一台设备的声音。sfx 是「名字: 地址」，一个名字可以给几个地址轮着放。
@@ -51,7 +75,7 @@ export function soundBank(sfx, { zone = '#root', soft = 0.3, loud = 0.48 } = {})
   let enabled = true,
     epoch = 0;
   async function playSfx(url, volume = 0.72) {
-    if (!enabled || !url || document.getElementById('root').hidden) return;
+    if (!enabled || quiet.on || !url || document.getElementById('root').hidden) return;
     resume();
     const { key, buffer } = samples.get(url),
       token = epoch;

@@ -46,11 +46,22 @@ function brief(time, now, touch) {
 
 const links = (text) => escape(text).replace(/(?:https?:\/\/|www\.)[\w\-./?%&=#:~+@!,;]*[\w/]/g, '<a>$&</a>');
 
+/** 一条消息用一行字怎么说 */
+export const plain = (m) => (m.video ? '[视频]' : m.image ? '[图片]' : (m.mask ?? m.text));
+const title = (m) => (m.video ? '视频' : m.image ? '图片' : [...m.text].slice(0, 12).join(''));
+/** 图片，或带播放按钮和时长的视频封面 */
+function picture(kit, m) {
+  const img = `<img class="wx-image" src="${escape(m.image)}" alt="" decoding="sync"${m.video ? ` data-video="${escape(m.video)}"` : ''}>`;
+  if (!m.video) return img;
+  const { frames, fps } = kit.world.videos[m.video] ?? { frames: [], fps: 1 };
+  return `<span class="wx-film">${img}<i></i><b>0:${String(Math.max(1, Math.round(frames.length / fps))).padStart(2, '0')}</b></span>`;
+}
+
 /** 会话列表的一行 */
 export function row(kit, chat, { touch, on, draft }) {
   const who = kit.person(chat.id),
     last = chat.messages.at(-1),
-    said = last && (last.note ?? (last.image ? '[图片]' : last.text)),
+    said = last && (last.note ?? plain(last)),
     from = last && !last.note && who.kind === 'group' && last.who !== 'me' ? kit.person(last.who).name + ': ' : '';
   return `<div class="wx-row${on ? ' wx-on' : ''}" data-go="chat" data-id="${escape(chat.id)}" data-part="会话 ${escape(who.name)}">
     <span class="wx-head">${face(kit, chat.id, touch ? 48 : 40)}<b class="wx-dot">${chat.unread > 99 ? '99+' : chat.unread || ''}</b></span>
@@ -107,7 +118,7 @@ export function deskBook(kit, folded, picked) {
 
 /** 聊天记录窗口里的一条 */
 export const entry = (kit, m) =>
-  `<div class="wx-entry" data-at="${m.id}" data-part="${escape(`记录「${m.image ? '图片' : [...m.text].slice(0, 12).join('')}」`)}">${face(kit, m.who, 36)}<div><h5>${escape(kit.person(m.who).name)}</h5><time>${when(m.time, kit.now())}</time>${m.image ? `<img class="wx-image" src="${escape(m.image)}" alt="" decoding="sync">` : `<p>${links(m.text)}</p>`}</div></div>`;
+  `<div class="wx-entry" data-at="${m.id}" data-part="${escape(`记录「${title(m)}」`)}">${face(kit, m.who, 36)}<div><h5>${escape(kit.person(m.who).name)}</h5><time>${when(m.time, kit.now())}</time>${m.image ? picture(kit, m) : `<p>${links(m.text)}</p>`}</div></div>`;
 
 /** 发现、我、资料卡里一组带箭头的格子：[[图标, 名字], …] */
 export const cells = (items) =>
@@ -124,7 +135,7 @@ export function talk(kit, { messages }, group, touch) {
     if (m.note) rows.push(`<p class="wx-note" data-part="系统提示" data-at="${m.id}" data-who="${escape(m.who)}">${escape(m.note)}</p>`);
     else
       rows.push(
-        `<div class="wx-say${m.who === 'me' ? ' wx-my' : ''}">${face(kit, m.who, size)}<div data-part="${escape(`${m.who === 'me' ? '我' : kit.person(m.who).name}的消息「${m.image ? '图片' : [...m.text].slice(0, 12).join('')}」`)}" data-at="${m.id}" data-who="${escape(m.who)}">${group && m.who !== 'me' ? `<h5>${escape(kit.person(m.who).name)}</h5>` : ''}${m.image ? `<img class="wx-image" src="${escape(m.image)}" alt="" decoding="sync">` : `<p>${links(m.text)}</p>`}</div></div>`,
+        `<div class="wx-say${m.who === 'me' ? ' wx-my' : ''}">${face(kit, m.who, size)}<div data-part="${escape(`${m.who === 'me' ? '我' : kit.person(m.who).name}的消息「${title(m)}」`)}" data-at="${m.id}" data-who="${escape(m.who)}">${group && m.who !== 'me' ? `<h5>${escape(kit.person(m.who).name)}</h5>` : ''}${m.image ? picture(kit, m) : `<p>${links(m.mask ?? m.text)}</p>`}</div></div>`,
       );
     return rows;
   });

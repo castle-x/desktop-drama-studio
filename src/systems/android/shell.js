@@ -69,7 +69,7 @@ export default function shell(root, kit) {
   const board = createKeyboard(kit);
   lock.before(board.el);
 
-  const boot = createBoot(screen, { kind: 'robot', seconds: 3.8, ready: () => setLock(true) });
+  const boot = createBoot(screen, { kind: 'robot', seconds: 1.9, ready: () => setLock(true) });
   let joining = 0; // 正在连无线网
 
   let current = null, // 打开着的应用，null 是主屏幕
@@ -569,6 +569,7 @@ export default function shell(root, kit) {
       if (front() === id) await swipeHome(hand);
     },
     icon: (id) => (!locked && !current ? homeIcon(id) : null),
+    clock: () => $(locked ? '.and-lock-big' : '.and-bar [data-clock]'),
     spot: (line) => (line.do === 'unlock' && locked ? $('.and-finger') : line.do === 'net' ? $('.and-bar-end') : null),
     phase: boot.phase,
     power: () => (boot.phase() === 'on' ? boot.off() : boot.start()),

@@ -14,7 +14,7 @@ export default {
   does: ['notify', 'unlock', 'boot', 'net', 'change'],
   open: [],
   apps: {
-    weixing: { name: '卫星', aka: ['微信', 'WeChat'], version: '手机版', icon: 'assets/weixing/weixing.svg', does: ['say', 'reply', 'group', 'recall', 'pic', 'look', 'unlook', 'ghost'] },
+    weixing: { name: '卫星', aka: ['微信', 'WeChat'], version: '手机版', icon: 'assets/weixing/weixing.svg', does: ['say', 'reply', 'group', 'recall', 'pic', 'look', 'magnify', 'video', 'watch', 'unlook', 'ghost', 'garble'] },
     messages: { name: '短信', aka: ['信息'], version: '系统自带', icon: 'assets/android/messages.svg', does: ['say', 'reply'] },
     phone: { name: '电话', version: '系统自带', icon: 'assets/android/phone.svg', does: ['call', 'answer', 'hangup'] },
     browser: { name: '浏览器', aka: ['Chrome'], version: '系统自带', icon: 'assets/android/browser.svg', does: ['browse'] },

@@ -5,6 +5,7 @@ import { grammar } from './src/actions.js';
 import { effectOf, effects, VOLUME } from './src/effects.js';
 import { motionPlan, retime, retimeEffects } from './src/motion.js';
 import { chosen, systems } from './src/systems/index.js';
+import { clip } from './clip.mjs';
 
 const base = process.env.STUDIO_URL ?? 'http://127.0.0.1:4188';
 async function call(path, body) {
@@ -59,7 +60,7 @@ const howto = (words) => ({
   apps: words.apps.map(words.appName),
   people: words.others.map((p) => p.name),
   groups: words.groups.map((p) => p.name),
-  writing: words.actions.map((a) => `${a.label}：${a.fill.trim()}${/[：>\s]$/.test(a.fill) || ['browse'].includes(a.do) ? '…' : ''}`),
+  writing: words.actions.map((a) => a.do === 'sfx' ? `音效：音效 嗡（可用：${effects.map((e) => e.name).join('、')}；后面可加音量 轻、中、响 或 30%，默认中。照剧本录制时带进剪辑，不占时间）` : `${a.label}：${a.fill.trim()}${/[：>\s]$/.test(a.fill) || ['browse'].includes(a.do) ? '…' : ''}`),
   note: '一行一句。认不出的写法会留成「自由演」，要靠你或人临场发挥。',
 });
 const when = (text) => {
@@ -82,9 +83,9 @@ const tools = {
   }],
   read_outline: ['读大纲：故事、设定、角色、每集讲什么，和这个项目的剧本写法。写东西之前先读', P, ['project'], async (a) => {
     const { p, words } = await find(a);
-    return { id: p.id, name: p.name, year: p.year, story: p.story, rules: p.rules, characters: p.characters.map(({ avatar, ...c }) => c), episodes: p.episodes.map((e, i) => ({ number: i + 1, id: e.id, name: e.name, about: e.about, scenes: e.scenes.map((s) => s.name + (s.pick ? '（已拍）' : '')) })), how_to_write: howto(words) };
+    return { id: p.id, name: p.name, year: p.year, story: p.story, rules: p.rules, characters: p.characters.map(({ avatar, chats, ...c }) => c), episodes: p.episodes.map((e, i) => ({ number: i + 1, id: e.id, name: e.name, about: e.about, scenes: e.scenes.map((s) => s.name + (s.pick ? '（已拍）' : '')) })), how_to_write: howto(words) };
   }],
-  write_outline: ['改大纲，只传要改的部分。角色按编号或名字对上就改，对不上就添加', { ...P, story: str('这部讲什么'), rules: str('这个世界里什么能发生，什么不能'), characters: { type: 'array', items: { type: 'object', properties: { id: str('改已有的角色时填；主角是 me'), name: str('名字'), line: str('这个人是谁、怎么说话'), say: str('签名'), kind: { type: 'string', enum: ['person', 'group', 'screen'], description: '人、群聊、命令行里的程序' }, without: { type: 'array', items: { type: 'string' }, description: '群聊里不在群的人，填编号。不填就是所有人都在' } }, required: ['name'] } } }, ['project'], async (a) => {
+  write_outline: ['改大纲，只传要改的部分。角色按编号或名字对上就改，对不上就添加', { ...P, story: str('这部讲什么'), rules: str('这个世界里什么能发生，什么不能'), characters: { type: 'array', items: { type: 'object', properties: { id: str('改已有的角色时填；主角是 me'), name: str('名字'), line: str('这个人是谁、怎么说话'), say: str('签名'), kind: { type: 'string', enum: ['person', 'group', 'screen'], description: '人、群聊、命令行里的程序' }, without: { type: 'array', items: { type: 'string' }, description: '群聊里不在群的人，填编号。不填就是所有人都在' }, extra: { type: 'boolean', description: '背景联系人：只把通讯录和会话列表填满，不进角色页和人名菜单。背景里的群只有背景里的人' }, chats: { type: 'array', items: { type: 'object' }, description: '背景联系人和主角之前聊过的，每一场都带着：[{ who, text, time }]，who 不填就是这个人，time 写全日期如 2026-05-12 21:58:00，要早于开场才看得到' } }, required: ['name'] } } }, ['project'], async (a) => {
     const { p } = await find(a), people = [...p.characters];
     for (const { id, kind, ...next } of a.characters ?? []) {
       const at = people.findIndex((c) => c.id === id || (!id && c.name === next.name));
@@ -103,13 +104,19 @@ const tools = {
     return { id: made.id, number: p.episodes.length + 1 };
   }],
   read_script: ['读一集的剧本和已有录制', E, ['project', 'episode'], async (a) => { const { e, words } = await find(a); return { id: e.id, name: e.name, about: e.about, scenes: whole(words, e.scenes) }; }],
-  write_scene: ['改写一场的剧本，整场替换。scene 不填就在末尾加一场。写法见 read_outline 的 how_to_write', { ...S, name: str('场名'), clock: str('这一场屏幕上的时间，如 2026-05-12T21:58'), open: many('开场时已经打开的应用（名字）'), lines: many('一行一句'), world: { type: 'object', description: '这一场的外部条件，会并进原来的：chats 之前的聊天记录 [{ to, who, text, time }]；ahead 聊天记录里多出来、还没发生的（写法同 chats）；files 电脑里的文件（文件夹是对象，文件是文字）；pages 网址打开是什么 { "a.com": { title, html } }；notes 备忘录里已有的几条；net 有没有网；wifi 无线网叫什么；lock 从锁屏开始；off 从关机开始，剧本第一句写「开机」；later 这一场里才冒出来的文件 { "桌面/a.txt": 内容 }，用「文件变化 桌面/a.txt」放出来；pics 聊天里会发的图片 { 名字: data:image }；crowd 群标题上写几个人 { 群编号: 人数 }；hide 不出现的角色编号；offline 不在线的角色编号' } }, ['project', 'episode', 'lines'], async (a) => {
+  write_scene: ['改写一场的剧本，整场替换。scene 不填就在末尾加一场。写法见 read_outline 的 how_to_write', { ...S, name: str('场名'), clock: str('这一场屏幕上的时间，如 2026-05-12T21:58'), open: many('开场时已经打开的应用（名字）'), lines: many('一行一句'), world: { type: 'object', description: '这一场的外部条件，会并进原来的：chats 之前的聊天记录 [{ to, who, text, time }]；ahead 聊天记录里多出来、还没发生的（写法同 chats）；files 电脑里的文件（文件夹是对象，文件是文字）；pages 网址打开是什么 { "a.com": { title, html } }；notes 备忘录里已有的几条；net 有没有网，默认有。现在的电脑和手机开机就自己连上，只有剧情要断网时才写 false、才演「连接网络」；wifi 无线网叫什么；lock 从锁屏开始；off 从关机开始，剧本第一句写「开机」；later 这一场里才冒出来的文件 { "桌面/a.txt": 内容 }，用「文件变化 桌面/a.txt」放出来；pics 聊天里会发的图片 { 名字: data:image }；videos 聊天里会发的视频，用 add_video 加；crowd 群标题上写几个人 { 群编号: 人数 }；hide 不出现的角色编号；offline 不在线的角色编号' } }, ['project', 'episode', 'lines'], async (a) => {
     const { p, e, s, words } = await find(a), lines = parse(words, a.lines), last = e.scenes.at(-1);
     const old = s ?? { id: uid('s'), takes: [], open: last?.open ?? words.system.open.filter((id) => words.apps.includes(id)), world: { clock: last?.world?.clock ?? `${p.year}-07-18T20:00` } };
     const open = a.open?.map((name) => words.read('打开 ' + name)).map((l, i) => { if (l.do !== 'open' || !words.apps.includes(l.app)) throw Error('没有选用这个应用：' + a.open[i]); return l.app; });
     const next = { ...old, name: a.name ?? old.name ?? '未命名', lines, ...(open && { open }), world: { ...old.world, ...a.world, ...(a.clock && { clock: when(a.clock) }) } };
     await saveEpisode(p, e, { scenes: s ? e.scenes.map((x) => (x === s ? next : x)) : [...e.scenes, next] });
     return { ...whole(words, [next])[0], number: (s ? e.scenes.indexOf(s) : e.scenes.length) + 1, improvised: lines.filter((l) => l.do === 'free').map((l) => l.text) };
+  }],
+  add_video: ['给一场准备一段聊天里会发的视频，剧本里写「某某发视频 名字」「看视频」。file 是这台电脑上的视频文件，最长 8 秒', { ...S, name: str('在剧本里叫什么，不能有空格'), file: str('视频文件的完整路径'), from: { type: 'number', description: '从第几秒开始，默认 0' }, seconds: { type: 'number', description: '要多长，默认 4 秒' }, sound: str('另外配的声音文件，不填就用视频自己的声音') }, ['project', 'episode', 'scene', 'name', 'file'], async (a) => {
+    const { p, e, s } = await find(a), made = clip(a.file, a);
+    if (/\s/.test(a.name)) throw Error('名字里不能有空格');
+    await saveEpisode(p, e, { scenes: e.scenes.map((x) => (x === s ? { ...s, world: { ...s.world, videos: { ...s.world?.videos, [a.name]: made } } } : x)) });
+    return { name: a.name, seconds: +(made.frames.length / made.fps).toFixed(1), sound: Boolean(made.sound) };
   }],
   arrange_scenes: ['调整一集里场的先后，或去掉几场。没列出来的场会删掉', { ...E, scenes: many('场的编号，按新的顺序') }, ['project', 'episode', 'scenes'], async (a) => { const { p, e, words } = await find(a), scenes = a.scenes.map((id) => pick(e.scenes, id, '场')); await saveEpisode(p, e, { scenes }); return whole(words, scenes).map(({ number, id, name }) => ({ number, id, name })); }],
   list_notes: ['用户写的批注：改哪里、要改成什么', P, ['project'], async (a) => (await find(a)).p.notes],
@@ -125,7 +132,7 @@ const tools = {
   edit_cut: ['剪一条录制，只传要改的部分。clips 是保留的片段，按先后列，from 和 to 是原录制里的秒，speed 是快慢；shots 是镜头推近，start 和 end 是剪完以后的秒，zoom 是放大几倍，x 和 y 是画面中心，follow 让镜头跟着指针；effects 是叠上去的音效，at 是剪完以后第几秒响，volume 是 0 到 1，填了就整份换掉', {
     ...S, take: str('录制编号，不填就是选中的那条'),
     clips: { type: 'array', items: { type: 'object', properties: { from: { type: 'number' }, to: { type: 'number' }, speed: { type: 'number', minimum: 0.25, maximum: 8 } }, required: ['from', 'to'] } },
-    shots: { type: 'array', items: { type: 'object', properties: { start: { type: 'number' }, end: { type: 'number' }, zoom: { type: 'number', minimum: 1, maximum: 4 }, x: { type: 'number' }, y: { type: 'number' }, follow: { type: 'boolean' } }, required: ['start', 'end', 'zoom'] } },
+    shots: { type: 'array', items: { type: 'object', properties: { start: { type: 'number' }, end: { type: 'number' }, zoom: { type: 'number', minimum: 1, maximum: 3 }, x: { type: 'number' }, y: { type: 'number' }, follow: { type: 'boolean' } }, required: ['start', 'end', 'zoom'] } },
     effects: { type: 'array', items: { type: 'object', properties: { name: { type: 'string', enum: effects.map((e) => e.name) }, at: { type: 'number', minimum: 0 }, volume: { type: 'number', exclusiveMinimum: 0, maximum: 1 } }, required: ['name', 'at'] } },
   }, ['project', 'episode', 'scene'], async (a) => {
     const { p, e, full } = await takeOf(a), f = (s) => Math.round(s * 30);

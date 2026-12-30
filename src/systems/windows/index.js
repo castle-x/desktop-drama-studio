@@ -297,6 +297,7 @@ export default function (root, { system, project }) {
       outside[line.do][0](line);
     },
     spot,
+    aim: (on) => (on === 'clock' ? $('#tray-clock') : null),
     reset: (scene) => desk.fresh(scene.open ?? [], scene.world),
     enter: (scene) => desk.enter(scene.world),
     cast: desk.cast,

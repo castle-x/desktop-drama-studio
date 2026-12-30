@@ -1,21 +1,25 @@
 // 剧本能写的动作都登记在这里：叫什么、怎么认出来、怎么写回去、大约几秒。
 // 编辑器、舞台和 AI 接口读的是同一份。人名来自项目的角色，应用来自项目选的系统。
 // 认不出来的写法不会报错，按「自由演」留在剧本里。
+import { effectOf, effects, LEVELS, levelOf, VOLUME } from './effects.js'
 import { chosen, systems } from './systems/index.js'
 
 const bare = name => name.replace(/[^\p{L}\p{N}]/gu, '')
 const after = (words, text) => { const m = text.match(new RegExp(`^(?:${words})\\s*([\\s\\S]+)$`)); return m && m[1].trim() }
 const typed = l => [...l.text].length
+/** 「特写」能推近的地方 */
+const CLOSE = { clock: '屏幕时间', log: '最后一条记录', said: '最后一句话' }
+const close = l => `${CLOSE[l.on] ?? ''} ${l.z} 倍 ${l.sec} 秒`
 
 /** project: { system, apps, people } */
 export function grammar(project) {
   const system = systems[project.system], people = project.people, ids = chosen(project.system, project.apps), entry = id => system.apps[id]
-  const does = act => ids.filter(id => entry(id).does?.includes(act)), chatApps = does('say'), groups = people.filter(p => p.kind === 'group')
-  const cast = people.filter(p => p.kind !== 'group' && !p.screen), others = cast.filter(p => p.id !== 'me')
+  const does = act => ids.filter(id => entry(id).does?.includes(act)), chatApps = does('say'), allGroups = people.filter(p => p.kind === 'group'), groups = allGroups.filter(p => !p.extra)
+  const cast = people.filter(p => p.kind !== 'group' && !p.screen), others = cast.filter(p => p.id !== 'me' && !p.extra) // 背景联系人不进菜单，写了名字照样认
   const name = id => people.find(p => p.id === id)?.name ?? '', appName = id => entry(id)?.name ?? { chat: '聊天', group: groups[0]?.name ?? '群聊' }[id] ?? id
   const who = (text, list = people) => { const t = text.trim(); return (t === '我' && list.some(p => p.id === 'me') ? 'me' : (list.find(p => p.name === t) ?? list.find(p => bare(t) && bare(p.name) === bare(t)) ?? list.find(p => p.aka?.includes(t)))?.id) ?? null }
   const appOf = text => ids.find(id => [entry(id).name, ...(entry(id).aka ?? [])].some(n => n.toLowerCase() === text.trim().toLowerCase())) ?? null
-  const isGroup = to => to === 'group' || groups.some(g => g.id === to)
+  const isGroup = to => to === 'group' || allGroups.some(g => g.id === to)
   // 「短信里 银行：」「群里 某某：」「项目群里 某某：」：冒号前面可以写在哪个应用、哪个群
   const said = (text, test, make) => {
     const m = text.match(/^([^：:\n]{1,30})[：:]\s*([\s\S]+)$/)
@@ -24,7 +28,7 @@ export function grammar(project) {
     for (;;) {
       const at = head.match(/^(.+?)里\s*(.+)$/)
       if (!at || who(head, cast)) break
-      const app = chatApps.find(id => id === appOf(at[1])), group = at[1] === '群' ? groups[0]?.id ?? 'group' : who(at[1], groups)
+      const app = chatApps.find(id => id === appOf(at[1])), group = at[1] === '群' ? groups[0]?.id ?? 'group' : who(at[1], allGroups)
       if (app) { if (app !== chatApps[0]) where.in = app } else if (group) where.to = group
       else break
       head = at[2]
@@ -49,14 +53,19 @@ export function grammar(project) {
 
   const all = [
     { do: 'say', label: '来消息', fill: one + '：', read: t => said(t, (w, at) => w !== 'me' && !at.to, (id, text, at) => ({ who: id, do: 'say', ...at, text })), write: l => `${place(l)}${name(l.who)}：${l.text}`, lead: l => l.in && '在' + appName(l.in) + '里说', seconds: () => 1.2 },
-    { do: 'reply', label: '回消息', fill: me + '：', read: (t, lines) => said(t, w => w === 'me', (id, text, at) => { const near = partner(lines), to = at.to ?? near.to; return to ? { who: 'me', do: 'reply', ...(at.in ? { in: at.in } : at.to ? {} : near.in && { in: near.in }), to, text } : null }), write: l => `${place(l)}${me}：${l.text}`, lead: l => isGroup(l.to) ? '在' + (name(l.to) || '群') + '回' : '回' + name(l.to), seconds: l => 1.4 + typed(l) * .075 },
+    { do: 'reply', label: '回消息', fill: me + '：', read: (t, lines) => said(t, w => w === 'me', (id, text, at) => { const near = partner(lines), to = at.to ?? near.to; return to ? { who: 'me', do: 'reply', ...(at.in ? { in: at.in } : at.to ? {} : near.in && { in: near.in }), to, text } : null }), write: l => `${place(l)}${me}：${l.text}`, lead: l => isGroup(l.to) ? '在' + (name(l.to) || '群') + '回' : '回' + name(l.to), seconds: l => 1.4 + typed(l) * (system.id === 'macos' ? .28 : .075) },
     { do: 'say', need: 'group', group: true, label: '群消息', fill: `群里${one}：`, read: t => said(t, (w, at) => w !== 'me' && at.to, (id, text, at) => ({ who: id, do: 'say', ...at, text })), write: l => `${place(l)}${name(l.who) || l.name}：${l.text}`, lead: l => '在' + (name(l.to) || '群') + '说', seconds: () => 1.2 },
     { do: 'pic', label: '发图片', fill: one + '发图片 ', lead: l => (isGroup(l.to) ? '在' + (name(l.to) || '群') : '') + '发图片', read: sent, write: l => `${place(l)}${name(l.who)}发图片 ${l.text}`, seconds: () => 1.2 },
     { do: 'look', label: '看图片', fill: '看图片', show: () => '看图片', read: t => /^(看|点开)图片$/.test(t) ? { who: 'me', do: 'look' } : null, write: () => '看图片', seconds: () => 3.6 },
+    { do: 'magnify', label: '放大图片', fill: '放大图片 50% 50% 3 倍', show: l => `放大图片 ${l.x}% ${l.y}% ${l.z} 倍`, read: t => { const m = t.match(/^放大图片(?:\s*(\d{1,3})%\s*(\d{1,3})%)?(?:\s*(\d+(?:\.\d+)?)\s*倍)?$/), l = m && { who: 'me', do: 'magnify', x: +(m[1] ?? 50), y: +(m[2] ?? 50), z: +(m[3] ?? 3) }; return l && l.x <= 100 && l.y <= 100 && l.z > 1 && l.z <= 12 ? l : null }, write: l => `放大图片 ${l.x}% ${l.y}% ${l.z} 倍`, seconds: () => 2.2 },
+    { do: 'video', label: '发视频', fill: one + '发视频 ', lead: l => (isGroup(l.to) ? '在' + (name(l.to) || '群') : '') + '发视频', read: t => { const m = t.match(/^(.+?)发视频\s*[：:]?\s*(\S+)$/); return m && said(`${m[1]}：${m[2]}`, w => w !== 'me', (id, text, at) => ({ who: id, do: 'video', ...at, text })) }, write: l => `${place(l)}${name(l.who)}发视频 ${l.text}`, seconds: () => 1.2 },
+    { do: 'watch', label: '看视频', fill: '看视频', show: () => '看视频', read: t => /^(看|点开|播放)视频$/.test(t) ? { who: 'me', do: 'watch' } : null, write: () => '看视频', seconds: () => 4.8 },
     { do: 'unlook', label: '收起图片', fill: '收起图片', show: () => '收起图片', read: t => /^(收起|关掉)图片$/.test(t) ? { who: 'me', do: 'unlook' } : null, write: () => '收起图片', seconds: () => .8 },
     { do: 'ghost', label: '自动发出', fill: '自动发出：', lead: l => '没有人动，自动发给' + (name(l.to) || '群'), read: (t, lines) => { const m = t.match(/^自动(?:发出|发给\s*([^：:\n]{1,20}))[：:]\s*([\s\S]+)$/), near = m && partner(lines), to = m && (m[1] ? who(m[1], people.filter(p => p.id !== 'me' && !p.screen)) : near.to); return to ? { do: 'ghost', ...(!m[1] && near.in && { in: near.in }), to, text: m[2].trim() } : null }, write: l => `自动发给${name(l.to)}：${l.text}`, seconds: l => 1.4 + typed(l) * .12 },
+    { do: 'garble', label: '乱码发出', fill: '乱码发出：', lead: l => '没有人动，打出来是乱码，发给' + (name(l.to) || '群'), read: (t, lines) => { const m = t.match(/^乱码(?:发出|发给\s*([^：:\n]{1,20}))[：:]\s*([\s\S]+)$/), near = m && partner(lines), to = m && (m[1] ? who(m[1], people.filter(p => p.id !== 'me' && !p.screen)) : near.to); return to ? { do: 'garble', ...(!m[1] && near.in && { in: near.in }), to, text: m[2].trim() } : null }, write: l => `乱码发给${name(l.to)}：${l.text}`, seconds: l => 4.2 + typed(l) * .42 },
     { do: 'recall', label: '撤回消息', fill: one + '撤回', show: () => '撤回消息', read: t => { const m = t.match(/^(.+?)撤回(了?一条)?(消息)?$/), id = m && who(m[1], cast); return id ? { who: id, do: 'recall' } : null }, write: l => name(l.who) + '撤回', seconds: () => 1.2 },
     { do: 'log', label: '看聊天记录', fill: '看聊天记录', show: l => `看和${name(l.with)}的聊天记录`, read: (t, lines) => { const m = t.match(/^(?:看|翻|打开)(?:和(.+?)的)?聊天记录$/), near = m && partner(lines), to = m && (m[1] ? who(m[1], people.filter(p => p.id !== 'me' && !p.screen)) : near.to); return to ? { who: 'me', do: 'log', with: to } : null }, write: l => `看和${name(l.with)}的聊天记录`, seconds: () => 1.8 },
+    { do: 'aside', label: '移开聊天记录', fill: '移开聊天记录', show: () => '把聊天记录移到一边，和聊天对着看', read: t => /^(移开|挪开)聊天记录$/.test(t) ? { who: 'me', do: 'aside' } : null, write: () => '移开聊天记录', seconds: () => 4.4 },
     { do: 'unlog', label: '关掉聊天记录', fill: '关掉聊天记录', show: () => '关掉聊天记录', read: t => /^(收起|关掉|关闭)聊天记录$/.test(t) ? { who: 'me', do: 'unlog' } : null, write: () => '关掉聊天记录', seconds: () => .8 },
     { do: 'ahead', label: '聊天记录多出', fill: `聊天记录多出 22:30 ${one}：`, lead: l => `聊天记录里多出 ${l.time} 的一条`, read: (t, lines) => { const m = t.match(/^聊天记录里?多出\s*(\d{1,2})[:：](\d{2})\s*([\s\S]+)$/); return m && said(m[3], () => true, (id, text, at) => { const to = at.to ?? (id === 'me' ? partner(lines).to : id); return to ? { who: id, do: 'ahead', time: `${m[1].padStart(2, '0')}:${m[2]}`, to, text } : null }) }, write: l => `聊天记录多出 ${l.time} ${isGroup(l.to) ? place(l) : ''}${name(l.who)}：${l.text}`, seconds: () => .4 },
     { do: 'online', label: '好友上线', fill: one + '上线', show: () => '上线', read: t => { const id = t.endsWith('上线') && who(t.slice(0, -2), others); return id ? { who: id, do: 'online' } : null }, write: l => name(l.who) + '上线', seconds: () => 1.4 },
@@ -64,7 +73,7 @@ export function grammar(project) {
     { do: 'call', label: '来电', fill: one + '来电', show: () => '来电', read: t => { const id = t.endsWith('来电') && who(t.slice(0, -2), others); return id ? { who: id, do: 'call' } : null }, write: l => name(l.who) + '来电', seconds: () => 2.4 },
     { do: 'answer', label: '接听', fill: '接听', show: () => '接听', read: t => t === '接听' ? { who: 'me', do: 'answer' } : null, write: () => '接听', seconds: () => 2 },
     { do: 'hangup', label: '挂断', fill: '挂断', show: () => '挂断', read: t => t === '挂断' ? { who: 'me', do: 'hangup' } : null, write: () => '挂断', seconds: () => 1.6 },
-    { do: 'boot', label: '开机', fill: '开机', show: () => '开机', read: t => t === '开机' ? { who: 'me', do: 'boot' } : null, write: () => '开机', seconds: () => system.touch ? 5 : 8 },
+    { do: 'boot', label: '开机', fill: '开机', show: () => '开机', read: t => t === '开机' ? { who: 'me', do: 'boot' } : null, write: () => '开机', seconds: () => system.id === 'windows' ? 8 : system.touch ? 2.5 : 5 },
     { do: 'refresh', label: '刷新桌面', fill: '刷新桌面', show: l => '刷新桌面' + (l.n ? ` ${l.n} 次` : ''), read: t => { const m = t.match(/^刷新桌面\s*(?:([两2-5])\s*[次下])?$/); return m && { who: 'me', do: 'refresh', ...(m[1] && { n: m[1] === '两' ? 2 : +m[1] }) } }, write: l => '刷新桌面' + (l.n ? ` ${l.n} 次` : ''), seconds: l => 1.5 * (l.n ?? 1) },
     { do: 'net', label: '连接网络', fill: '连接网络', show: l => l.off ? '断开网络' : '连接网络', read: t => /^(连接|连上)(网络|无线网|网)$/.test(t) ? { who: 'me', do: 'net' } : /^(断开(网络|无线网)|断网)$/.test(t) ? { who: 'me', do: 'net', off: true } : null, write: l => l.off ? '断开网络' : '连接网络', seconds: () => 4 },
     { do: 'unlock', label: '解锁', fill: '解锁', show: () => '解锁', read: t => /^解锁(手机)?$/.test(t) ? { who: 'me', do: 'unlock' } : null, write: () => '解锁', seconds: () => 1.6 },
@@ -80,6 +89,8 @@ export function grammar(project) {
     { do: 'browse', label: '访问网址', fill: '访问 ', lead: () => '访问', mono: true, read: t => { const url = after('访问', t); return url && /\./.test(url) ? { who: 'me', do: 'browse', text: url.replace(/^https?:\/\//, '') } : null }, write: l => '访问 ' + l.text, seconds: l => 2.4 + typed(l) * .05 },
     { do: 'dial', label: '拨号上网', fill: '拨号', show: () => '点「连接」', read: t => t === '拨号' ? { who: 'me', do: 'dial' } : null, write: () => '拨号', seconds: () => 4 },
     { do: 'wait', always: true, label: '停顿', fill: '停顿 2 秒', show: l => `停顿 ${l.sec} 秒`, read: t => { const m = t.match(/^停顿\s*(\d+(?:\.\d+)?)/); return m && { do: 'wait', sec: +m[1] } }, write: l => `停顿 ${l.sec} 秒`, seconds: l => l.sec },
+    { do: 'zoom', always: true, label: '特写', fill: '特写 屏幕时间 2.5 倍 2 秒', show: l => '特写 ' + close(l), read: t => { const m = t.match(/^特写\s*(屏幕时间|右上角时间|时间|最后一条记录|最后一句话)[\s，,]*(?:(\d+(?:\.\d+)?)\s*倍)?[\s，,]*(?:(\d+(?:\.\d+)?)\s*秒)?$/), l = m && { do: 'zoom', on: { 最后一条记录: 'log', 最后一句话: 'said' }[m[1]] ?? 'clock', z: +(m[2] ?? 2.5), sec: +(m[3] ?? 2) }; return l && l.z > 1 && l.z <= 3 && l.sec >= 1 ? l : null }, write: l => '特写 ' + close(l), seconds: l => l.sec },
+    { do: 'sfx', always: true, label: '音效', fill: '音效 ', show: l => effectOf(l.fx)?.name ?? l.fx, read: t => { const text = t.match(/^音效\s*[：:]?\s*(\S.*)$/)?.[1], fx = text && effects.find(e => text.startsWith(e.name)), rest = fx && text.slice(fx.name.length).replace(/^\s*(音量)?\s*/, ''), vol = rest === '' ? VOLUME : LEVELS.find(v => v[1] === rest)?.[0] ?? (/^\d{1,3}%$/.test(rest) ? parseInt(rest) / 100 : 0); return fx && vol > 0 && vol <= 1 ? { do: 'sfx', fx: fx.id, vol } : null }, write: l => `音效 ${effectOf(l.fx)?.name ?? l.fx}${l.vol === VOLUME ? '' : ' ' + levelOf(l.vol)}`, seconds: () => 0 },
   ]
   // 系统自己会的事（解锁、通知）写在 system.does，应用会的写在应用的 does
   const can = a => a.always || system.does?.includes(a.do) || (does(a.do).length > 0 && (a.need !== 'group' || (groups.length > 0 && does('group').length > 0)))

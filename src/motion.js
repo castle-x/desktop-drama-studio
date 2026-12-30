@@ -75,6 +75,18 @@ export function autoShots(take) {
   }
   return shots;
 }
+/** 剧本里写了特写的地方，照着推近；自动推的镜头让开 */
+export function closeups(shots, wanted, end) {
+  const mine = wanted
+    .map(({ at, sec, x, y, z }) => ({ a: at, b: Math.min(end, at + Math.round(sec * 30)), x, y, z, ramp: 11, follow: false }))
+    .filter((s) => s.b - s.a >= 6);
+  const rest = shots.flatMap((s) => {
+    const hit = mine.find((m) => s.a < m.b && s.b > m.a);
+    if (!hit) return [s];
+    return hit.a - s.a >= 24 ? [{ ...s, b: hit.a }] : [];
+  });
+  return [...rest, ...mine].sort((a, b) => a.a - b.a);
+}
 export const initialMotion = (take) => ({
   smooth: take.path ? 3 : 0,
   pulse: !!take.path,

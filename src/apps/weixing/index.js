@@ -1,6 +1,7 @@
 // 卫星：电脑版和手机版是同一份数据、同一套动作，只是版面不同。版面由系统清单里的 touch 决定。
+import { playData } from '../../audio.js';
 import { icon } from './icons.js';
-import { cells, deskBook, entry, escape, face, hash, person, phoneBook, row, talk as talkRows } from './rows.js';
+import { cells, deskBook, entry, escape, face, hash, person, phoneBook, plain, row, talk as talkRows } from './rows.js';
 
 const url = (name) => new URL(`../../../assets/weixing/${name}`, import.meta.url).href;
 const plus = `<button class="wx-tool" title="更多">${icon('add')}</button>`;
@@ -81,6 +82,9 @@ const phone = `
     <footer class="wx-write">${tool('voice', '语音')}<textarea rows="1" enterkeyhint="send" data-part="输入框" data-go="write" aria-label="输入消息"></textarea>${tool('emoji', '表情')}${tool('plus', '更多功能')}<button class="wx-send" data-part="发送按钮" data-go="send">发送</button></footer>
   </section>`;
 
+/** 编码错乱的样子：先是「锟斤拷」，后面是这句话按 UTF-8 存、按 GBK 读出来的字。同一句每次都一样 */
+const garble = (text) => '锟斤拷' + new TextDecoder('gbk').decode(new TextEncoder().encode(text)).replace(/[^\p{Script=Han}]/gu, '');
+
 /** 换成新的几行，没变的行留着原来的元素，图片不会闪 */
 function paint(box, rows) {
   const all = rows.join('');
@@ -105,6 +109,7 @@ export default function weixing(el, kit) {
   el.firstElementChild.insertAdjacentHTML('beforeend', '<div class="wx-view" data-part="查看图片" data-bar="light" hidden><img alt="" decoding="sync"></div>');
   const wx = el.firstElementChild,
     viewer = wx.lastElementChild,
+    big = viewer.firstElementChild,
     $ = (selector) => wx.querySelector(selector),
     view = (name) => $(`[data-view="${name}"]`),
     talk = $('.wx-talk'),
@@ -121,6 +126,8 @@ export default function weixing(el, kit) {
   const isGroup = (id) => kit.person(id).kind === 'group';
   /** 正在看着这个聊天 */
   const viewing = (id) => state.chat === id && (touch || state.tab === 'chats') && kit.front(app);
+  /** 聊天就在眼前，没被聊天记录窗口挡住 */
+  const watching = (id) => viewing(id) && (!state.log || Boolean(state.aside));
   /** 列表里的会话。刚从通讯录点开、还没说过话的也在里面 */
   function sessions() {
     const list = chats.list(app);
@@ -172,8 +179,9 @@ export default function weixing(el, kit) {
     if (log.hidden) return;
     log.querySelector('h2').textContent = `“${kit.person(state.chat).name}”的聊天记录`;
     for (const b of log.querySelectorAll('nav button')) b.classList.toggle('wx-on', b.dataset.id === state.log);
+    log.style.translate = state.aside ? state.aside.map((n) => n + 'px').join(' ') : '';
     const list = chats.record(app, state.chat).filter((m) => fits(m) && (!words || m.text?.toLowerCase().includes(words)));
-    paint(box, list.length ? list.map((m) => entry(kit, m)) : ['<p class="wx-none">没有内容</p>']);
+    paint(box, [...(list.length ? list.map((m) => entry(kit, m)) : ['<p class="wx-none">没有内容</p>']), ...(state.loading ? ['<p class="wx-loading"><i></i></p>'] : [])]);
     if (stick || words) box.scrollTop = box.scrollHeight;
   }
   function drawTalk() {
@@ -260,7 +268,7 @@ export default function weixing(el, kit) {
     },
     log() {
       seek.value = '';
-      state.log = 'all';
+      Object.assign(state, { log: 'all', aside: null });
       draw();
     },
     unlog() {
@@ -303,12 +311,33 @@ export default function weixing(el, kit) {
   };
 
   let grab = null;
+  let hush = null;
   /** 点聊天里的图片看大图，再点一下收起 */
   function zoom(img) {
+    hush?.();
+    hush = null;
+    big.style.transform = '';
     viewer.hidden = !img;
-    if (img) viewer.firstElementChild.src = img.src;
+    if (img) big.src = img.src;
     if (img && touch) input.blur();
   }
+  /** 点开视频，从头放到尾，停在最后一帧。中途收起就不放了 */
+  async function roll(img, wait) {
+    const { fps, frames, sound } = kit.world.videos[img.dataset.video],
+      pictures = frames.map((src) => Object.assign(new Image(), { src }));
+    await Promise.all(pictures.map((p) => p.decode().catch(() => {})));
+    zoom(img);
+    const mine = (hush = playData(sound)),
+      start = performance.now();
+    for (;;) {
+      const at = Math.min(frames.length - 1, Math.floor(((performance.now() - start) / 1000) * fps));
+      if (big.src !== frames[at]) big.src = frames[at];
+      if (at === frames.length - 1) return;
+      await wait(16);
+      if (hush !== mine) return;
+    }
+  }
+  const tick = (ms) => new Promise((done) => setTimeout(done, ms));
   async function shut(hand) {
     if (state.log) {
       await hand.click(log.querySelector('[data-go="unlog"]'));
@@ -320,7 +349,11 @@ export default function weixing(el, kit) {
   }
   wx.addEventListener('click', (e) => {
     if (viewer.contains(e.target)) return zoom(null);
-    if (e.target.matches('.wx-image') && !grab?.moved) return zoom(e.target);
+    if (e.target.matches('.wx-image') && !grab?.moved) {
+      if (!e.target.dataset.video) return zoom(e.target);
+      // 照剧本点的时候由那一句来放，这里只管人点的
+      return kit.world.scripted ? undefined : roll(e.target, tick);
+    }
     const { go: what, id } = e.target.closest('[data-go]')?.dataset ?? {};
     if (grab?.moved) return;
     look();
@@ -335,6 +368,27 @@ export default function weixing(el, kit) {
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
     e.preventDefault();
     go.send();
+  });
+  // 聊天记录窗口按住标题栏拖走，留在屏幕里面。aside 是离原来的位置多远
+  log?.firstElementChild.addEventListener('pointerdown', (e) => {
+    if (e.button || e.target.closest('button')) return;
+    const [x, y] = state.aside ?? [0, 0],
+      home = log.getBoundingClientRect(),
+      all = kit.root.getBoundingClientRect(),
+      keep = (move, low, high) => Math.round(Math.max(Math.min(low, 0), Math.min(move, Math.max(high, 0)))),
+      done = new AbortController();
+    document.addEventListener(
+      'pointermove',
+      (now) => {
+        state.aside = [
+          x + keep(now.clientX - e.clientX, all.left + 8 - home.left, all.right - 8 - home.right),
+          y + keep(now.clientY - e.clientY, all.top + 38 - home.top, all.bottom - 8 - home.bottom),
+        ];
+        drawLog();
+      },
+      done,
+    );
+    for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => done.abort(), done);
   });
   find.addEventListener('input', draw);
   seek?.addEventListener('input', draw);
@@ -411,7 +465,7 @@ export default function weixing(el, kit) {
       chat,
       async say(line, next, hand) {
         const id = line.to ?? line.who,
-          seen = viewing(id) && !state.log,
+          seen = watching(id),
           { name } = kit.person(id);
         chats.add(app, id, { who: line.who, text: line.text }, seen);
         kit.sound('weixingMessage', seen ? 0.2 : 0.7);
@@ -423,7 +477,9 @@ export default function weixing(el, kit) {
         await hand.click(input);
         await hand.wait(touch ? 320 : 120);
         input.value = '';
-        await hand.type(input, line.text);
+        // 电脑上有输入法，中文一个拼音一个拼音打；手机的键盘自己会跟着字动
+        if (kit.compose) await kit.compose(hand, input, line.text);
+        else await hand.type(input, line.text);
         await hand.wait(220);
         if (touch) await hand.click($('.wx-send'));
         else hand.enter(input);
@@ -432,13 +488,61 @@ export default function weixing(el, kit) {
       /** 图片从 world.pics 里取，按名字找 */
       async pic(line, next, hand) {
         const id = line.to ?? line.who,
-          seen = viewing(id) && !state.log,
+          seen = watching(id),
           image = kit.world.pics[line.text];
         if (!image) throw Error('没有准备这张图片：' + line.text);
         chats.add(app, id, { who: line.who, image }, seen);
         kit.sound('weixingMessage', seen ? 0.2 : 0.7);
         if (!seen) kit.banner({ app, title: kit.person(id).name, text: id === line.who ? '[图片]' : `${kit.person(line.who).name}: [图片]`, open: () => kit.launch(app, { with: id }) });
         await hand.wait(1100);
+      },
+      /** 视频从 world.videos 里取，按名字找 */
+      async video(line, next, hand) {
+        const id = line.to ?? line.who,
+          seen = watching(id),
+          image = kit.world.videos[line.text]?.frames[0];
+        if (!image) throw Error('没有准备这段视频：' + line.text);
+        chats.add(app, id, { who: line.who, image, video: line.text }, seen);
+        kit.sound('weixingMessage', seen ? 0.2 : 0.7);
+        if (!seen) kit.banner({ app, title: kit.person(id).name, text: id === line.who ? '[视频]' : `${kit.person(line.who).name}: [视频]`, open: () => kit.launch(app, { with: id }) });
+        await hand.wait(1100);
+      },
+      /** 点开最新的一段视频，看完，停在最后一帧 */
+      async watch(line, next, hand) {
+        await shut(hand);
+        const img = [...says.querySelectorAll('[data-video]')].at(-1);
+        if (!img?.offsetWidth) throw Error('正开着的聊天里没有视频');
+        await reach(img, hand);
+        await hand.click(img);
+        // 指针挪开，不挡着看
+        if (!touch) {
+          const { right, bottom } = wx.getBoundingClientRect();
+          hand.walk([Math.round(right - 60), Math.round(bottom - 40)]).catch(() => {});
+        }
+        await roll(img, hand.wait);
+        await hand.wait(300);
+      },
+      /** 大图开着时，凑近看其中一处。x、y 是这处在图片里的位置，百分比 */
+      async magnify(line, next, hand) {
+        if (viewer.hidden) throw Error('先点开图片');
+        const all = viewer.getBoundingClientRect(),
+          k = Math.min(all.width / big.naturalWidth, all.height / big.naturalHeight),
+          dx = (line.x / 100 - 0.5) * big.naturalWidth * k,
+          dy = (line.y / 100 - 0.5) * big.naturalHeight * k,
+          from = +(big.style.transform.match(/scale\(([\d.]+)\)/)?.[1] ?? 1);
+        // 指针停在要看的地方旁边，不挡住它
+        if (!touch) await hand.walk([Math.round(all.left + all.width / 2 + dx + 110), Math.round(all.top + all.height / 2 + dy + 90)]);
+        await hand.wait(200);
+        const start = performance.now();
+        for (let t = 0; t < 1; ) {
+          t = Math.min(1, (performance.now() - start) / 1100);
+          const near = t * t * (3 - 2 * t),
+            s = from * (line.z / from) ** near,
+            pull = from > 1 ? 1 : (1 - 1 / s) / (1 - 1 / line.z);
+          big.style.transform = `translate(${(-dx * s * pull).toFixed(2)}px, ${(-dy * s * pull).toFixed(2)}px) scale(${s.toFixed(4)})`;
+          await hand.wait(16);
+        }
+        await hand.wait(300);
       },
       /** 点开聊天里最新的一张图片，看着不动。下一句要用到聊天时自己收起 */
       async unlook(line, next, hand) {
@@ -467,10 +571,80 @@ export default function weixing(el, kit) {
       async unlog(line, next, hand) {
         await shut(hand);
       },
-      /** 聊天记录里自己多出一条，聊天窗口里看不到 */
+      /** 把聊天记录窗口拖到聊天的左边，指着最下面那条，再指聊天里最后一句：两边对着看 */
+      async aside(line, next, hand) {
+        if (!state.log) throw Error('还没有打开聊天记录');
+        const bar = log.firstElementChild.getBoundingClientRect(),
+          from = [Math.round(bar.left + bar.width * 0.72), Math.round(bar.top + bar.height / 2)],
+          away = talk.getBoundingClientRect().left - 12 - bar.right;
+        await hand.drag(from, [Math.max(from[0] + away, 20), from[1]], 900);
+        await hand.wait(500);
+        const last = log.querySelector('.wx-entry:last-child p'),
+          said = [...says.querySelectorAll('[data-who]')].at(-1);
+        if (last) await hand.walk(last);
+        await hand.wait(700);
+        // 停在这句话旁边，不挡字
+        if (said) {
+          const { right, bottom } = said.getBoundingClientRect(),
+            edge = says.getBoundingClientRect().right;
+          await hand.walk([Math.round(Math.min(right + 90, edge - 70)), Math.round(bottom - 4)]);
+        }
+        await hand.wait(400);
+      },
+      /** 聊天记录里自己多出一条，聊天窗口里看不到。正开着聊天记录时，当着面加载出来 */
       async ahead(line, next, hand) {
-        chats.foretell(app, line.to ?? line.who, { who: line.who, text: line.text, time: line.time });
-        await hand.wait(200);
+        const id = line.to ?? line.who,
+          told = () => chats.foretell(app, id, { who: line.who, text: line.text, time: line.time });
+        if (!state.log || state.chat !== id) {
+          told();
+          return hand.wait(200);
+        }
+        try {
+          state.loading = true;
+          drawLog();
+          await hand.wait(900);
+        } finally {
+          state.loading = false;
+        }
+        told();
+        log.querySelector('.wx-entry:last-child')?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+        await hand.wait(300);
+      },
+      /** 没有人碰，也没有输入法：乱码一阵一阵冒出来，发出去以后才变成看得懂的话 */
+      async garble(line, next, hand) {
+        if (!viewing(line.to)) {
+          chats.add(app, line.to, { who: 'me', text: line.text });
+          return hand.wait(900);
+        }
+        if (!viewer.hidden) {
+          zoom(null);
+          await hand.wait(700);
+        }
+        const mask = garble(line.text),
+          size = [...mask].length,
+          real = [...line.text];
+        input.value = '';
+        for (const [i, char] of [...mask].entries()) {
+          input.value += char;
+          typed();
+          await hand.wait([60, 45, 260, 50, 50, 320, 70][i % 7]);
+        }
+        await hand.wait(900);
+        input.value = '';
+        typed();
+        const said = chats.add(app, line.to, { who: 'me', text: line.text, mask }).messages.at(-1);
+        try {
+          await hand.wait(700);
+          for (let k = 1; k < real.length; k++) {
+            said.mask = real.slice(0, k).join('') + [...mask].slice(Math.round((size * k) / real.length)).join('');
+            draw();
+            await hand.wait(70);
+          }
+        } finally {
+          delete said.mask;
+          draw();
+        }
+        await hand.wait(900);
       },
       /** 没有人碰，字自己一个个出现，然后发出去。对方的聊天没开着就直接发 */
       async ghost(line, next, hand) {
@@ -496,7 +670,7 @@ export default function weixing(el, kit) {
         await hand.wait(900);
       },
     },
-    outside: ['say', 'recall', 'pic', 'ghost', 'ahead'],
+    outside: ['say', 'recall', 'pic', 'video', 'ghost', 'garble', 'ahead'],
     open(args) {
       if (args?.with) openChat(args.with);
       else if (!touch && state.chat) input.focus({ preventScroll: true });
@@ -517,7 +691,10 @@ export default function weixing(el, kit) {
       for (const move of wx.getAnimations({ subtree: true })) move.finish();
     },
     spot(line) {
-      const id = ['open', 'log'].includes(line.do) ? line.with : line.do === 'look' ? state.chat : (line.to ?? (line.do === 'reply' ? null : line.who));
+      if (line.do === 'zoom') return line.on === 'log' ? state.log && log.querySelector('.wx-entry:last-child') : line.on === 'said' && state.chat ? [...says.querySelectorAll('[data-who]')].at(-1) : null;
+      if (line.do === 'magnify') return viewer.hidden ? [...says.querySelectorAll('.wx-image')].at(-1) : big;
+      const id = ['open', 'log'].includes(line.do) ? line.with : ['look', 'watch'].includes(line.do) ? state.chat : (line.to ?? (line.do === 'reply' ? null : line.who));
+      if (line.do === 'aside') return state.log ? log.firstElementChild : $('.wx-tools [data-go="log"]');
       if (['log', 'ahead'].includes(line.do) && state.log) return [...log.querySelectorAll('.wx-entry')].findLast((m) => !line.text || m.innerText.includes(line.text));
       if (state.chat !== id || (!touch && state.tab !== 'chats')) {
         if (touch && wx.dataset.on) return backOf();
@@ -526,7 +703,8 @@ export default function weixing(el, kit) {
       }
       if (line.do === 'open') return talk.querySelector('h2');
       if (line.do === 'log' || line.do === 'ahead') return $('.wx-tools [data-go="log"]');
-      if (['reply', 'ghost'].includes(line.do)) return input;
+      if (['reply', 'ghost', 'garble'].includes(line.do)) return input;
+      if (line.do === 'watch') return [...says.querySelectorAll('[data-video]')].at(-1);
       if (line.do === 'look') return [...says.querySelectorAll('.wx-image')].at(-1);
       return [...says.querySelectorAll(`[data-who="${CSS.escape(line.who)}"]`)].findLast((m) => !line.text || m.innerText.includes(line.text));
     },
@@ -539,9 +717,9 @@ export default function weixing(el, kit) {
         page: open ? '聊天' : shown ? '资料卡' : page,
         ...(open && {
           with: name(open),
-          messages: chats.get(app, open).messages.slice(-12).map((m) => m.note ?? `${name(m.who)}：${m.image ? '[图片]' : m.text}`),
+          messages: chats.get(app, open).messages.slice(-12).map((m) => m.note ?? `${name(m.who)}：${plain(m)}`),
           draft: input.value,
-          ...(state.log && { history: chats.record(app, open).slice(-12).map((m) => `${m.time.slice(5, 16)} ${name(m.who)}：${m.image ? '[图片]' : m.text}`) }),
+          ...(state.log && { history: chats.record(app, open).slice(-12).map((m) => `${m.time.slice(5, 16)} ${name(m.who)}：${plain(m)}`) }),
           ...(!viewer.hidden && { viewing: '正在看大图' }),
         }),
         ...(shown && { card: name(shown) }),

@@ -66,9 +66,15 @@ export default (root, { system, project }) =>
 | `recall` | `who` | 撤回最近一句 |
 | `pic` | `who`、`text`、`to` | 发来图片，`text` 是 `world.pics` 里的名字 |
 | `look` / `unlook` | | 点开当前聊天里最新的图片 / 收起 |
+| `magnify` | `x`、`y`、`z` | 大图开着时凑近看一处，`x`、`y` 是它在图片里的位置（百分比），`z` 是倍数 |
+| `video` | `who`、`text`、`to` | 发来视频，`text` 是 `world.videos` 里的名字：`{ fps, frames, sound }`，由 `clip.mjs` 从视频文件转出来 |
+| `watch` | | 点开最新的视频，放完停在最后一帧 |
+| `zoom` | `on`、`z`、`sec` | 特写。镜头由工作台推，设备不动：外壳给 `clock()`，应用的 `spot` 认 `{ do: 'zoom', on }` |
 | `ghost` | `to`、`text` | 没有人碰，字自己出现在输入框里再发出去 |
+| `garble` | `to`、`text` | 没有人碰，也没有输入法：输入框里冒出「锟斤拷」一类的乱码，发出去以后才变成 `text` |
+| `aside` | | 把聊天记录窗口拖到聊天左边，指着记录里最后一条，再指聊天里最后一句 |
 | `log` / `unlog` | `with` | 翻和这个人（群）的聊天记录，指着最下面一条 / 关掉 |
-| `ahead` | `who`、`to`、`time`、`text` | 聊天记录里自己多出一条还没发生的，聊天里看不到。之后同一个人真的说了这句，两条合成一条。开场就有的写在 `world.ahead` |
+| `ahead` | `who`、`to`、`time`、`text` | 聊天记录里自己多出一条还没发生的，聊天里看不到。正开着聊天记录时，转一下圈再当面加载出来。之后同一个人真的说了这句，两条合成一条。开场就有的写在 `world.ahead` |
 | `open` | `app` | 打开应用（外壳的 `show` 处理）；`app: 'chat'` 带 `with` |
 | `close` | `app` | 关掉应用（外壳的 `leave` 处理） |
 | `file` | `text` | 打开文件或文件夹，写法 `文稿/旧照片/说明.txt`，一层层点进去 |
@@ -78,19 +84,19 @@ export default (root, { system, project }) =>
 | `call` / `answer` / `hangup` | `who` | 来电 / 接听 / 挂断 |
 | `notify` | `from`、`text` | 系统通知 |
 | `unlock` | | 从锁屏进来 |
-| `boot` | | 从黑屏开机，一直演到能操作（电脑含登录，手机停在锁屏） |
+| `boot` | | 从黑屏开机，一直演到能操作（电脑含登录，手机停在锁屏）。只有 XP 按当年的速度慢慢演，现在的设备两秒左右 |
 | `refresh` | `n` | 在桌面空白处右键刷新几次 |
-| `net` | `off` | 像人一样连上或断开网络，最后调 `kit.online(有没有)` |
+| `net` | `off` | 像人一样连上或断开网络，最后调 `kit.online(有没有)`。现在的设备默认连着网，这个动作留给断网的剧情 |
 | `change` | `file`、`add` | 没有人动，文件自己变了：有 `add` 就末尾多一行，没有就换成 `world.later[路径]`。宿主改文件，再通知外壳和应用 |
 | `trash` | `text` | 把桌面上的文件移到废纸篓 |
 
-`hand`：`walk(元素或 [x, y])`、`click(元素, 双击?)`、`press(元素)`、`drag(从, 到, 毫秒)`、`type(输入框, 文字, 快慢)`、`enter(输入框)`、`wait(毫秒)`，都是 async（`enter` 除外）。被停下时它们会抛错，不要吞掉。`wait` 在录制暂停时会停住，所以演的时候不要用 setTimeout 计时。
+`hand`：`walk(元素或 [x, y])`、`click(元素, 双击?)`、`press(元素)`、`drag(从, 到, 毫秒)`、`type(输入框, 文字, 快慢)`、`enter(输入框)`、`wait(毫秒)`，都是 async（`enter` 除外）。被停下时它们会抛错，不要吞掉。舞台有自己的钟（`src/time.js`）：试演和录制暂停时，`setTimeout`、`requestAnimationFrame`、`performance.now()` 和动画一起停；从中间开始演时，前面的内容用快进补上。所以演的时候用 `hand.wait`，等一件事做完就等那件事本身，不要用 `Date.now()` 计时。
 
 人用真鼠标操作时要一样能用：点图标、点按钮、拖窗口、在输入框里打字按回车发送。不要把功能只写在 `acts` 里，`acts` 是用 `hand` 去点那些真的控件。
 
 ### `kit`
 
-`chats`（见 `chats.js`）、`world`（见 `world.js`）、`now()`、`person(编号)`、`people()`、`groups()`、`members(群编号)`、`crowd(群编号)`（群标题上写的人数）、`online(有没有)`、`changed(路径)`、`sound(名字)`、`banner(...)`、`launch(id, args)`、`close(id)`、`front(id)`、`system`、`ids`。人物是 `{ id, name, avatar, line, say }`，主角的编号是 `me`；`avatar` 是图片地址或空，空的时候用名字最后一个字加一个固定的底色。
+`chats`（见 `chats.js`）、`world`（见 `world.js`）、`now()`、`person(编号)`、`people()`、`groups()`、`members(群编号)`、`crowd(群编号)`（群标题上写的人数）、`online(有没有)`、`changed(路径)`、`sound(名字)`、`banner(...)`、`launch(id, args)`、`close(id)`、`front(id)`、`system`、`ids`。水果电脑还有 `compose(hand, 输入框, 文字)`：用拼音输入法打字，下面跟着候选词。人物是 `{ id, name, avatar, line, say }`，主角的编号是 `me`；`avatar` 是图片地址或空，空的时候用名字最后一个字加一个固定的底色。
 
 ## 批注能点的部分
 
@@ -110,4 +116,5 @@ export default (root, { system, project }) =>
 - 不用 `Math.random()` 影响画面，同一句每次演出来要一样。
 - 界面里显示的时间用 `kit.now()`，不用真实时间。
 - 命令、网络、文件都是假的，不碰真机。
+- 角色里写了 `extra: true` 的是背景联系人：`people()`、`groups()` 里有他们，自己带的 `chats` 开场时并进聊天，用来把通讯录和会话列表填满。工作台的角色页和人名菜单不列他们。
 - 名字、内容都来自剧本和角色。代码里不写任何人名、台词和剧情，空的时候就是空的样子。

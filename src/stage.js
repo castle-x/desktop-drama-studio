@@ -1,7 +1,8 @@
 // 舞台页：一台模拟的设备单独住在一个 iframe 里，外面的工作台和 AI 只通过 window.stage 和它说话。
 // 用哪个系统写在地址里（stage.html?system=macos）。系统自己的外壳和应用在 src/systems/ 和 src/apps/。
 // perform 是命令层：一句剧本对应一串真的鼠标和键盘事件，手动、照剧本、AI 看起来像同一个人在用。
-import { desktopMix } from './audio.js';
+import * as time from './time.js';
+import { context, desktopMix, quiet } from './audio.js';
 import { build, record, snapshot } from './recorder.js';
 import { box, createHand, shown, Stopped } from './systems/hand.js';
 import { systems } from './systems/index.js';
@@ -29,8 +30,9 @@ async function perform(line, next) {
   const mine = hand.take();
   world.scripted = true;
   try {
-    if (line.do === 'wait') await mine.wait(line.sec * 1000);
+    if (line.do === 'wait' || line.do === 'zoom') await mine.wait(line.sec * 1000); // 特写的镜头由工作台推
     else if (line.do === 'free') await mine.wait(1500);
+    else if (line.do === 'sfx') return true; // 音效由工作台放，不进设备的声音
     else await device.perform(line, next, mine);
     return true;
   } catch (error) {
@@ -78,9 +80,37 @@ const stage = {
   },
   icon: (id) => device?.icon(id),
   mute: (on) => (desktopMix.gain.value = on ? 0 : 1),
+  /** 设备里的时间，毫秒。暂停时不走 */
+  now: time.now,
+  /** 停住这台设备，画面、动画、计时和声音一起停；false 接着走 */
+  pause(on) {
+    if (on) {
+      time.hold();
+      context.suspend();
+    } else {
+      time.run();
+      quiet.on = false;
+      context.resume();
+    }
+  },
+  /** 快进：补演前面的句子，不出声。返回的 Promise 等到画面落定 */
+  async skip(on) {
+    if (on) quiet.on = true;
+    await time.skip(on);
+    if (!on) quiet.on = false;
+  },
   spot(line) {
+    // 还没开机，屏幕上什么都没有，不指
+    if (shown(root.querySelector('.boot'))) return null;
     const el = device?.spot(line);
     return shown(el) ? { ...box(el), from: hand.at() } : null;
+  },
+  /** 特写推近哪里：那个东西在屏幕上的中点。镜头由工作台推，设备自己不动 */
+  aim(line) {
+    const el = device.aim?.(line.on);
+    if (!shown(el)) throw Error('屏幕上现在没有要特写的地方');
+    const { x, y, w, h } = box(el);
+    return { x: Math.round(x + w / 2), y: Math.round(y + h / 2) };
   },
   /** 谁在操作：null 是人，'' 是照剧本，有名字就在指针旁写出来 */
   actor(name) {

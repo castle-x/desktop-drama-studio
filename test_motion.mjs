@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { effects } from './src/effects.js';
-import { initialMotion, motionPlan, autoShots, retime, retimeEffects, total } from './src/motion.js';
+import { closeups, initialMotion, motionPlan, autoShots, retime, retimeEffects, total } from './src/motion.js';
 
 function make() {
   const t = {
@@ -84,4 +84,10 @@ test('every effect has its sound', () => {
     effects.map((e) => e.id + '.mp3').sort(),
     readdirSync('assets/effects').filter((f) => f.endsWith('.mp3')).sort(),
   );
+});
+test('close-ups from the script push the automatic shots aside', () => {
+  const auto = [{ a: 0, b: 50 }, { a: 60, b: 90 }, { a: 200, b: 240 }];
+  const shots = closeups(auto, [{ at: 40, sec: 2, x: 9, y: 8, z: 3 }], 300);
+  assert.deepEqual(shots.map((s) => [s.a, s.b]), [[0, 40], [40, 100], [200, 240]]);
+  assert.equal(shots[1].follow, false);
 });

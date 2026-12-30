@@ -24,8 +24,8 @@ export function createDevice({ root, system, shell: makeShell, apps: makers, sou
     sound: bank.play,
     people: () => people.filter((p) => p.id !== 'me' && p.kind !== 'group' && !p.screen && !world.hide.includes(p.id)),
     groups: () => people.filter((p) => p.kind === 'group' && !world.hide.includes(p.id)),
-    /** 群里有谁，主角排最前。角色里写了 without 的不算 */
-    members: (id) => { const out = people.find((p) => p.id === id)?.without ?? []; return [kit.person('me'), ...kit.people().filter((p) => !out.includes(p.id))]; },
+    /** 群里有谁，主角排最前。角色里写了 without 的不算；背景联系人只在背景里的群 */
+    members: (id) => { const { without: out = [], extra } = kit.person(id); return [kit.person('me'), ...kit.people().filter((p) => !p.extra === !extra && !out.includes(p.id))]; },
     /** 群标题上写的人数 */
     crowd: (id) => world.crowd[id] ?? kit.person(id).size ?? kit.members(id).length,
     person: (id) => people.find((p) => p.id === id) ?? { id, name: id === 'me' ? '我' : '' },
@@ -52,6 +52,14 @@ export function createDevice({ root, system, shell: makeShell, apps: makers, sou
       shell.changed?.(names);
     },
   };
+  /** 开场以前聊过的。背景联系人（extra）自己带着 chats，每一场都有，按时间和剧本给的排在一起 */
+  function before() {
+    const start = now(),
+      extras = people.filter((p) => p.extra && !world.hide.includes(p.id)).flatMap((p) => (p.chats ?? []).map((m) => ({ who: p.id, ...m, to: p.id })));
+    if (!extras.length) return world.chats;
+    const at = (m) => m.time ?? start;
+    return [...extras.filter((m) => at(m) <= start), ...world.chats].sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0));
+  }
   const shell = makeShell(root, kit);
   const apps = Object.fromEntries(ids.map((id) => [id, makers[id](shell.body(id), { ...kit, id })]));
 
@@ -94,9 +102,11 @@ export function createDevice({ root, system, shell: makeShell, apps: makers, sou
       const id = line.do === 'open' ? (line.app === 'chat' ? chatApp(line) : line.app) : route(line);
       return shell.spot?.(line) ?? (id && (line.do !== 'open' || line.app === 'chat') && shell.front() === id ? apps[id]?.spot?.(line) : null) ?? (id ? shell.icon(id) : null);
     },
+    /** 特写对着哪个元素：clock 是屏幕上的时间，别的由正开着的应用说 */
+    aim: (on) => (on === 'clock' ? shell.clock?.() : apps[shell.front()]?.spot?.({ do: 'zoom', on })),
     reset({ open = [], world: next = {} }) {
       setWorld(next);
-      chats.reset(ids.find((id) => can(id, 'say')), world.chats, world.ahead);
+      chats.reset(ids.find((id) => can(id, 'say')), before(), world.ahead);
       shell.reset();
       for (const id of ids) apps[id].reset?.();
       for (const id of open) if (ids.includes(id)) kit.launch(id);

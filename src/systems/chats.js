@@ -13,7 +13,7 @@ export function createChats(people) {
     return all.get(at);
   }
   let count = 0;
-  /** message: { who, text } 是一句话；{ note } 是中间的灰字；{ image } 是图片。who 是 'me' 就是主角发的 */
+  /** message: { who, text } 是一句话；{ note } 是中间的灰字；{ image } 是图片，再带 { video } 就是视频，image 是封面。who 是 'me' 就是主角发的 */
   function add(app, id, message, read) {
     const chat = get(app, id),
       told = chat.ahead.findIndex((m) => m.who === message.who && m.text === message.text);
@@ -54,7 +54,7 @@ export function createChats(people) {
         said = chat.messages.findLast((m) => m.who === who && !m.note);
       if (!said) return;
       const name = who === 'me' ? '你' : `"${people().find((p) => p.id === who)?.name ?? ''}"`;
-      Object.assign(said, { text: undefined, image: undefined, note: `${name}撤回了一条消息` });
+      Object.assign(said, { text: undefined, image: undefined, video: undefined, note: `${name}撤回了一条消息` });
       tell(app, id);
     },
     on(ear) {

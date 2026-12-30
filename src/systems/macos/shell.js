@@ -1,6 +1,7 @@
 // 水果电脑的外壳：壁纸、菜单栏、程序坞、桌面上的文件、右上角的横幅。窗口的开合在 windows.js。
 import { dropFile, parts } from '../../world.js';
 import { createBoot } from '../boot.js';
+import { createIme } from './ime.js';
 import { createLogin } from './login.js';
 import { drawLook } from './look.js';
 import { createMenuBar } from './menubar.js';
@@ -60,7 +61,7 @@ export default function shell(root, kit) {
     bar.show(id && id !== LOOK ? id : 'files');
   }
   const login = createLogin(mac, kit);
-  const boot = createBoot(mac, { kind: 'fruit', bar: true, seconds: 4.4, start: () => kit.sound('startup', 0.5), ready: login.show });
+  const boot = createBoot(mac, { kind: 'fruit', bar: true, seconds: 2.2, start: () => kit.sound('startup', 0.5), ready: login.show });
   const front = () => {
     const id = wins.top() === LOOK ? 'files' : wins.top();
     return id && wins.isOpen(id) ? id : null;
@@ -138,9 +139,12 @@ export default function shell(root, kit) {
     kit.sound('banner');
   }
 
-  // 应用能用的：弹出菜单、快速查看、应用图标
+  // 应用能用的：弹出菜单、快速查看、应用图标、输入法
   kit.menu = (e, items, pick) => popMenu(mac, items, spot(e), pick);
   kit.appIcon = iconOf;
+  const ime = createIme(mac);
+  /** 像人一样用输入法打字 */
+  kit.compose = ime.type;
   /** 扔进废纸篓。正开着它的快速查看也一起关掉 */
   kit.trash = (path) => {
     dropFile(path);
@@ -208,6 +212,7 @@ export default function shell(root, kit) {
       notify: async ({ from, text }) => banner({ app: kit.ids.find((id) => [kit.system.apps[id].name, ...(kit.system.apps[id].aka ?? [])].includes(from)), from, text }),
     },
     outside: ['notify'],
+    clock: () => bar.clock,
     spot: (line) => ({ notify: bar.clock, net: bar.wifi })[line.do] ?? (['change', 'trash'].includes(line.do) ? [...desk.children].find((f) => f.dataset.name === parts(line.file ?? line.text).at(-1)) : null),
     phase: () => (boot.phase() === 'on' && login.shown() ? 'login' : boot.phase()),
     power: () => (boot.phase() === 'on' ? boot.off() : boot.start()),
@@ -224,6 +229,7 @@ export default function shell(root, kit) {
       timers.clear();
       banners.replaceChildren();
       closeMenu(mac);
+      ime.hide();
       running.clear();
       running.add('files');
       wins.reset();

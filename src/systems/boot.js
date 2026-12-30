@@ -8,8 +8,11 @@ const clamp = (x) => Math.min(1, Math.max(0, x));
 /** 进度条不匀速：快一段、卡一下、再走完 */
 const crawl = (t) => (t < 0.35 ? t * 1.7 : t < 0.6 ? 0.595 + (t - 0.35) * 0.32 : 0.675 + (t - 0.6) * 0.8125);
 
+/** 黑屏退去要几秒 */
+const FADE = 0.35;
+
 /** kind 是 fruit 或 robot；bar 为真时下面有进度条；ready() 在黑屏退去之前调，把后面的画面摆好 */
-export function createBoot(host, { kind, bar, seconds = 4, start: begin, ready }) {
+export function createBoot(host, { kind, bar, seconds = 2, start: begin, ready }) {
   const el = document.createElement('div');
   el.className = 'boot boot-' + kind;
   el.dataset.part = '开机画面';
@@ -21,17 +24,17 @@ export function createBoot(host, { kind, bar, seconds = 4, start: begin, ready }
   let phase = 'on',
     raf = 0;
   function draw(t) {
-    logo.style.opacity = clamp((t - 0.7) / 0.5).toFixed(2);
+    logo.style.opacity = clamp((t - 0.25) / 0.35).toFixed(2);
     if (bar) {
-      $('.boot-bar').style.opacity = clamp((t - 1.3) / 0.3).toFixed(2);
-      $('.boot-bar i').style.width = (crawl(clamp((t - 1.5) / (seconds - 1.9))) * 100).toFixed(1) + '%';
+      $('.boot-bar').style.opacity = clamp((t - 0.5) / 0.25).toFixed(2);
+      $('.boot-bar i').style.width = (crawl(clamp((t - 0.6) / (seconds - 0.8))) * 100).toFixed(1) + '%';
     }
     if (kind === 'robot') {
-      const blink = (t > 1.9 && t < 2.02) || (t > 2.2 && t < 2.32);
+      const blink = (t > 1 && t < 1.12) || (t > 1.3 && t < 1.42);
       $('[data-eyes]').setAttribute('transform', blink ? 'matrix(1 0 0 0.12 0 43)' : '');
-      el.querySelectorAll('.boot-dots i').forEach((dot, i) => (dot.style.opacity = t < 1.2 ? 0 : (0.25 + 0.75 * clamp(Math.sin(t * 5 - i * 0.9))).toFixed(2)));
+      el.querySelectorAll('.boot-dots i').forEach((dot, i) => (dot.style.opacity = t < 0.6 ? 0 : (0.25 + 0.75 * clamp(Math.sin(t * 5 - i * 0.9))).toFixed(2)));
     }
-    el.style.opacity = clamp(1 - (t - seconds) / 0.45).toFixed(3);
+    el.style.opacity = clamp(1 - (t - seconds) / FADE).toFixed(3);
   }
   function set(next) {
     cancelAnimationFrame(raf);
@@ -48,7 +51,7 @@ export function createBoot(host, { kind, bar, seconds = 4, start: begin, ready }
     (function step() {
       raf = requestAnimationFrame(() => {
         const t = (performance.now() - from) / 1000;
-        if (!rung && t > 0.6) {
+        if (!rung && t > 0.2) {
           rung = true;
           begin?.();
         }
@@ -56,7 +59,7 @@ export function createBoot(host, { kind, bar, seconds = 4, start: begin, ready }
           shown = true;
           ready();
         }
-        if (t >= seconds + 0.45) return set('on');
+        if (t >= seconds + FADE) return set('on');
         draw(t);
         step();
       });

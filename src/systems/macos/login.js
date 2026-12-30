@@ -37,14 +37,14 @@ export function createLogin(mac, kit) {
     hide,
     shown: () => !el.hidden,
     async enter(hand) {
-      await hand.wait(700);
+      await hand.wait(450);
       await hand.click(input);
-      await hand.type(input, '00000000', 1.1);
+      await hand.type(input, '000000', 1.1);
       await hand.wait(260);
       hand.enter(input);
       $('form').requestSubmit();
       while (!el.hidden) await hand.wait(40);
-      await hand.wait(500);
+      await hand.wait(350);
     },
   };
 }

@@ -188,7 +188,22 @@ def static():
     return room(warm(x, 1.6), 0.35, 0.16, 5000)
 
 
-ALL = {"hum": hum, "thud": thud, "drone": drone, "heart": heart, "rise": rise, "screech": screech, "ringing": ringing, "static": static}
+def knock():
+    """敲门：指关节在铁门上不紧不慢敲三下，声音留在楼道里"""
+    x = np.zeros(int(1.5 * R))
+    t = time(0.45)
+    for start, g in ((0.02, 0.85), (0.44, 1.0), (0.86, 0.92)):
+        # 门板是空的：一下闷的，带几个很快就没了的铁皮声
+        one = sine(92 + 60 * np.exp(-t / 0.012), 0.45) * np.exp(-t / 0.05)
+        for hz, a, fall in ((187, 0.5, 0.05), (311, 0.34, 0.035), (523, 0.2, 0.028), (847, 0.13, 0.02), (1390, 0.07, 0.014)):
+            one += a * sine(hz, 0.45, hz) * np.exp(-t / fall)
+        one += noise(0.45, 700, 3600) * np.exp(-t / 0.004) * 0.5
+        i = int(start * R)
+        x[i : i + len(one)] += one[: len(x) - i] * g
+    return room(warm(x, 1.4), 0.7, 0.2, 2600)
+
+
+ALL = {"hum": hum, "thud": thud, "drone": drone, "heart": heart, "rise": rise, "screech": screech, "ringing": ringing, "static": static, "knock": knock}
 PEAK = {"drone": 0.5, "ringing": 0.28, "static": 0.5, "screech": 0.5}
 
 if __name__ == "__main__":

@@ -1,10 +1,11 @@
 // 一场戏的外部条件，都由剧本给，引擎不写死：
-// clock 几点；chat 一开始的聊天对象；chats 之前聊过什么；ahead 聊天记录里多出来、还没发生的（写法同 chats）；group 好友列表的分组名；hide 这一场不出现的人；offline 谁不在线；
+// clock 几点；chat 一开始的聊天对象；chats 之前聊过什么，发过的图片写 pic: 名字；ahead 聊天记录里多出来、还没发生的（写法同 chats）；group 好友列表的分组名；hide 这一场不出现的人；offline 谁不在线；
 // net 有没有网；pages 某个网址打开是什么；files 电脑里有哪些文件（文件夹是对象，文件是文字或 data:image）；notes 备忘录里已有的几条；lock 从锁屏开始；off 从关机开始；
 // wifi 无线网叫什么；later 这一场里才会出现的文件（路径: 内容），用「文件变化」放出来；pics 聊天里会发的图片（名字: data:image）；
+// videos 聊天里会发的视频（名字: { fps, frames: [data:image], sound: data:audio }）；
 // crowd 群标题上写几个人（群编号: 人数），不写就用角色里的 size，再没有就按实际的人数。
 const defaults = {
-  clock: '2008-11-14T21:43', chat: null, chats: [], ahead: [], group: '我的好友', hide: [], offline: [], net: true, pages: {}, files: null, notes: [], lock: false, off: false, wifi: 'Home-5G', later: {}, pics: {}, crowd: {},
+  clock: '2008-11-14T21:43', chat: null, chats: [], ahead: [], group: '我的好友', hide: [], offline: [], net: true, pages: {}, files: null, notes: [], lock: false, off: false, wifi: 'Home-5G', later: {}, pics: {}, videos: {}, crowd: {},
 };
 export const world = {
   ...defaults,
@@ -22,6 +23,7 @@ export function setWorld(next = {}) {
   // 演的时候文件会变，剧本里的那份不能跟着变
   world.files = structuredClone(world.files);
   world.later = { ...world.later };
+  world.chats = world.chats.map(({ pic, video, ...said }) => (video ? { ...said, video, image: world.videos[video]?.frames[0] } : pic ? { ...said, image: world.pics[pic] } : said));
   world.pages = Object.fromEntries(Object.entries(world.pages).map(([url, page]) => [url, { ...page, html: clean(page.html) }]));
   setClock(world.clock);
 }

@@ -8,7 +8,15 @@ export const effects = [
   { id: 'screech', name: '尖刺', seconds: 2.4 },
   { id: 'ringing', name: '耳鸣', seconds: 5.4 },
   { id: 'static', name: '电流', seconds: 1.4 },
+  { id: 'knock', name: '敲门', seconds: 1.5 },
 ];
 export const effectOf = (id) => effects.find((e) => e.id === id);
 /** 新插的先用中等音量，不盖过聊天提示音 */
 export const VOLUME = 0.7;
+/** 剧本里音量写成三档，也能写百分数 */
+export const LEVELS = [
+  [0.35, '轻'],
+  [VOLUME, '中'],
+  [1, '响'],
+];
+export const levelOf = (volume) => LEVELS.find((l) => l[0] === volume)?.[1] ?? Math.round(volume * 100) + '%';

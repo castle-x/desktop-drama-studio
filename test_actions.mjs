@@ -68,6 +68,9 @@ test('开机、联网和自己冒出来的东西', () => {
     '自动发给一班：我没事': { do: 'ghost', to: 'ban', text: '我没事' },
     '看聊天记录': { who: 'me', do: 'log', with: 'yi' },
     '看和一班的聊天记录': { who: 'me', do: 'log', with: 'ban' },
+    '乱码发出：我没事': { do: 'garble', to: 'yi', text: '我没事' },
+    '乱码发给一班：我没事': { do: 'garble', to: 'ban', text: '我没事' },
+    '移开聊天记录': { who: 'me', do: 'aside' },
     '关掉聊天记录': { who: 'me', do: 'unlog' },
     '聊天记录多出 22:52 乙：灯怎么灭了？': { who: 'yi', do: 'ahead', time: '22:52', to: 'yi', text: '灯怎么灭了？' },
     '聊天记录多出 9:05 我：你上来吧': { who: 'me', do: 'ahead', time: '09:05', to: 'yi', text: '你上来吧' },
@@ -86,6 +89,26 @@ test('开机、联网和自己冒出来的东西', () => {
   for (const line of [{ do: 'look' }, { do: 'ghost', to: 'yi', text: '嗯' }]) assert.equal(xp.missing(line), true)
   for (const words of [xp, phone]) assert.equal(words.missing({ do: 'boot' }), false)
   assert.equal(grammar({ system: 'windows', apps: ['ooPanel'], people }).missing({ do: 'net' }), true)
+})
+test('音效写在剧本里，音量分三档，也能写百分数', () => {
+  const lines = { '音效 嗡': ['hum', .7, '音效 嗡'], '音效：心跳 轻': ['heart', .35, '音效 心跳 轻'], '音效 尖刺 响': ['screech', 1, '音效 尖刺 响'], '音效 低鸣 25%': ['drone', .25, '音效 低鸣 25%'], '音效 闷响': ['thud', .7, '音效 闷响'], '音效 闷响 响': ['thud', 1, '音效 闷响 响'] }
+  for (const [text, [fx, vol, back]] of Object.entries(lines)) {
+    const line = phone.read(text)
+    assert.deepEqual(line, { do: 'sfx', fx, vol }, text)
+    assert.equal(phone.write(line), back)
+    assert.equal(phone.missing(line), false)
+    assert.equal(phone.seconds(line), 0)
+  }
+  for (const text of ['音效 打雷', '音效 嗡 0%', '音效 嗡 120%']) assert.equal(phone.read(text).do, 'free', text)
+})
+test('背景联系人不进菜单，写了名字照样认', () => {
+  const extras = [{ id: 'x-ma', name: '妈', extra: true }, { id: 'x-san', name: '三组', kind: 'group', extra: true }]
+  const mac = grammar({ system: 'macos', apps: null, people: [...extras, ...people] })
+  assert.deepEqual(mac.others.map(p => p.id), ['yi', 'bing'])
+  assert.deepEqual(mac.groups.map(p => p.id), ['ban'])
+  assert.deepEqual(mac.read('妈：早点睡'), { who: 'x-ma', do: 'say', text: '早点睡' })
+  assert.deepEqual(mac.read('三组里妈：在吗'), { who: 'x-ma', do: 'say', to: 'x-san', text: '在吗' })
+  assert.deepEqual(mac.read('群里乙：在吗'), { who: 'yi', do: 'say', to: 'ban', text: '在吗' })
 })
 test('没选用的应用，写了会标出来', () => {
   const few = grammar({ system: 'windows', apps: ['ooPanel'], people })
@@ -124,4 +147,17 @@ test('聊天记录里多出来的，真的发生以后合成一条', async () =>
   assert.equal(said().at(-1), '23:00你上来吧')
   chats.reset('a')
   assert.deepEqual(said(), [])
+})
+test('特写、放大图片、发视频写得出也认得回来', () => {
+  const mac = grammar({ system: 'macos', apps: null, people })
+  const lines = {
+    '特写 屏幕时间 3 倍 1.8 秒': { do: 'zoom', on: 'clock', z: 3, sec: 1.8 },
+    '特写 最后一条记录 2.5 倍 2 秒': { do: 'zoom', on: 'log', z: 2.5, sec: 2 },
+    '放大图片 51% 44% 6 倍': { who: 'me', do: 'magnify', x: 51, y: 44, z: 6 },
+    '乙发视频 敲门': { who: 'yi', do: 'video', text: '敲门' },
+    '看视频': { who: 'me', do: 'watch' },
+  }
+  for (const [text, line] of Object.entries(lines)) { assert.deepEqual(mac.read(text), line, text); assert.equal(mac.write(line), text) }
+  assert.deepEqual(mac.read('特写 时间'), { do: 'zoom', on: 'clock', z: 2.5, sec: 2 })
+  assert.equal(mac.read('特写 屏幕时间 9 倍').do, 'free')
 })

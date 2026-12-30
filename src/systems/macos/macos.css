@@ -1453,3 +1453,55 @@
   color: var(--soft);
   font-size: 11px;
 }
+
+/* 输入法：正在打的拼音下面一条线，再往下是候选词 */
+.mac-ime {
+  position: absolute;
+  z-index: 40;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 9px;
+  background: #f7f7f9;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.2),
+    0 6px 20px rgb(0 0 0 / 0.22);
+  color: rgb(0 0 0 / 0.86);
+  font-size: 15px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+.mac-ime[hidden],
+.mac-ime-line[hidden] {
+  display: none;
+}
+.mac-ime span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px 1px 6px;
+  border-radius: 6px;
+}
+.mac-ime b {
+  color: rgb(0 0 0 / 0.42);
+  font-size: 11px;
+  font-weight: 400;
+}
+.mac-ime .mac-on {
+  background: #0a7aff;
+  color: #fff;
+}
+.mac-ime .mac-on b {
+  color: rgb(255 255 255 / 0.76);
+}
+.mac-ime-line {
+  position: absolute;
+  z-index: 39;
+  height: 1px;
+  background: rgb(0 0 0 / 0.7);
+}
+
+/* 聊天记录可以拖到窗口外面，所以卫星的窗口不裁，圆角由里面的几块自己收 */
+.mac-win[data-win='weixing'] > .mac-body {
+  overflow: visible;
+}
