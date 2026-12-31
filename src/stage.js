@@ -3,7 +3,7 @@
 // perform 是命令层：一句剧本对应一串真的鼠标和键盘事件，手动、照剧本、AI 看起来像同一个人在用。
 import * as time from './time.js';
 import { backstage } from './backstage.js';
-import { context, desktopMix, monitorMix, quiet } from './audio.js';
+import { context, desktopMix, holdAudio, monitorMix, quiet } from './audio.js';
 import { build, record, snapshot } from './recorder.js';
 import { box, createHand, shown, Stopped } from './systems/hand.js';
 import { systems } from './systems/index.js';
@@ -87,11 +87,11 @@ const stage = {
   pause(on) {
     if (on) {
       time.hold();
-      context.suspend();
+      holdAudio(true);
     } else {
       time.run();
       quiet.on = false;
-      context.resume();
+      holdAudio(false);
     }
   },
   /** 快进：补演前面的句子，不出声。返回的 Promise 等到画面落定 */

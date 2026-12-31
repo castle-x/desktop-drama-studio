@@ -1,3 +1,4 @@
+import { holdable } from './holdable.js';
 // Keep the original recordings intact. Skip only the quiet lead-ins.
 const lead = {
   click: 0.29,
@@ -22,6 +23,8 @@ const level = {
   xpBalloon: 1.6,
 };
 export const context = new AudioContext({ latencyHint: 'interactive' });
+/** 整台设备的声音停住，false 接着响 */
+export const holdAudio = holdable(context);
 export const desktopMix = context.createGain();
 desktopMix.connect(context.destination);
 /** 快进补演的时候不出声 */
@@ -103,14 +106,24 @@ export function soundBank(sfx, { zone = '#root', soft = 0.3, loud = 0.48 } = {})
     },
     true,
   );
+  // 一声按键有三分之一秒长。字打得再快，也按手能敲出来的间隔出声，不然叠成一片噪音
+  const BEATS = [95, 130, 85, 110, 150, 100];
+  let beat = 0,
+    free = 0;
+  const tap = (name, volume) => {
+    if (performance.now() < free) return;
+    free = performance.now() + BEATS[beat++ % BEATS.length];
+    play(name, volume);
+  };
   document.addEventListener(
     'keydown',
     (e) => {
       if (!e.target.closest('#root') || e.ctrlKey || e.altKey || e.metaKey || !e.target.matches('textarea,input:not([type=range])'))
         return;
       const special = { Backspace: 'back', Enter: 'enter', Space: 'space' }[e.code];
-      if (special) play(special, loud);
-      else if (e.key.length === 1 || /^(Key|Digit)/.test(e.code)) play('key', soft);
+      if (special === 'enter') play(special, loud);
+      else if (special) tap(special, loud);
+      else if (e.key.length === 1 || /^(Key|Digit)/.test(e.code)) tap('key', soft);
     },
     true,
   );
