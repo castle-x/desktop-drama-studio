@@ -14,7 +14,7 @@ const level = {
   click: 0.32,
   dblclick: 0.32,
   rclick: 0.33,
-  ooDidi: 1.5,
+  ooDidi: 0.55,
   ooKnock: 0.46,
   ooSystem: 0.38,
   ooCough: 0.48,
