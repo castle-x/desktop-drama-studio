@@ -10,7 +10,7 @@ import { ArrowDown, ArrowUp, CaretDown, CaretLeft, CommandLine, Copy, CopyPlus, 
 import { secs } from './script'
 import { media } from './api'
 import { cover } from './home'
-import { noted, NoteBar, NoteButton, Pins, prompts, useNotes } from './notes'
+import { aimed, CopyNotes, noted, NoteBar, NoteHere, Pins, prompts, useNotes } from './notes'
 import { remote } from './remote'
 import { Field, Moving, Tools } from './parts'
 import { reel } from './watch'
@@ -50,7 +50,7 @@ export function Project({ project, tools, open, add, say, setPlace, help, settin
       {project.ai && <p className="pj-ai">剧本由 AI 生成，没有人类干预</p>}
     </aside>
     <header className="shell-top pj-top">
-      {notes.on && tab === 'outline' ? <div className="shell-top-tools"><NoteBar hint="点要改的地方" className="bar-group" /></div> : <div className="shell-top-tools">{tab === 'outline' && <NoteButton className="sd-round" text={false} />}{tab === 'episodes' && list.length > 0 && <FilterToolbar label="筛选"><ToolbarSearch value={query} onChange={setQuery} label="搜索剧本" clearLabel="清除" /></FilterToolbar>}<Tools help={help} settings={settings} className="sd-round" />
+      {notes.on && tab === 'outline' ? <div className="shell-top-tools"><NoteBar hint="点要改的地方" className="bar-group" /></div> : <div className="shell-top-tools">{tab === 'outline' && notes.list.length > 0 && <div className="bar-group nt-bar"><CopyNotes /></div>}{tab === 'episodes' && list.length > 0 && <FilterToolbar label="筛选"><ToolbarSearch value={query} onChange={setQuery} label="搜索剧本" clearLabel="清除" /></FilterToolbar>}<Tools help={help} settings={settings} className="sd-round" />
         {list.length > 0 && <button type="button" className="sd-round pj-watch" data-help="watch" aria-disabled={!ready || undefined} data-hint={ready ? '从第一集连着放到最后' : '还没有拍好的场'} onClick={() => { if (ready) watch(project) }}><Play size={16} weight="fill" aria-hidden="true" />看成片</button>}
         <button type="button" className="sd-primary" data-help="new-episode" onClick={add}><Plus size={16} aria-hidden="true" />新建分集</button></div>}
     </header>
@@ -70,16 +70,19 @@ export function Project({ project, tools, open, add, say, setPlace, help, settin
 }
 
 function Outline({ project, tools, say, open }) {
-  const { episodes } = project, notes = useNotes()
+  const { episodes } = project, notes = useNotes(), { aim, start } = notes
+  const here = <NoteHere run={event => { const hit = aimed(event.currentTarget); start(hit.at, hit.rect) }} />
+  // 按 C 直接写给指着的那一块
+  useEffect(() => { const mine = aim.current = () => aimed([...document.querySelectorAll(':is([data-note], .pj-who):hover')].at(-1)); return () => { if (aim.current === mine) aim.current = null } }, [aim])
   return <main className="sd-main pj-outline">
     <div className="pj-doc">
-      <section data-help="story" {...noted({ kind: 'field', field: 'story' })}><Pins at={{ kind: 'field', field: 'story' }} /><h2>故事</h2><Field value={project.story} label="故事" placeholder="这部讲什么" onSave={story => tools.set({ story })} className="pj-prose" /></section>
-      <section data-help="rules" {...noted({ kind: 'field', field: 'rules' })}><Pins at={{ kind: 'field', field: 'rules' }} /><h2>设定</h2><Field value={project.rules} label="设定" placeholder="这个世界里什么能发生，什么不能" onSave={rules => tools.set({ rules })} className="pj-prose" /></section>
+      <section data-help="story" {...noted({ kind: 'field', field: 'story' })}><Pins at={{ kind: 'field', field: 'story' }} /><div className="pj-head"><h2>故事</h2>{here}</div><Field value={project.story} label="故事" placeholder="这部讲什么" onSave={story => tools.set({ story })} className="pj-prose" /></section>
+      <section data-help="rules" {...noted({ kind: 'field', field: 'rules' })}><Pins at={{ kind: 'field', field: 'rules' }} /><div className="pj-head"><h2>设定</h2>{here}</div><Field value={project.rules} label="设定" placeholder="这个世界里什么能发生，什么不能" onSave={rules => tools.set({ rules })} className="pj-prose" /></section>
       <section data-help="abouts"><h2>每集讲什么</h2>
-        <HighlightGroup rowSelector=".pj-row" className="pj-rows">{episodes.map((e, i) => <div key={e.id} className="pj-row" {...noted({ kind: 'about', ep: e.id })}><Pins at={{ kind: 'about', ep: e.id }} /><em className="tabular-nums">{i + 1}</em><div><Field one value={e.name} label={`第 ${i + 1} 集的名字`} onSave={name => name && tools.change(e.id, o => ({ ...o, name }))} className="pj-name" /><Field value={e.about ?? ''} label={`第 ${i + 1} 集讲什么`} placeholder="这一集讲什么" onSave={about => tools.change(e.id, o => ({ ...o, about }))} /></div><button type="button" className="toolbar-button" onClick={() => open(project.id, e.id)}>打开</button></div>)}</HighlightGroup>
+        <HighlightGroup rowSelector=".pj-row" className="pj-rows">{episodes.map((e, i) => <div key={e.id} className="pj-row" {...noted({ kind: 'about', ep: e.id })}><Pins at={{ kind: 'about', ep: e.id }} /><em className="tabular-nums">{i + 1}</em><div><Field one value={e.name} label={`第 ${i + 1} 集的名字`} onSave={name => name && tools.change(e.id, o => ({ ...o, name }))} className="pj-name" /><Field value={e.about ?? ''} label={`第 ${i + 1} 集讲什么`} placeholder="这一集讲什么" onSave={about => tools.change(e.id, o => ({ ...o, about }))} /></div><span className="pj-acts">{here}<button type="button" className="toolbar-button" onClick={() => open(project.id, e.id)}>打开</button></span></div>)}</HighlightGroup>
         <button type="button" className="toolbar-button sd-add-scene" onClick={() => tools.insert(newEpisode())}><Plus size={16} />添加一集</button>
         <button type="button" className="toolbar-button sd-add-scene" aria-disabled={!project.story || undefined} data-hint={project.story ? '让 Agent 按故事拆成几集' : '先写故事，Agent 才知道怎么拆'} onClick={() => { if (project.story) notes.give(prompts.outline(project)) }}><Copy size={16} />复制拆集提示词</button></section>
-      <Cast project={project} tools={tools} say={say} />
+      <Cast project={project} tools={tools} say={say} here={here} />
     </div>
   </main>
 }
@@ -98,7 +101,7 @@ function Face({ p, onPick, say }) {
     <input ref={file} type="file" accept="image/*" hidden onChange={async event => { const picked = event.target.files[0]; event.target.value = ''; if (picked) try { onPick(await portrait(picked)) } catch { say('这张图打不开，换一张 JPG 或 PNG') } }} /></span>
 }
 
-function Cast({ project, tools, say }) {
+function Cast({ project, tools, say, here }) {
   const [on, setOn] = useState(''), { characters, episodes } = project, words = lang(project)
   const set = (id, patch) => tools.set(p => ({ characters: p.characters.map(c => c.id === id ? { ...c, ...patch } : c) }))
   const drop = p => { const at = characters.indexOf(p); tools.set(o => ({ characters: o.characters.filter(c => c.id !== p.id) })); say({ text: `已删除「${p.name}」`, action: '撤销', onAction: () => tools.set(o => ({ characters: o.characters.toSpliced(at, 0, p) })), duration: 6000 }) }
@@ -108,7 +111,7 @@ function Cast({ project, tools, say }) {
     const seen = episodes.flatMap((e, i) => { const count = e.scenes.flatMap(s => s.lines).filter(l => [l.who, l.to, l.with].includes(p.id)).length; return count ? [{ e, i, count }] : [] }), open = on === p.id, person = !p.kind && !p.screen
     const hint = p.id === 'me' ? '主角不能删，可以改名' : seen.length ? '剧本里还有这个角色的句子' : undefined
     return <div key={p.id} className="pj-who"><Pins at={{ kind: 'who', who: p.id }} />
-      <button type="button" className="sd-person" {...noted({ kind: 'who', who: p.id })} aria-expanded={open} data-no-tip="" onClick={() => setOn(open ? '' : p.id)}><b>{p.name}</b><span>{p.line || (p.kind ? '群聊' : p.screen ? '命令行里的程序' : p.id === 'me' ? '主角' : '')}</span><span className="tabular-nums">{seen.length ? `${seen.length} 集` : '未出场'}</span><CaretDown size={14} aria-hidden="true" /></button>
+      <button type="button" className="sd-person" {...noted({ kind: 'who', who: p.id })} aria-expanded={open} data-no-tip="" onClick={() => setOn(open ? '' : p.id)}><b>{p.name}</b><span>{p.line || (p.kind ? '群聊' : p.screen ? '命令行里的程序' : p.id === 'me' ? '主角' : '')}</span><span className="tabular-nums">{seen.length ? `${seen.length} 集` : '未出场'}</span><CaretDown size={14} aria-hidden="true" /></button>{here}
       <div className="sd-fold" data-open={open || undefined} inert={!open}><div><dl className="sd-facts pj-facts">
         <dt>名字</dt><dd><Field one value={p.name} label="名字" onSave={name => name && set(p.id, { name })} /></dd>
         {person && <><dt>头像</dt><dd><Face p={p} say={say} onPick={avatar => set(p.id, { avatar: avatar || undefined })} /></dd></>}

@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { createPortal } from 'react-dom'
 import { systems } from '../src/systems/index.js'
 import { lang } from './lang'
-import { Check, Copy, HighlightGroup, Keys, Note, Pop, PopLayer, Trash, within, X } from './kit'
+import { CaretDown, Check, Copy, HighlightGroup, Keys, Note, Pop, PopLayer, Trash, within, X } from './kit'
 import { wait } from './api'
 import { remote } from './remote'
 import { GUIDE, newLine, uid } from './store'
@@ -14,6 +14,8 @@ export const useNotes = () => useContext(Ctx)
 const keyOf = at => [at.kind, at.field ?? at.line ?? at.who ?? at.scene ?? at.ep].join(':')
 /** 标在能批注的东西上 */
 export const noted = at => ({ 'data-note': JSON.stringify(at) })
+/** 从里面的一个元素找到能批注的那一块：{ at, rect } */
+export const aimed = el => { const host = el?.closest('[data-note], .pj-who'), hit = host?.matches('[data-note]') ? host : host?.querySelector('[data-note]'); return hit ? { at: JSON.parse(hit.dataset.note), rect: hit.getBoundingClientRect() } : null }
 const clock = f => `${Math.floor(f / 1800)}:${(f / 30 % 60).toFixed(1).padStart(4, '0')}`
 const FIELDS = { story: '故事', rules: '设定' }
 
@@ -85,7 +87,7 @@ export function NotesProvider({ project, tools, say, route, open, fresh, setFres
   useEffect(() => {
     const key = event => {
       if (event.target.closest?.('input, textarea, [role="menu"], [role="listbox"]') || event.metaKey || event.ctrlKey || event.altKey || now.current.edit || document.querySelector('.modal, .hp-layer')) return
-      if (event.code === 'KeyC' && (on || document.querySelector('[data-help=notes][aria-label=批注]'))) { event.preventDefault(); if (on) setOn(false); else now.current.write() }
+      if (event.code === 'KeyC' && (on || document.querySelector('.pj-outline, .sd-studio:not([data-rec])'))) { event.preventDefault(); if (on) setOn(false); else now.current.write() }
       if (event.key === 'Escape' && on && !now.current.edit) setOn(false)
     }
     addEventListener('keydown', key); return () => removeEventListener('keydown', key)
@@ -164,23 +166,29 @@ export function Marks({ at, size: [w, h], frame, onStart, direct }) {
 }
 
 /** 写批注：名字和按键一直写在一起，不用悬停去找 */
-export const NoteHere = ({ run }) => <button type="button" className="nt-here" data-no-tip="" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); run() }}><Note size={14} aria-hidden="true" />批注<Keys label="C" /></button>
-
-export function NoteButton({ className, text = true }) {
-  const { setOn, left, write } = useNotes()
-  return <span className="nt-button"><button type="button" className={className} data-help="notes" data-no-tip={text ? '' : undefined} data-shortcut={text ? undefined : 'C'} aria-label="批注" onClick={write}><Note size={18} aria-hidden="true" />{text && <><span>批注</span><Keys label="C" /></>}</button>
-    {left.length > 0 && <button type="button" className="nt-count tabular-nums" aria-label={`${left.length} 条批注，复制提示词`} onClick={() => setOn(true)}>{left.length}</button>}</span>
+export const NoteHere = ({ run }) => <button type="button" className="nt-here" data-no-tip="" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); run(event) }}><Note size={14} aria-hidden="true" />批注<Keys label="C" /></button>
+/** 拍摄和剪辑的工具栏里用：点了再去点要改的地方 */
+export function NoteTool() {
+  const { on, setOn, write } = useNotes()
+  return <button type="button" className="toolbar-button" data-highlight-row="" data-no-tip="" aria-pressed={on} onClick={() => on ? setOn(false) : write()}><Note size={16} aria-hidden="true" />批注<Keys label="C" /></button>
 }
-/** 批注时顶栏右侧换成这一条 */
-export function NoteBar({ hint = '点要改的地方，画面上可以拖框', className = '' }) {
-  const { list, left, send, setOn, visit, drop } = useNotes(), [open, setOpen] = useState(false), root = useRef(null)
+
+/** 有批注才出现：点一下复制还没改的，旁边的箭头里是全部批注 */
+export function CopyNotes() {
+  const { list, left, send } = useNotes()
+  return list.length > 0 && <>{left.length > 0 && <button type="button" className="bar-item nt-copy" data-help="copy-notes" data-no-tip="" aria-label={`复制提示词，${left.length} 条批注`} onClick={send}><Copy size={16} aria-hidden="true" />复制提示词<em className="nt-count tabular-nums">{left.length}</em></button>}<AllNotes /></>
+}
+function AllNotes() {
+  const { list, left, visit, drop, project } = useNotes(), [open, setOpen] = useState(false), root = useRef(null)
   useEffect(() => { if (!open) return undefined; const away = event => { if (!within(root.current, event.target)) setOpen(false) }; const key = event => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false) } }; document.addEventListener('pointerdown', away); document.addEventListener('keydown', key, true); return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', key, true) } }, [open])
-  const project = useNotes().project
+  return <span className="sd-more" ref={root}><button type="button" className={left.length ? 'bar-item bar-icon' : 'bar-item tabular-nums'} aria-label={left.length ? '全部批注' : `全部批注，${list.length} 条已改`} data-no-tip={left.length && !open ? undefined : ''} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>{!left.length && `已改 ${list.length} 条`}<CaretDown size={14} aria-hidden="true" /></button>
+    <Pop>{open && <PopLayer float as={HighlightGroup} rowSelector=".nt-row" className="menu-panel sd-menu nt-list" aria-label="全部批注">{list.map((n, i) => <div key={n.id} className="nt-row"><button type="button" data-no-tip="" onClick={() => { setOpen(false); visit(n) }}><i className="nt-no tabular-nums" data-done={n.done || undefined}>{n.done ? <Check size={12} aria-hidden="true" /> : i + 1}</i><span><b>{n.text}</b><small>{locate(project, n).near ?? locate(project, n).where}</small></span></button><button type="button" className="canvas-panel-icon" aria-label="删除" onClick={() => drop(n)}><Trash size={16} /></button></div>)}</PopLayer>}</Pop></span>
+}
+/** 正在点要改的地方时，顶栏右侧换成这一条 */
+export function NoteBar({ hint = '点要改的地方，画面上可以拖框', className = '' }) {
+  const { setOn } = useNotes()
   return <div className={'nt-bar ' + className} role="toolbar" aria-label="批注">
-    {!list.length && <span className="nt-hint">{hint}</span>}
-    {list.length > 0 && <span className="sd-more" ref={root}><button type="button" className="bar-item" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>{list.length} 条</button>
-      <Pop>{open && <PopLayer float as={HighlightGroup} rowSelector=".nt-row" className="menu-panel sd-menu nt-list" aria-label="全部批注">{list.map((n, i) => <div key={n.id} className="nt-row"><button type="button" data-no-tip="" onClick={() => { setOpen(false); visit(n) }}><i className="nt-no tabular-nums" data-done={n.done || undefined}>{n.done ? <Check size={12} aria-hidden="true" /> : i + 1}</i><span><b>{n.text}</b><small>{locate(project, n).near ?? locate(project, n).where}</small></span></button><button type="button" className="canvas-panel-icon" aria-label="删除" onClick={() => drop(n)}><Trash size={16} /></button></div>)}</PopLayer>}</Pop></span>}
-    {left.length > 0 && <button type="button" className="sd-primary sd-export" onClick={send}><Copy size={16} aria-hidden="true" />复制提示词</button>}
+    <span className="nt-hint">{hint}</span><CopyNotes />
     <button type="button" className="bar-item bar-icon" aria-label="退出批注" data-shortcut="Esc" onClick={() => setOn(false)}><X size={18} /></button>
   </div>
 }

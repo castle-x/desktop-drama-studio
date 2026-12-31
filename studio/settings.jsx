@@ -28,7 +28,7 @@ function Agents({ say, changed }) {
 /** 一个项目用哪个系统、哪些应用。写过剧本以后系统就不换了，动作会对不上 */
 function Device({ project, tools }) {
   const { missing } = lang(project), system = systems[project.system], lines = project.episodes.flatMap(e => e.scenes.flatMap(s => s.lines)), picked = project.apps ?? Object.keys(system.apps)
-  const lost = lines.filter(missing).length, [show, setShow] = useState('')
+  const lost = lines.filter(l => l.do !== 'free' && missing(l)).length, [show, setShow] = useState('')
   const size = sizeOf(project.system, project.ratio), other = project.episodes.flatMap(e => e.scenes.map(s => s.takes.find(t => t.id === s.pick))).filter(t => t && t.width * size.h !== t.height * size.w).length
   return <>
     <div className="set-title"><h3>系统</h3></div>

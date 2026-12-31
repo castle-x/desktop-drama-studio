@@ -10,16 +10,17 @@ import { exportFilm, upload } from './take'
 import { useLang } from './lang'
 import { Desk } from './desk'
 import { Deck, Film, FrameBar, Inspector, useCut } from './film'
-import { Marks, NoteBar, NoteButton, prompts, useNotes } from './notes'
+import { CopyNotes, Marks, NoteBar, NoteTool, prompts, useNotes } from './notes'
 import { Field, Tools } from './parts'
 import { remote } from './remote'
-import { Agent, ArrowClockwise, CaretLeft, Check, CheckCircle, Copy, Desktop, DownloadSimple, Expand, FilterToolbar, FolderSimple, HighlightGroup, LightLap, MagicWand, MoreMenu, Pause, Play, Plus, Segments, SelectMenu, SpeakerHigh, SpeakerSlash, Stop, Trash } from './kit'
+import { Agent, ArrowClockwise, CaretLeft, CheckCircle, Copy, Desktop, DownloadSimple, Expand, FilterToolbar, FolderSimple, HighlightGroup, LightLap, MagicWand, MoreMenu, Pause, Play, Plus, Segments, SelectMenu, SpeakerHigh, SpeakerSlash, Stop, Trash } from './kit'
 import { Clock, Cues, Script, Strip } from './script'
 import { hold as holdSound, hush, playEffect } from './sound'
 
 const DRIVERS = { manual: '手动', script: '照剧本', ai: 'AI' }, NONE = { id: '', name: '', open: [], lines: [], takes: [], pick: null }
 const when = at => at.slice(5, 16).replace('T', ' ')
-const played = l => !['sfx', 'zoom', 'free'].includes(l.do), after = (lines, at) => lines.slice(at + 1).find(l => !['sfx', 'zoom'].includes(l.do))
+const GAP = 1.5 // 演不了的句子停几秒，和进度条上算的一样
+const played = l => !['sfx', 'zoom'].includes(l.do), after = (lines, at) => lines.slice(at + 1).find(l => !['sfx', 'zoom'].includes(l.do))
 const RAMP = 11 / 30 // 特写推近、拉回各用多久，和成片里的镜头一样
 const walks = l => l.who === 'me' && l.do !== 'close'
 
@@ -42,15 +43,15 @@ function Blocking({ stage, line, before, touch, size: [w, h] }) {
 }
 
 export function Episode({ episode, project, tools, open: go2, add, say, theme, help, settings, setPlace, exporting, setExporting }) {
-  const words = useLang(), { read, short, write } = words, system = systems[project.system], address = project.id + '/' + episode.id
+  const words = useLang(), { missing, read, short, write } = words, system = systems[project.system], address = project.id + '/' + episode.id
   const { id } = episode, series = project.episodes, open = next => go2(project.id, next), back = () => go2(project.id)
   const notes = useNotes(), { fresh, setFresh } = notes, [over, setOver] = useState('')
   const [land] = useState(() => remote.land), [mode, setMode] = useState(land ? 'cut' : 'script'), [sceneId, setSceneId] = useState(() => land?.scene ?? (episode.scenes.find(s => project.id === GUIDE ? !s.world.off : !s.pick && s.lines.length) ?? episode.scenes[0])?.id ?? ''), [takeId, setTake] = useState(land?.take ?? null)
   const [hover, onHover] = useState(null), [picked, setPicked] = useState(null), [editing, setEditing] = useState(''), [lens, setLens] = useState(null), [run, setRun] = useState(null), [side, setSide] = useState('script')
-  const [driver, setDriver] = useState('manual'), [span, setSpan] = useState('scene'), [task, setTask] = useState(''), [rec, setRec] = useState(null), [time, setTime] = useState(0), [saving, setSaving] = useState(false), [stuck, setStuck] = useState(null)
+  const [driver, setDriver] = useState(() => episode.scenes.some(s => s.lines.length) ? 'script' : 'manual'), [span, setSpan] = useState('scene'), [task, setTask] = useState(''), [rec, setRec] = useState(null), [time, setTime] = useState(0), [saving, setSaving] = useState(false), [stuck, setStuck] = useState(null)
   const [opened, setOpened] = useState(() => new Set([sceneId])), [q, setQ] = useState('')
   const [pure, setPure] = useState(false), [raw, setRaw] = useState(false), [sound, setSound] = useState(true), [ready, setReady] = useState(false), [win, setWin] = useState([innerWidth, innerHeight]), [guest, setGuest] = useState(null)
-  const [settled, setSettled] = useState(0), last = useRef(null), frame = useRef(null), order = useRef(0), chain = useRef(null), resume = useRef(null), past = useRef([])
+  const [settled, setSettled] = useState(0), last = useRef(null), frame = useRef(null), order = useRef(0), chain = useRef(null), past = useRef([])
   const scene = episode.scenes.find(s => s.id === sceneId) ?? episode.scenes[0] ?? NONE, sized = useRef(null)
   // 录到一半不换画面
   if (!rec) sized.current = sizeOf(project.system, project.ratio)
@@ -102,7 +103,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
     inner.addEventListener('pointerdown', on, true); return () => inner.removeEventListener('pointerdown', on, true)
   }, [ready, used, say])
 
-  const halt = useCallback(() => { order.current++; chain.current = null; resume.current?.(false); resume.current = null; stage()?.pause(false); stage()?.stop(); hush(); human(); setRun(null); setLens(null) }, [human])
+  const halt = useCallback(() => { order.current++; chain.current = null; stage()?.pause(false); stage()?.stop(); hush(); human(); setRun(null); setLens(null) }, [human])
   useEffect(() => halt, [halt])
   /** 从中间开始：前面的句子快进补一遍。被别的操作打断返回 false */
   const catchUp = async (it, lines, to, mine) => {
@@ -112,7 +113,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
     try {
       for (let at = 0; at < to; at++) {
         if (!going()) return false
-        try { if (played(lines[at]) && !await it.perform(lines[at], after(lines, at))) return false } catch (error) { throw Object.assign(error, { line: lines[at] }) }
+        try { if (played(lines[at]) && !missing(lines[at]) && !await it.perform(lines[at], after(lines, at))) return false } catch (error) { throw Object.assign(error, { line: lines[at] }) }
       }
       return going()
     } finally { if (going()) await it.skip(false) }
@@ -122,7 +123,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
     const mine = ++order.current, it = stage()
     if (!it) return false
     let at = first
-    const mark = l => ({ scene: s.id, line: l.id, at: keep ? -1 : at, who, step: at + 1, of: lines.length, text: short(l), yours: l.do === 'free' })
+    const mark = l => ({ scene: s.id, line: l.id, at: keep ? -1 : at, who, step: at + 1, of: lines.length, text: short(l) })
     setPicked(null); onHover(null)
     try {
       if (!keep) {
@@ -152,14 +153,8 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
           if (!await it.perform({ do: 'wait', sec: RAMP })) return false
           continue
         }
-        if (l.do === 'free') {
-          // 自由演没有固定动作：AI 自己接着做，照剧本时停下来等人演完
-          if (who) { setRun(null); return at }
-          human()
-          if (!await new Promise(done => { resume.current = done })) return false
-          continue
-        }
-        if (!await it.perform(l, after(lines, at))) return false
+        // 演不了的不等人，也不报错：停一下，让人看见这里还缺，接着往下
+        if (!await (missing(l) ? it.perform({ do: 'wait', sec: GAP }) : it.perform(l, after(lines, at)))) return false
       }
     } catch (error) {
       if (mine === order.current) { chain.current = null; setRun(null); human() }
@@ -168,7 +163,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
     if (mine !== order.current) return false
     setRun(null); human()
     return true
-  }, [human, short])
+  }, [human, missing, short])
   const tell = error => say(error.message)
 
   // 录到的内容按场切开存。连拍和一场一场拍，剪辑里看到的是同一种录制
@@ -269,6 +264,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
     if (!s) throw Error('没有这一场')
     return s
   }
+  const lack = (scenes, from = 0) => { const cannot_play = scenes.flatMap(s => s.lines.slice(from).filter(missing).map(write)); return cannot_play.length ? { cannot_play } : {} }
   const can = {
     screen: () => ({ scene: live.current.scene.name, recording: Boolean(tape.current), desktop: stage().describe(), still: stage().still() }),
     open({ scene: want }) {
@@ -282,7 +278,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
     async perform({ lines, write: save }) {
       visit()
       const s = live.current.scene, made = []
-      for (const text of lines) { const l = read(text, [...s.lines, ...told.current, ...made]); if (l.do === 'free') throw Error(`认不出「${text}」，换成登记过的写法`); made.push(newLine(l)) }
+      for (const text of lines) { const l = read(text, [...s.lines, ...told.current, ...made]); if (missing(l)) throw Error(l.do === 'free' ? `认不出「${text}」，换成登记过的写法` : `「${text}」要用的应用这个项目没有选用`); made.push(newLine(l)) }
       if (save) change(e => ({ ...e, scenes: e.scenes.map(o => o.id === s.id ? { ...o, lines: [...o.lines, ...made] } : o) }))
       told.current.push(...made)
       const ok = await play(made, { who: DRIVERS.ai, keep: true })
@@ -296,17 +292,15 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
       if (from) {
         const ok = await play(scenes[0].lines, { who: DRIVERS.ai, keep: true, at: from })
         if (ok === false) throw Error('用户停下了这次操作')
-        return ok === true ? { done: true } : { done: false, stopped_at: ok, free: scenes[0].lines[ok].text }
+        return { done: true, ...lack(scenes, from) }
       }
       if (tape.current) throw Error('正在录制，先停止')
-      if (want === 'all' && scenes.some(s => s.lines.some(l => l.do === 'free'))) throw Error('有自由演的句子，一场一场来')
       halt(); chain.current = scenes.length > 1 ? 1 : null
       setScene(scenes[0]); set(scenes[0]); stage().actor(DRIVERS.ai)
       if (tapeIt) await start(DRIVERS.ai)
       const ok = await roll(scenes, { who: DRIVERS.ai }, true)
       if (ok === false) throw Error('用户停下了这次操作')
-      if (ok !== true) return { done: false, stopped_at: ok, free: live.current.scene.lines[ok].text }
-      return { done: true, ...(tapeIt && { takes: (await finish()).map(t => ({ id: t.id, scene: t.scene, seconds: t.frames / 30 })) }) }
+      return { done: true, ...lack(scenes), ...(tapeIt && { takes: (await finish()).map(t => ({ id: t.id, scene: t.scene, seconds: t.frames / 30 })) }) }
     },
     async start() { visit(); if (tape.current) throw Error('已经在录了'); stage().actor(DRIVERS.ai); await start(DRIVERS.ai); return { recording: true } },
     async stop() { visit(); if (!tape.current) throw Error('没有在录'); return { takes: (await finish()).map(t => ({ id: t.id, scene: t.scene, seconds: t.frames / 30 })) } },
@@ -334,7 +328,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
   }
   const pause = on => {
     const { run: now } = live.current
-    if (!now || now.yours || now.since === undefined || tape.current) return
+    if (!now || now.since === undefined || tape.current) return
     const next = typeof on === 'boolean' ? on : !now.paused
     if (next === Boolean(now.paused)) return
     stage().pause(next); holdSound(next); setRun(old => old && { ...old, paused: next })
@@ -399,7 +393,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
     halt(); setSceneId(n.at.scene); setQ(''); setOpened(old => new Set(old).add(n.at.scene)); if (n.at.take) { setTake(n.at.take); setMode('cut') } else if (mode === 'cut') setMode('script')
   }, [notes.focus])
   const keys = useRef({}), tabbed = useRef(false)
-  keys.current = { mode, pure, undo, pause, busy: Boolean(run && !run.yours), start: () => { const { picked: on, scene: s } = live.current, l = s.lines.find(o => o.id === on); rehearse(s, l, { alone: !l }) } }
+  keys.current = { mode, pure, undo, pause, busy: Boolean(run), start: () => { const { picked: on, scene: s } = live.current, l = s.lines.find(o => o.id === on); rehearse(s, l, { alone: !l }) } }
   useEffect(() => {
     const full = event => { if (event.key === 'F8') { event.preventDefault(); setPure(on => !on) } if (event.key === 'Escape' && keys.current.pure && event.isTrusted) setPure(false) }
     const key = event => {
@@ -443,13 +437,13 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
   const addScene = () => { const s = blank(); change(e => ({ ...e, scenes: [...e.scenes, s] })); setPicked(null); setSceneId(s.id); return s }
   const poster = take && media(address, take, 'cover.jpg')
   if (run?.line) last.current = run.line
-  const missing = episode.scenes.filter(s => !s.pick).length, scripted = run && !run.yours
+  const unshot = episode.scenes.filter(s => !s.pick).length
   const send = async (whole, save) => {
     if (project.id === GUIDE) return
     setExporting({ step: 0, of: 1 })
     try { await tools.flush(); const now = live.current.episode, name = whole ? now.name : `${now.name} ${scene.name}`; setExporting({ step: 0, of: 1 }, await exportFilm(project.id, now, whole ? now.scenes : [{ pick: take.id }], { save, whole, name })) } catch (error) { setExporting(null); tell(error) }
   }
-  const short_ = missing ? `还有 ${missing} 场没有录制` : ''
+  const short_ = unshot ? `还有 ${unshot} 场没有录制` : ''
 
   return <div className="sd-studio" data-mode={mode} data-pure={pure || undefined} data-rec={rec ? '' : undefined}>
     <div className="project-bar">
@@ -459,7 +453,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
       </div>
       <div className="bar-group sd-modes"><Segments label="工作" value={mode} onChange={go} options={[{ value: 'script', label: '剧本' }, { value: 'shoot', label: '拍摄' }, { value: 'cut', label: '剪辑' }]} /></div>
       {notes.on ? <NoteBar className="bar-group sd-right" /> : <div className="bar-group sd-right">
-        {!rec && <NoteButton className="bar-item" />}
+        {!rec && <CopyNotes />}
         {mode !== 'cut' && <button type="button" className="bar-item bar-icon" aria-label={sound ? '关掉声音，录制里也没有' : '打开声音'} onClick={() => { stage()?.mute(sound); setSound(on => !on) }}>{sound ? <SpeakerHigh size={18} /> : <SpeakerSlash size={18} />}</button>}
         <button type="button" className="bar-item bar-icon" aria-label="只看画面" data-shortcut="F" onClick={() => setPure(true)}><Expand size={18} /></button>
         <Tools help={() => { if (rec) return say('先停止录制'); halt(); return help() }} settings={settings} className="bar-item bar-icon" />
@@ -469,7 +463,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
     </div>
 
     <div className="sd-stage" style={{ ...box, visibility: mode === 'cut' ? 'hidden' : undefined }}>
-      <iframe key={device} ref={frame} title={system.name} src={`/stage.html?system=${system.id}`} allow="autoplay" style={{ pointerEvents: scripted ? 'none' : undefined, transform: near }} />
+      <iframe key={device} ref={frame} title={system.name} src={`/stage.html?system=${system.id}`} allow="autoplay" style={{ pointerEvents: run ? 'none' : undefined, transform: near }} />
       {shown && <Blocking key={settled} stage={stage()} line={shown} before={scene.lines.slice(0, scene.lines.indexOf(shown))} touch={system.touch} size={[w, h]} />}
       {!ready && <span className="sd-boot" style={poster && { background: `center / cover url("${poster}")` }}>{!poster && `正在启动${system.name}`}</span>}
       {ready && mode !== 'cut' && <Marks at={{ kind: 'desk', ep: id, scene: scene.id, line: run?.line ?? picked ?? last.current }} size={[w, h]} frame={frame.current} direct={Boolean(run?.paused)} onStart={() => { if (mode === 'script') pause(true); else halt() }} />}
@@ -481,13 +475,12 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
     {mode === 'script' && ready && !used && !run && !shown && !notes.on && <p className="st-live" style={{ left: free[0] + wide / 2, top: free[1] + h * box['--k'] * .7 }}>这台{system.touch ? '手机' : '电脑'}能直接操作，点点看</p>}
     {mode === 'script' && <>{episode.scenes.length > 0 ? <div className="sd-sheet sc-sheet" style={{ width: sheet }}><Script year={project.year} episode={episode} scene={scene} run={run} picked={picked} hover={hover} fresh={fresh} over={over} opened={opened} setOpened={setOpened} q={q} setQ={next => { if (next && run) halt(); setQ(next) }} onScene={pickScene} onPick={pick} onHover={onHover} onPlay={(s, l, only) => rehearse(s, l, { only })} onPause={() => pause()} onDrop={drop} editing={editing} onEdit={edit} onSave={revise} change={change} removed={removed} onAddScene={addScene} /></div>
         : <div className="sd-sheet st-first" style={{ width: sheet }}><h2>这一集讲什么</h2><Field value={episode.about ?? ''} label="这一集讲什么" placeholder="朋友深夜发来一个链接" onSave={about => tools.change(id, e => ({ ...e, about }))} />
-          <div><button type="button" className="sd-primary" data-help="notes" data-hint="让 Agent 按大纲写出场次" onClick={() => { const now = live.current.episode; notes.give(prompts.scenes(project, now)) }}><Copy size={16} />复制提示词</button><button type="button" className="toolbar-button sd-add-scene" onClick={() => { const s = blank(); change(e => ({ ...e, scenes: [s] })); setSceneId(s.id); setOpened(new Set([s.id])) }}><Plus size={16} />自己写</button></div></div>}
+          <div><button type="button" className="sd-primary" data-hint="让 Agent 按大纲写出场次" onClick={() => { const now = live.current.episode; notes.give(prompts.scenes(project, now)) }}><Copy size={16} />复制提示词</button><button type="button" className="toolbar-button sd-add-scene" onClick={() => { const s = blank(); change(e => ({ ...e, scenes: [s] })); setSceneId(s.id); setOpened(new Set([s.id])) }}><Plus size={16} />自己写</button></div></div>}
       {episode.scenes.length > 0 && <div className="sd-under st-under" style={{ ...below, top: free[1] + h * box['--k'] + 14 }}><div style={{ width: Math.min(wide, Math.max(560, w * box['--k'])) }}><Strip episode={episode} scene={scene} run={run} picked={picked} hover={hover} clock={clock} change={change} onOver={setOver} onHover={onHover} onNote={notes.write} onPlay={(s, l) => rehearse(s, l)}
         onScene={sid => { const s = episode.scenes.find(o => o.id === sid); if (run) return rehearse(s); setQ(''); setOpened(old => new Set(old).add(sid)); return pickScene(sid) }} onLine={(s, l) => run ? rehearse(s, l) : pick(s, l, true)} /></div></div>}
       {episode.scenes.length > 0 && <div className="sd-under" style={{ ...below, top: free[1] + h * box['--k'] + 104 }}><FilterToolbar label="试演"><span className="st-play" data-help="play">
         {run ? <>
-          {!run.yours && <button type="button" className="toolbar-button" data-highlight-row="" data-shortcut="空格" data-hint={run.paused ? '继续' : '暂停'} onClick={() => pause()}>{run.paused ? <Play size={16} weight="fill" /> : <Pause size={16} />}{run.paused ? '继续' : '暂停'}</button>}
-          {run.yours && <button type="button" className="toolbar-button" data-highlight-row="" onClick={() => resume.current?.(true)}><Check size={16} />演好了</button>}
+          <button type="button" className="toolbar-button" data-highlight-row="" data-shortcut="空格" data-hint={run.paused ? '继续' : '暂停'} onClick={() => pause()}>{run.paused ? <Play size={16} weight="fill" /> : <Pause size={16} />}{run.paused ? '继续' : '暂停'}</button>
           <button type="button" className="toolbar-button" data-highlight-row="" onClick={quit}><Stop size={16} weight="fill" />停止</button>
           <Clock run={run} scenes={episode.scenes} clock={clock} />
         </> : <>
@@ -504,12 +497,12 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
         <span data-help="drivers"><Segments label="谁来操作" value={driver} onChange={next => { if (rec) return say('先停止录制'); return setDriver(next) }} options={[{ value: 'manual', label: '手动' }, { value: 'script', label: '照剧本' }, { value: 'ai', label: 'AI' }]} /></span>
         {driver === 'ai' && !rec && <input className="sd-task" value={task} aria-label="给 AI 的要求" placeholder={scene.lines.length ? '照剧本演，打字再慢一点' : '说说这一场要演什么'} onChange={event => setTask(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) copyTask() }} />}
         {episode.scenes.length > 1 && !rec && <SelectMenu label="拍哪些" placement="up" value={span} options={[{ value: 'scene', label: '这一场' }, { value: 'all', label: '整集' }]} onChange={setSpan} />}
-        {run?.yours && <button type="button" className="toolbar-button" data-highlight-row="" onClick={() => resume.current?.(true)}><Check size={16} />演好了</button>}
         {rec && !run && span === 'all' && driver === 'manual' && follow && <button type="button" className="toolbar-button" data-highlight-row="" data-hint={follow.name} onClick={nextScene}>下一场</button>}
         {driver === 'ai' && !rec && !saving && <button type="button" className="toolbar-button" data-help="rec" data-highlight-row="" onClick={copyTask}><Copy size={16} />复制提示词</button>}
         {(driver !== 'ai' || rec || saving) && <button type="button" className="toolbar-button sd-rec" data-help="rec" data-highlight-row="" data-live={rec ? '' : undefined} disabled={(saving && !stuck) || !ready} aria-label={rec ? '停止录制' : undefined} onClick={stuck ?? record}><i aria-hidden="true" />{rec ? <span className="tabular-nums">{String(Math.floor(time / 60)).padStart(2, '0')}:{String(Math.floor(time % 60)).padStart(2, '0')}</span> : stuck ? '重试保存' : saving ? '保存中' : '录制'}</button>}
         {rec && <button type="button" className="toolbar-button" data-highlight-row="" onClick={hold}>{rec.session.paused ? <Play size={16} weight="fill" /> : <Pause size={16} />}{rec.session.paused ? '继续' : '暂停'}</button>}
         {!rec && <span data-help="size"><SelectMenu label="画面" placement="up" value={ratio} options={ratios(project.system)} onChange={next => tools.set({ ratio: next })} actions={[{ label: raw ? '适应窗口' : '原始大小', icon: Expand, onSelect: () => setRaw(on => !on) }, { label: '回到开场', icon: ArrowClockwise, onSelect: () => { halt(); set(scene) } }, { label: '关机或开机', icon: Desktop, onSelect: () => stage()?.power() }]} /></span>}
+        {!rec && <NoteTool />}
       </FilterToolbar></div>
       {guest && <div className="agent-capsule sd-capsule" style={{ left: free[0] + wide / 2 }}><LightLap active={!guest.taken} /><div className="agent-capsule-row"><span className="agent-capsule-head"><span className="agent-capsule-mark" data-breath={guest.taken ? undefined : ''}><Agent size={14} /></span><span className="agent-capsule-say" role="status"><span className="agent-capsule-name">AI</span>{guest.taken ? <span className="agent-capsule-words"><span className="agent-capsule-line">已停下，由你操作</span></span> : <span className="sheen agent-capsule-words"><span className="agent-capsule-line">{run?.text ?? '在想下一步'}</span></span>}</span>{run && <span className="agent-capsule-step tabular-nums">{run.step}/{run.of}</span>}</span>
         <button type="button" className="agent-capsule-place focus-ring" onClick={guest.taken ? () => setGuest(rec ? {} : null) : takeOver}>{guest.taken ? '交还' : '接管'}</button></div></div>}

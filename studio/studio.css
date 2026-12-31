@@ -113,7 +113,7 @@ button.history-pill.sd-as:not(:disabled):hover { background: var(--color-primary
 .sd-scene-time { margin-left: auto; font-size: 12px; white-space: nowrap; }
 .sd-lines { margin: 4px 0; }
 .sd-lines > div { display: grid; gap: 4px; }
-.sd-line { scroll-margin: 90px 0; position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: start; padding: 7px 8px; border-radius: var(--radius-control); cursor: pointer; }
+.sd-line { scroll-margin: 90px 0; position: relative; display: grid; grid-template-columns: var(--who) minmax(0, 1fr); align-items: start; padding: 7px 8px; border-radius: var(--radius-control); cursor: pointer; }
 .sd-line[data-live] { background: var(--color-primary); color: var(--color-on-primary); }
 .sd-line[data-live] :is(.sd-who, .sd-words) { color: inherit; }
 .sd-line[data-done] { opacity: .5; }
@@ -218,6 +218,8 @@ button.history-pill.sd-as:not(:disabled):hover { background: var(--color-primary
 .sd-head i { position: absolute; top: 0; bottom: 0; left: calc(var(--at) * 100%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-glow-hot); box-shadow: 0 0 10px 1px var(--color-glow); }
 :root:has(.sd-studio[data-mode="cut"]) .toast { bottom: 276px; }
 :root:has(.sd-studio[data-mode="shoot"]) .toast { bottom: 84px; }
+/* 剧本页右下是播放按钮，提示放在左半边 */
+:root:has(.sd-studio[data-mode="script"]) .toast { left: 36%; }
 @media (prefers-reduced-motion: reduce) { .sd-stage, .sd-fold { transition: none; } .sd-walk, .sd-tip { animation: none; } }
 .sd-nth { margin-right: 8px; color: var(--color-muted); font-style: normal; }
 span.sd-export { display: inline-flex; align-items: center; opacity: .7; cursor: default; }

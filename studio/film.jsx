@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { effectOf, effects as library, VOLUME } from '../src/effects.js'
 import { autoShots, motionPlan, retime, retimeEffects, sourceMap } from '../src/motion.js'
 import { media } from './api'
+import { NoteTool } from './notes'
 import { hush, load, playEffect } from './sound'
 import { unpack } from './take'
 import { ArrowClockwise, CaretLeft, CaretRight, Crosshair, HighlightGroup, LightLap, MagicWand, MoreMenu, Pause, Play, Plus, Redo, Scissors, Segments, SelectMenu, SpeakerHigh, Stop, SwitchTrack, Trash, Undo } from './kit'
@@ -160,7 +161,7 @@ export function Deck({ cut, at: from, say }) {
         <button type="button" className="toolbar-button" data-hint="在播放头这里加一个镜头" onClick={() => add(pos)}><Plus size={16} />镜头</button>
         <MoreMenu label="音效" text="音效" icon={SpeakerHigh} size={16} className="toolbar-button" hint="在播放头这里插一个音效" placement="up" onClose={() => { if (tried.current) { hush(); trial('') } }} items={library.map(e => ({ label: e.name, icon: Plus, note: `${e.seconds.toFixed(1)} 秒`, side: { label: trying === e.id ? '停止' : '试听', icon: trying === e.id ? Stop : Play, run: () => audition(e.id) }, run: () => insert(e.id) }))} />
         <button type="button" className="toolbar-button" data-hint="按点击位置重新生成全部镜头" onClick={() => { change({ motion: { ...take.motion, shots: autoShots({ ...source, clips }) } }); setPick({ kind: 'shot', i: 0 }) }}><MagicWand size={16} />自动运镜</button><span className="sd-bar-line" />
-        <button type="button" className="toolbar-button" onClick={() => { change({ clips: [[0, source.frames, 1]], motion: { smooth: 0, pulse: false, shots: [] }, effects: [] }); setPick({ kind: 'clip', i: 0 }) }}><ArrowClockwise size={16} />恢复原片</button></div>
+        <button type="button" className="toolbar-button" onClick={() => { change({ clips: [[0, source.frames, 1]], motion: { smooth: 0, pulse: false, shots: [] }, effects: [] }); setPick({ kind: 'clip', i: 0 }) }}><ArrowClockwise size={16} />恢复原片</button><span className="sd-bar-line" /><NoteTool /></div>
     </div>
     <div className="sd-tracks" onPointerDown={scrub} onDoubleClick={event => { if (document.elementFromPoint(event.clientX, event.clientY)?.matches('[data-shots]')) add(where(event.clientX)) }} style={{ '--at': pos / n }}>
       <div className="sd-track sd-ruler"><span /><div ref={rail}>{Array.from({ length: Math.ceil(n / tick) }, (_, i) => <span key={i} className="tabular-nums" style={{ left: pct(i * tick) }}>{i * tick / 30}s</span>)}</div></div>

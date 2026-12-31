@@ -3,9 +3,9 @@ import { createPortal, flushSync } from 'react-dom'
 import { effectOf, effects, levelOf, LEVELS, VOLUME } from '../src/effects.js'
 import { newLine } from './store'
 import { useLang } from './lang'
-import { noted, NoteHere, Pins, useNotes } from './notes'
+import { aimed, noted, NoteHere, Pins, useNotes } from './notes'
 import { hush, playEffect } from './sound'
-import { ArrowDown, ArrowUp, CaretDown, CopyPlus, DotsSixVertical, FilterToolbar, HighlightGroup, History, Keys, MoreMenu, Pause, PencilSimple, Play, Plus, RenameField, Reorder, Pop, PopLayer, Segments, SpeakerHigh, Stop, ToolbarSearch, Trash, useDragControls, within } from './kit'
+import { ArrowDown, ArrowUp, CaretDown, CopyPlus, DotsSixVertical, FilterToolbar, HighlightGroup, History, Keys, MoreMenu, Note, Pause, PencilSimple, Play, Plus, RenameField, Reorder, Pop, PopLayer, Segments, SpeakerHigh, Stop, ToolbarSearch, Trash, useDragControls, within } from './kit'
 
 export const secs = s => s < 60 ? Math.round(s) + ' 秒' : `${Math.floor(s / 60)} 分 ${String(Math.round(s % 60)).padStart(2, '0')} 秒`
 export const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
@@ -34,6 +34,13 @@ function useDraft() {
 }
 const code = (l, kind) => (l.text?.includes('\n') || (kind(l).mono && !(l.do === 'out' && l.who))) || undefined
 const Mark = ({ text, q }) => { if (!q) return text; const out = [], low = text.toLowerCase(), want = q.toLowerCase(); let from = 0, i; while ((i = low.indexOf(want, from)) >= 0) { out.push(text.slice(from, i), <mark key={i}>{text.slice(i, i + q.length)}</mark>); from = i + q.length } return [...out, text.slice(from)] }
+/** 放到这一句会停一下就过去。没有这个动作，或者没选用会做它的应用 */
+function Cannot({ l }) {
+  const { missing } = useLang()
+  return missing(l) ? <em className="history-pill" data-hint={l.do === 'free' ? '还没有这个动作，播放时跳过' : '没有选用会做这件事的应用，播放时跳过。在设置里打开'}>演不了</em> : null
+}
+/** 第一列放得下最长的那个名字，太长的才省略。size 是字号 */
+const roomFor = (names, size, min, max) => Math.min(max, Math.max(min, Math.ceil(Math.max(0, ...names.map(t => [...t].reduce((n, c) => n + (c > '\u2e7f' ? 1 : .62), 0))) * size) + 12)) + 'px'
 /** 单击要收起或挪走这一行的，等一下看是不是双击；其余的马上有反应 */
 function useTwice() {
   const timer = useRef(0)
@@ -91,8 +98,8 @@ function Composer({ lines, onAdd, onClose }) {
   </form></div>
 }
 
-function Line({ l, before, at, on, live, done, fresh, q, still, busy, paused, edit, onEdit, onPlay, onPause, onPick, onHover, onBelow, onSave, onMove, onCopy, onDrop }) {
-  const { kind, missing } = useLang(), { who, main, how } = useColumns(), notes = useNotes(), grab = useDragControls(), press = useTwice()
+function Line({ l, before, at, on, live, done, fresh, q, still, paused, edit, onEdit, onPlay, onPause, onPick, onHover, onBelow, onSave, onMove, onCopy, onDrop }) {
+  const { kind } = useLang(), { who, main, how } = useColumns(), notes = useNotes(), grab = useDragControls(), press = useTwice()
   const draft = useDraft()(l, before), [bad, setBad] = useState(false), field = useRef(null), closing = useRef(false), body = useRef(null), sfx = l.do === 'sfx'
   useEffect(() => { if (edit) { closing.current = false; setBad(false); field.current.focus(); field.current.select() } }, [edit])
   // 认不出来的写法留在框里说明；直接点到别处就当没改
@@ -108,15 +115,15 @@ function Line({ l, before, at, on, live, done, fresh, q, still, busy, paused, ed
       <span className="sd-who">{who(l)}</span>
       {edit ? <span className="sd-words"><textarea ref={field} rows={1} className="sd-edit" defaultValue={draft.text} aria-label="这一句" aria-invalid={bad || undefined} onChange={() => setBad(false)} onBlur={save} onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); save(true) } if (event.key === 'Escape') { event.stopPropagation(); closing.current = true; onEdit('') } }} />{bad && <em className="sc-bad" role="alert">{draft.eg ? `照「${draft.eg}」这样写` : '认不出这种写法'}</em>}</span>
         : <span className="sd-words" data-soft={(!l.text && !sfx) || undefined}><span data-code={code(l, kind)}><Mark text={main(l)} q={q} /></span>
-          {l.do === 'free' && <em className="history-pill">自由演</em>}{missing(l) && <em className="history-pill" data-hint="这个项目没有选用会做这件事的应用，在设置里打开">演不了</em>}
+          <Cannot l={l} />
           {sfx && on && !q && <span className="sc-vol" onClick={event => event.stopPropagation()}><Segments fold label="音量" value={LEVELS.reduce((a, b) => Math.abs(b[0] - l.vol) < Math.abs(a[0] - l.vol) ? b : a)[0]} onChange={vol => { onSave({ ...l, vol }); tryOut(l.fx, vol) }} options={LEVELS.map(([value, label]) => ({ value, label }))} /></span>}
           <Pins at={at} /></span>}
       {!edit && <span className="sc-how">{how(l)}</span>}
       {!edit && <span className="sc-do" onClick={event => event.stopPropagation()}>
         <PlayHere live={live} paused={paused} label="从这句开始演" onPlay={onPlay} onPause={onPause} />
         <NoteHere run={() => notes.start(at, body.current.getBoundingClientRect())} />
-        {!busy && draft && <button type="button" className="canvas-panel-icon" aria-label="修改" data-shortcut="E" onClick={() => onEdit(l.id)}><PencilSimple size={16} /></button>}
-        {!busy && <button type="button" className="canvas-panel-icon" aria-label="删除" data-shortcut="X" onClick={onDrop}><Trash size={16} /></button>}
+        {draft && <button type="button" className="canvas-panel-icon" aria-label="修改" data-shortcut="E" onClick={() => onEdit(l.id)}><PencilSimple size={16} /></button>}
+        <button type="button" className="canvas-panel-icon" aria-label="删除" data-shortcut="X" onClick={onDrop}><Trash size={16} /></button>
         {!still && <MoreMenu label="更多" items={[sfx ? { label: '试听', icon: SpeakerHigh, run: () => tryOut(l.fx, l.vol) } : { label: '只演这句', icon: Play, run: () => onPlay(true) }, draft && { label: '修改', icon: PencilSimple, run: () => onEdit(l.id) }, { label: '上移', icon: ArrowUp, run: () => onMove(-1) }, { label: '下移', icon: ArrowDown, run: () => onMove(1) }, { label: '创建副本', icon: CopyPlus, run: onCopy }, '-', { label: '删除', icon: Trash, danger: true, run: onDrop }]} />}</span>}
     </div>
   </Reorder.Item>
@@ -143,7 +150,7 @@ function Scene({ s, i, at, on, open, over, late, still, hold, onHold, q, naming,
 const typing = event => event.target.closest?.('input, textarea, [contenteditable], [role="menu"], [role="listbox"]') || document.querySelector('.modal, .hp-layer')
 /** 剧本页左边：搜索、每一场、每一句 */
 export function Script({ year, episode, scene, run, picked, hover, fresh, over, opened, setOpened, q, setQ, onScene, onPick, onHover, onPlay, onPause, onDrop, editing, onEdit, onSave, change, removed, onAddScene }) {
-  const { whole } = useColumns(), notes = useNotes(), draft = useDraft()
+  const { whole, who } = useColumns(), notes = useNotes(), draft = useDraft()
   const [naming, setNaming] = useState(''), [timing, setTiming] = useState(''), [hold, setHold] = useState(''), [adding, setAdding] = useState(null), search = useRef(null), list = useRef(null), now = useRef({})
   const { scenes } = episode, want = q.trim(), still = Boolean(want) || Boolean(run)
   now.current = { scenes, scene, picked, hover, run, notes }
@@ -161,12 +168,12 @@ export function Script({ year, episode, scene, run, picked, hover, fresh, over, 
       if (event.metaKey || event.ctrlKey || event.altKey || notes.on || notes.edit || typing(event)) return
       if (['KeyX', 'Backspace', 'Delete'].includes(event.code)) {
         const id = hover?.id ?? (run?.paused ? run.line : null) ?? picked, s = scenes.find(o => o.lines.some(l => l.id === id))
-        if (s && !run?.yours && !event.repeat) { event.preventDefault(); act.current.onDrop(s, s.lines.find(l => l.id === id)) }
+        if (s && !event.repeat) { event.preventDefault(); act.current.onDrop(s, s.lines.find(l => l.id === id)) }
         return
       }
       if (event.code === 'KeyE') {
         const id = hover?.id ?? run?.line ?? picked, s = scenes.find(o => o.lines.some(l => l.id === id)), at = s?.lines.findIndex(l => l.id === id)
-        if (s && !run?.yours && !event.repeat && act.current.draft(s.lines[at], s.lines.slice(0, at))) { event.preventDefault(); show(s.id); act.current.onEdit(id) }
+        if (s && !event.repeat && act.current.draft(s.lines[at], s.lines.slice(0, at))) { event.preventDefault(); show(s.id); act.current.onEdit(id) }
         return
       }
       if (event.code !== 'KeyA' || run) return
@@ -201,14 +208,14 @@ export function Script({ year, episode, scene, run, picked, hover, fresh, over, 
     <div className="sc-bar"><FilterToolbar label="搜索"><ToolbarSearch always value={q} onChange={setQ} inputRef={search} label="搜索剧本" clearLabel="清空" placeholder="搜索台词、动作、场名" onSubmit={() => { if (first) onPick(first.s, first.only[0], true) }} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setQ(''); event.currentTarget.blur() } }} /></FilterToolbar>
       {hits ? <span className="sc-hits tabular-nums" role="status">{hits.reduce((n, o) => n + o.only.length, 0)} 句</span> : <button type="button" className="toolbar-button" onClick={() => { setAdding(null); setOpened(all ? new Set() : new Set(scenes.map(s => s.id))) }}>{all ? '全部收起' : '全部展开'}</button>}</div>
     {hits && !hits.length && <p className="sc-none">没有找到「{want}」</p>}
-    <Reorder.Group as="div" ref={list} axis="y" className="sc-script" values={scenes} onReorder={next => { if (!hits) change(e => ({ ...e, scenes: next.map(s => e.scenes.find(o => o.id === s.id)) })) }}>
+    <Reorder.Group as="div" ref={list} axis="y" className="sc-script" style={{ '--who': roomFor(scenes.flatMap(s => s.lines.map(who)), 13, 60, 124) }} values={scenes} onReorder={next => { if (!hits) change(e => ({ ...e, scenes: next.map(s => e.scenes.find(o => o.id === s.id)) })) }}>
       {(hits ?? scenes.map((s, i) => ({ s, i }))).map(({ s, i, only }) => {
         const playing = run?.scene === s.id, open = only ? only.length > 0 : (opened.has(s.id) || playing) && !hold, at = { kind: 'scene', ep: episode.id, scene: s.id }
-        return <Scene key={s.id} s={s} i={i} at={at} on={s.id === scene.id} open={open} over={over === s.id} late={early(scenes, i)} still={still} hold={hold} onHold={grip} q={want} naming={naming === s.id} timing={timing === s.id} onTime={() => setTiming(s.id)} live={playing && !run.yours} paused={run?.paused} onFold={() => fold(s)} onPlay={() => onPlay(s)} onPause={onPause}
+        return <Scene key={s.id} s={s} i={i} at={at} on={s.id === scene.id} open={open} over={over === s.id} late={early(scenes, i)} still={still} hold={hold} onHold={grip} q={want} naming={naming === s.id} timing={timing === s.id} onTime={() => setTiming(s.id)} live={playing} paused={run?.paused} onFold={() => fold(s)} onPlay={() => onPlay(s)} onPause={onPause}
           fields={{ name: <RenameField value={s.name} label="场名" saveLabel="保存" maxLength={20} onSave={name => one(s, old => ({ ...old, name }))} onClose={() => setNaming('')} />, time: <RenameField value={clock(s) ?? ''} label="这一场的时间" saveLabel="保存" maxLength={5} onSave={text => time(s, text)} onClose={() => setTiming('')} /> }}
-          menu={[{ label: '重命名', icon: PencilSimple, run: () => setNaming(s.id) }, { label: '改时间', icon: History, run: () => setTiming(s.id) }, { label: '创建副本', icon: CopyPlus, run: () => change(e => ({ ...e, scenes: e.scenes.toSpliced(i + 1, 0, copy(s)) })) }, { label: '上移', icon: ArrowUp, run: () => change(e => ({ ...e, scenes: shift(e.scenes, i, -1) })) }, { label: '下移', icon: ArrowDown, run: () => change(e => ({ ...e, scenes: shift(e.scenes, i, 1) })) }, '-', { label: '删除', icon: Trash, danger: true, run: () => { if (s.id === scene.id && scenes.length > 1) onScene(scenes.find(o => o.id !== s.id).id); change(e => ({ ...e, scenes: e.scenes.filter(o => o.id !== s.id) })); removed(`已删除「${s.name}」`) } }]}>
+          menu={[{ label: '批注', icon: Note, run: () => { const hit = aimed(document.querySelector(`.sc-title[data-note*='"scene":"${s.id}"']`)); notes.start(hit.at, hit.rect) } }, { label: '重命名', icon: PencilSimple, run: () => setNaming(s.id) }, { label: '改时间', icon: History, run: () => setTiming(s.id) }, { label: '创建副本', icon: CopyPlus, run: () => change(e => ({ ...e, scenes: e.scenes.toSpliced(i + 1, 0, copy(s)) })) }, { label: '上移', icon: ArrowUp, run: () => change(e => ({ ...e, scenes: shift(e.scenes, i, -1) })) }, { label: '下移', icon: ArrowDown, run: () => change(e => ({ ...e, scenes: shift(e.scenes, i, 1) })) }, '-', { label: '删除', icon: Trash, danger: true, run: () => { if (s.id === scene.id && scenes.length > 1) onScene(scenes.find(o => o.id !== s.id).id); change(e => ({ ...e, scenes: e.scenes.filter(o => o.id !== s.id) })); removed(`已删除「${s.name}」`) } }]}>
           {open && <div className="sc-lines"><Reorder.Group as="div" axis="y" values={s.lines} onReorder={next => { if (!only) lines(s, () => next) }}>
-            {(only ?? s.lines).flatMap(l => { const k = s.lines.indexOf(l); return [<Line key={l.id} l={l} before={s.lines.slice(0, k)} edit={editing === l.id} onEdit={onEdit} at={{ kind: 'line', ep: episode.id, scene: s.id, line: l.id }} q={want} still={still} busy={run?.yours} fresh={fresh?.has(l.id)} on={picked === l.id} live={playing && run.line === l.id} done={playing && run.at > k} paused={run?.paused} onPause={onPause} onPlay={only => onPlay(s, l, only === true)} onHover={onHover} onPick={() => onPick(s, l, Boolean(want))} onBelow={() => addTo(s, l.id)}
+            {(only ?? s.lines).flatMap(l => { const k = s.lines.indexOf(l); return [<Line key={l.id} l={l} before={s.lines.slice(0, k)} edit={editing === l.id} onEdit={onEdit} at={{ kind: 'line', ep: episode.id, scene: s.id, line: l.id }} q={want} still={still} fresh={fresh?.has(l.id)} on={picked === l.id} live={playing && run.line === l.id} done={playing && run.at > k} paused={run?.paused} onPause={onPause} onPlay={only => onPlay(s, l, only === true)} onHover={onHover} onPick={() => onPick(s, l, Boolean(want))} onBelow={() => addTo(s, l.id)}
               onSave={next => onSave(s, next)} onMove={by => lines(s, old => shift(old, old.findIndex(o => o.id === l.id), by))} onCopy={() => { const { id, ...more } = l; lines(s, old => old.toSpliced(old.findIndex(o => o.id === id) + 1, 0, newLine(more))) }} onDrop={() => onDrop(s, l)} />,
               adding?.scene === s.id && adding.after === l.id && !still && <div key="add">{compose(s, l.id)}</div>] })}</Reorder.Group>
             {!still && (adding?.scene === s.id && !s.lines.some(l => l.id === adding.after) ? compose(s, null) : <button type="button" className="sc-add" data-help={s.id === scene.id ? 'add-line' : undefined} onClick={() => addTo(s)}><Plus size={16} />添加动作{s.id === scene.id && <Keys label="A" />}</button>)}</div>}
@@ -224,11 +231,11 @@ export function Cues({ episode, scene, run, onScene, onRun }) {
   // 这里窄，没有第三列：不是说出来的话，前面写明在做什么，免得读成台词
   const lead = l => ['say', 'reply', 'sfx'].includes(l.do) ? '' : how(l)
   useEffect(() => { if (run?.line) list.current?.querySelector('.sd-line[data-live]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [run?.line])
-  return <div className="sd-script" ref={list}>{episode.scenes.map((s, i) => { const on = s.id === scene.id, playing = run?.scene === s.id, at = { kind: 'scene', ep: episode.id, scene: s.id }
+  return <div className="sd-script" ref={list} style={{ '--who': roomFor(episode.scenes.flatMap(s => s.lines.map(who)), 12, 52, 88) }}>{episode.scenes.map((s, i) => { const on = s.id === scene.id, playing = run?.scene === s.id, at = { kind: 'scene', ep: episode.id, scene: s.id }
     return <section key={s.id} className="sd-scene" data-on={on || undefined}>
       <header className="sd-scene-head" {...noted(at)} onClick={() => onScene(s.id)}><CaretDown size={14} aria-hidden="true" className="sd-caret" /><button type="button" className="sd-scene-name" aria-expanded={on} data-no-tip="">第 {i + 1} 场<b>{s.name}</b></button>{clock(s) && <span className="tabular-nums sd-clock-at">{clock(s)}</span>}<Pins at={at} /><span className="tabular-nums sd-scene-time">{s.lines.length ? secs(total(s)) : '空'}</span></header>
       {on && <HighlightGroup className="sd-lines" rowSelector=".sd-line"><div>{s.lines.map((l, k) => { const at = { kind: 'line', ep: episode.id, scene: s.id, line: l.id }
-        return <div key={l.id} className="sd-line" data-highlight-row="" {...noted(at)} data-live={(playing && run.line === l.id) || undefined} data-done={(playing && run.at > k) || undefined} onClick={() => onRun(l)}><span className="sd-who">{who(l)}</span><span className="sd-words" data-soft={(!l.text && l.do !== 'sfx') || undefined}>{lead(l) && <span className="sc-lead">{lead(l)}</span>}<span data-code={code(l, kind)}>{main(l)}</span>{l.do === 'free' && <em className="history-pill">自由演</em>}</span><Pins at={at} /></div> })}</div></HighlightGroup>}
+        return <div key={l.id} className="sd-line" data-highlight-row="" {...noted(at)} data-live={(playing && run.line === l.id) || undefined} data-done={(playing && run.at > k) || undefined} onClick={() => onRun(l)}><span className="sd-who">{who(l)}</span><span className="sd-words" data-soft={(!l.text && l.do !== 'sfx') || undefined}>{lead(l) && <span className="sc-lead">{lead(l)}</span>}<span data-code={code(l, kind)}>{main(l)}</span><Cannot l={l} /></span><Pins at={at} /></div> })}</div></HighlightGroup>}
     </section> })}</div>
 }
 
@@ -274,7 +281,7 @@ export function Strip({ episode, scene, run, picked, hover, clock, onScene, onLi
             <div className="sc-marks">{big && spots.filter(o => o.l.do === 'sfx').map(({ l, at }) => { const e = effectOf(l.fx); return e && <button key={l.id} type="button" className="sc-tone" aria-label={`音效 ${e.name}`} data-hint={`音效 ${e.name}，${e.seconds.toFixed(1)} 秒`} style={{ left: at / (all || 1) * 100 + '%', width: Math.max(1, Math.min(e.seconds, all - at) / (all || 1) * 100) + '%' }} onClick={() => onLine(s, l)} /> })}</div>
             {now && big && <i className="sc-needle" />}</> }}</Cel> })}
     </Reorder.Group>
-    {run && run.at >= 0 && !run.yours && <span ref={follow} className="sc-follow"><NoteHere run={onNote} /></span>}
+    {run && run.at >= 0 && <span ref={follow} className="sc-follow"><NoteHere run={onNote} /></span>}
   </>
 }
 function Cel({ s, i, at, on, big, crowd, all, onScene, onPlay, onOver, children }) {

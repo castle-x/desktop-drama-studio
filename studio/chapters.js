@@ -7,7 +7,7 @@ const ep = (mode, rest) => () => { remote.episode?.go(mode); rest?.() }
 const quiet = () => { remote.notes?.show([]); remote.notes?.on(false) }
 const line = () => q('.sc-sheet .sc-scene[data-on] .sc-body[data-note]') ?? q('.sc-sheet .sc-body[data-note]')
 const write = () => { const el = line(); if (el) remote.notes.write(JSON.parse(el.dataset.note), el.getBoundingClientRect(), '这里停两秒再说') }
-const kept = () => { const el = line(), old = remote.notes.list(); remote.notes.show(old.length ? old.map(n => ({ ...n, done: false })) : [{ id: 'n-guide', at: JSON.parse(el.dataset.note), text: '这里停两秒再说' }]); remote.notes.on(true) }
+const kept = () => { const el = line(), old = remote.notes.list(); remote.notes.show(old.length ? old.map(n => ({ ...n, done: false })) : [{ id: 'n-guide', at: JSON.parse(el.dataset.note), text: '这里停两秒再说' }]); remote.notes.on(false) }
 
 export const CHAPTERS = [
   { id: 'project', name: '项目', steps: [
@@ -22,16 +22,16 @@ export const CHAPTERS = [
   ] },
   { id: 'script', name: '剧本', steps: [
     { at: EP, enter: ep('script', quiet), target: '.sc-sheet .sc-script', title: '场次', body: '从上到下就是播放顺序。点一下收起或展开，双击从这一场开始演，拖把手换先后。', draw: 'order' },
-    { at: EP, enter: ep('script', quiet), target: '[data-help=add-line]', title: '添加动作', body: '「谁：说什么」是台词，「打开记事本」是动作，「音效 嗡」会带进剪辑。认不出的标成「自由演」，拍的时候等人来演。', draw: 'type' },
+    { at: EP, enter: ep('script', quiet), target: '[data-help=add-line]', title: '添加动作', body: '「谁：说什么」是台词，「打开记事本」是动作，「音效 嗡」会带进剪辑。认不出的标成「演不了」，播放时跳过。', draw: 'type' },
     { at: EP, enter: ep('script', quiet), target: '.sd-stage', title: '直接操作', body: '这不是录像，是一台能用的电脑，手机也是这样。窗口随便开、随便拖，字也能打。弄乱了点「回到开场」。', draw: 'touch' },
     { at: EP, enter: ep('script', quiet), target: '.sd-stage', title: '走位', body: '指着左边一句，这里会亮出它落在哪个窗口。', draw: 'aim' },
     { at: EP, enter: ep('script', quiet), target: '[data-help=play]', title: '试演', body: '照剧本演一遍，看看节奏，不会录下来。双击任何一句，就从那一句开始演。', draw: 'play' },
   ] },
   { id: 'notes', name: '批注', steps: [
-    { at: EP, enter: ep('script', quiet), target: '[data-help=notes]', title: '打开批注', body: '看到不对的地方，先点「批注」，或按 C。鼠标停在一句上按 C，直接写给这一句。', draw: 'notes', state: 0, click: true },
-    { at: EP, enter: ep('script', () => { remote.notes.show([]); remote.notes.on(true) }), target: line, title: '点要改的地方', body: '一句、一场、角色、桌面上的窗口、录制里的某一帧，都能点。画面上还能拖个框。', draw: 'notes', bare: true, click: true },
-    { at: EP, enter: ep('script', () => { remote.notes.show([]); remote.notes.on(true); requestAnimationFrame(write) }), target: '.nt-edit', title: '写要怎么改', body: '像跟人说话一样写一句，回车保存。', draw: 'notes', bare: true, done: () => remote.notes.list().length > 0 },
-    { at: EP, enter: ep('script', kept), target: '.nt-bar .sd-export', title: '复制提示词', body: '几条批注合成一段话，位置、编号和原文都带上了。', draw: 'notes', paper: () => prompts.notes(remote.notes.project(), remote.notes.list()), click: true },
+    { at: EP, enter: ep('script', quiet), target: line, title: '写给一句', body: '指着一句，点旁边的「批注」，或按 C。', draw: 'notes', state: 0, click: true },
+    { at: EP, enter: ep('script', () => { quiet(); requestAnimationFrame(write) }), target: '.nt-edit', title: '写要怎么改', body: '像跟人说话一样写一句，回车保存。', draw: 'notes', bare: true, done: () => remote.notes.list().length > 0 },
+    { at: EP, enter: ep('script', kept), target: '.sd-stage', title: '写给画面', body: '播放时暂停，直接点画面上的窗口，也能拖个框。拍摄和剪辑时，先点工具栏里的「批注」。', draw: 'notes', state: 0 },
+    { at: EP, enter: ep('script', kept), target: '[data-help=copy-notes]', title: '复制提示词', body: '几条批注合成一段话，位置、编号和原文都带上了。', draw: 'notes', paper: () => prompts.notes(remote.notes.project(), remote.notes.list()), click: true },
     { at: EP, enter: ep('script', () => { kept(); return remote.notes.act(remote.notes.list()) }), target: '.sc-sheet .sc-script', title: '发给 Agent', body: '粘贴过去，它会一条一条改好。改过的批注打上勾。', draw: 'notes', state: 2 },
   ] },
   { id: 'shoot', name: '拍摄', steps: [
@@ -79,7 +79,8 @@ export const PAGES = {
   ],
 }
 export const KEYS = [
-  ['随处', [['帮助', '?'], ['批注', 'C'], ['退出批注', 'Esc']]],
+  ['随处', [['帮助', '?']]],
+  ['大纲和分集', [['批注', 'C'], ['退出批注', 'Esc']]],
   ['剧本', [['播放或暂停', '空格'], ['添加动作', 'A'], ['修改', 'E'], ['删除', 'X'], ['搜索', '⌘ F'], ['撤销', '⌘ Z']]],
   ['剧本和拍摄', [['只看画面', 'F']]],
   ['看成片', [['播放或暂停', '空格'], ['前后 5 秒', '← →'], ['上下一场', '↑ ↓'], ['全屏', 'F'], ['关闭', 'Esc']]],

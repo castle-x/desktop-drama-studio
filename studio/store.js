@@ -51,7 +51,8 @@ export function useProjects(say, hear, fresh) {
         d.episodes.add(key); throw error
       }
     }
-    const each = async (map, send) => { for (const [key, value] of [...map]) { map.delete(key); try { await send(key, value) } catch (error) { if (error.status === 404) continue; if (!map.has(key)) map.set(key, value); throw error } } }
+    // 前一条还在写的时候后面的可能又改了，轮到它再取，写的是最新的
+    const each = async (map, send) => { for (const key of [...map.keys()]) { const value = map.get(key); map.delete(key); try { await send(key, value) } catch (error) { if (error.status === 404) continue; if (!map.has(key)) map.set(key, value); throw error } } }
     await each(d.cuts, (key, cut) => post(`takes/${key}/edit`, cut))
     await each(d.notes, (key, note) => post('notes/' + key, { note }))
     if (d.order) { d.order = false; try { await post('projects', { order: now.current.filter(p => p.id !== GUIDE).map(p => p.id) }) } catch (error) { d.order = true; throw error } }
