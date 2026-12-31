@@ -13,6 +13,7 @@ import atexit
 import base64
 import gzip
 import json
+import math
 import os
 import queue
 import re
@@ -78,6 +79,26 @@ def named(value):
 
 
 GUIDE = "guide"
+
+
+def check_post(post, took, scenes):
+    """Zooms and sounds hang on lines of the script. What hung on a line that is gone goes with it."""
+    lines = {l.get("id") for s in scenes for l in s["lines"]} | {"m-" + s["id"] for s in scenes}
+    number = lambda v: type(v) in (int, float) and math.isfinite(v)
+    if post is not None:
+        shots, effects = post["shots"], post["effects"]
+        for one in [*shots, *effects]:
+            if not isinstance(one["id"], str) or not isinstance(one["line"], str) or not number(one["off"]) or one["off"] < 0:
+                raise ValueError("缩放或音效的位置不对")
+        if any(not all(number(o[k]) for k in ("sec", "z", "ramp")) or not o["sec"] > 0 or not 1 <= o["z"] <= 3
+               or not o["follow"] and not all(number(o.get(k)) for k in ("x", "y")) for o in shots):
+            raise ValueError("缩放的数值不对")
+        recording.check_effects([{"id": o["fx"], "at": 0, "volume": o["volume"]} for o in effects])
+        post = {"shots": [o for o in shots if o["line"] in lines], "effects": [o for o in effects if o["line"] in lines],
+                "pulse": bool(post.get("pulse", True))}
+    if any(not number(v[0]) or not 0 <= v[0] <= 600 or not isinstance(v[1], str) for v in took.values()):
+        raise ValueError("句子的时长不对")
+    return post, {k: v for k, v in took.items() if k in lines}
 
 
 class Library:
@@ -213,7 +234,7 @@ class Library:
             seen.add(s["id"])
             if any(not isinstance(l, dict) or not isinstance(l.get("do"), str) for l in s["lines"]):
                 raise ValueError("句子不完整")
-            clean.append({k: s[k] for k in ("id", "name", "open", "world", "lines", "pick") if s.get(k) is not None})
+            clean.append({k: s[k] for k in ("id", "name", "open", "world", "lines", "pick", "manual") if s.get(k) is not None})
         with self.lock:
             home = self.home(project)
             if not home.is_dir():
@@ -232,11 +253,14 @@ class Library:
             for s in clean:
                 if not s.get("pick") and chosen.get(s["id"]):
                     s["pick"] = chosen[s["id"]]
-            picks = lambda e: [s.get("pick") for s in e.get("scenes", [])]
-            out = old.get("out") if picks(old) == picks({"scenes": clean}) else None
+            # A writer that has not heard of the edit must not lose it.
+            post, took = check_post(data.get("post", old.get("post")), data.get("took") or old.get("took") or {}, clean)
+            film = lambda e: ([{k: v for k, v in s.items() if k != "pick"} for s in e.get("scenes", [])], e.get("post"))
+            out = old.get("out") if film(old) == film({"scenes": clean, "post": post}) else None
             new = {"id": episode, "name": data["name"].strip()[:60] or "未命名",
                    "about": str(data.get("about") or "").strip()[:2000], "rev": base + 1,
-                   **({"out": out} if out else {}), "scenes": clean}
+                   **({"out": out} if out else {}), "scenes": clean,
+                   **({"post": post} if post else {}), **({"took": took} if took else {})}
             write(path, new)
             return new["rev"]
 
@@ -350,6 +374,7 @@ class Library:
                 "at": meta.pop("at", None) or now.isoformat(timespec="seconds"),
                 "width": meta["width"], "height": meta["height"], "frames": meta["frames"],
                 "clips": meta.pop("clips"), "motion": meta.pop("motion"), "state": "rendering",
+                **({"of": str(meta.pop("of"))[:40]} if meta.get("of") else {}),
                 **{k: meta[k] for k in LOOK if meta.get(k)}, **({"film": True} if kind == "film" else {})}
         try:
             # Sounds written in the script arrive with the recording and are editable from there on.
@@ -374,7 +399,7 @@ class Library:
         with self.lock:
             scenes = load(self.folder(project, episode) / "episode.json")["scenes"]
             for s in scenes:
-                if s["id"] == scene and not (s.get("pick") and self.take_folder(project, episode, s["pick"]).is_dir()):
+                if s["id"] == scene and (info.get("of") or not (s.get("pick") and self.take_folder(project, episode, s["pick"]).is_dir())):
                     s["pick"] = take
             self.touch(project, episode, out=None, scenes=scenes)
         self.tell({"type": "take", "project": project, "episode": episode, "take": info})
@@ -430,7 +455,13 @@ class Library:
                 (folder / "sound.raw").unlink(missing_ok=True)
             frames = load(folder / "take.json")["frames"]
             recording.pictures(film, frames, folder)
-            self.update_take(project, episode, take, state="ready", rendered=int(time.time()), error=None, announce="")
+            done = self.update_take(project, episode, take, state="ready", rendered=int(time.time()), error=None, announce="")
+            if done.get("of"):
+                # Recorded for an export. The one it replaces can always be made again.
+                with self.lock:
+                    for old in self.takes(project, episode):
+                        if old["scene"] == done["scene"] and old.get("of") and old["id"] != take and old["at"] <= done["at"]:
+                            shutil.rmtree(self.take_folder(project, episode, old["id"]), ignore_errors=True)
         except Exception as error:
             print("合成失败", take, repr(error), flush=True)
             if folder.is_dir():

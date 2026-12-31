@@ -59,13 +59,13 @@ export function Watch({ project, from, onClose, onEdit, say }) {
   const tool = (label, icon, run, key, off) => <button type="button" className="wt-tool" aria-label={label} data-shortcut={key} disabled={off} onClick={run}>{icon}</button>
   return createPortal(<div ref={layer} className="wt" role="dialog" aria-modal="true" aria-label={`看成片：${project.name}`} tabIndex={-1} data-awake={awake || !playing || undefined} onPointerMove={wake} onPointerDown={wake}>
     {list.slice(at.i, at.i + 2).map((o, k) => <Piece key={o.take.id} at={project.id + '/' + o.e.id} take={o.take} on={!k} last={at.i + k === list.length - 1} room={room} pos={at.pos} jump={jump} playing={playing} setPos={setPos} play={play} say={say} />)}
-    <header className="wt-head"><div><b>第 {one.ei + 1} 集 {one.e.name}</b><span>第 {one.si + 1} 场 {one.s.name}</span>{gaps && <span className="wt-gap">{gaps}还没拍好，已跳过</span>}</div>{tool('关闭', <X size={20} />, onClose, 'Esc')}</header>
+    <header className="wt-head"><div><b>第 {one.ei + 1} 集 {one.e.name}</b><span>第 {one.si + 1} 场 {one.s.name}</span>{gaps && <span className="wt-gap">{gaps}还没导出过，已跳过</span>}</div>{tool('关闭', <X size={20} />, onClose, 'Esc')}</header>
     <footer className="wt-foot">
       <div ref={rail} className="wt-rail" role="slider" tabIndex={0} aria-label="进度" aria-valuemin={0} aria-valuemax={Math.round(all / 30)} aria-valuenow={Math.round(f / 30)} aria-valuetext={`第 ${one.ei + 1} 集第 ${one.si + 1} 场，${mmss(f)}`} onPointerDown={scrub}>
         {list.map((o, i) => <span key={o.take.id} data-first={(i > 0 && list[i - 1].ei !== o.ei) || undefined} style={{ flexGrow: o.n }}><i style={{ width: Math.max(0, Math.min(1, i === list.length - 1 && done ? 1 : (f - starts[i]) / o.n)) * 100 + '%' }} /><em>{`第 ${o.ei + 1} 集 ${o.s.name}`}</em></span>)}</div>
       <div className="wt-bar">{tool('上一场', <Previous size={20} />, () => go(Math.max(0, at.i - 1)), '↑', !at.i)}{tool(done ? '重新播放' : playing ? '暂停' : '播放', playing ? <Pause size={22} /> : <Play size={22} weight="fill" />, () => play(), '空格')}{tool('下一场', <Next size={20} />, () => go(at.i + 1), '↓', at.i === list.length - 1)}
         <output className="tabular-nums">{mmss(f)} / {mmss(all)}</output>
-        <button type="button" className="wt-tool wt-text" data-hint="打开这一场的剪辑" onClick={() => onEdit(one)}><Scissors size={18} />剪这一场</button>{tool('全屏', <FullScreen size={20} />, full, 'F')}</div>
+        <button type="button" className="wt-tool wt-text" data-hint="打开这一场的后期" onClick={() => onEdit(one)}><Scissors size={18} />改这一场</button>{tool('全屏', <FullScreen size={20} />, full, 'F')}</div>
     </footer>
   </div>, document.body)
 }

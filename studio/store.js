@@ -11,7 +11,7 @@ export const GUIDE = 'guide'
 const withTake = (episode, take) => ({ ...episode, scenes: episode.scenes.map(s => {
   if (s.id !== take.scene) return s
   const known = s.takes.some(t => t.id === take.id), takes = known ? s.takes.map(t => t.id === take.id ? { ...t, ...take } : t) : [take, ...s.takes]
-  return { ...s, takes, pick: s.pick ?? take.id }
+  return { ...s, takes, pick: take.of && !known ? take.id : s.pick ?? take.id }
 }) })
 const lineIds = e => new Set(e?.scenes.flatMap(s => s.lines.map(l => l.id)))
 
@@ -45,7 +45,7 @@ export function useProjects(say, hear, fresh) {
       const e = at(key)
       d.episodes.delete(key)
       if (!e) continue
-      try { const { rev } = await post('episodes/' + key, { episode: { name: e.name, about: e.about, scenes: e.scenes.map(({ takes: _, ...s }) => s) }, base: e.rev }); episode(key, x => ({ ...x, rev })) }
+      try { const { rev } = await post('episodes/' + key, { episode: { name: e.name, about: e.about, post: e.post, took: e.took, scenes: e.scenes.map(({ takes: _, ...s }) => s) }, base: e.rev }); episode(key, x => ({ ...x, rev })) }
       catch (error) {
         if (error.status === 409) { const now = await get('episodes/' + key); d.episodes.delete(key); episode(key, () => now); say('别处刚改过这一集，已换成最新内容'); continue }
         d.episodes.add(key); throw error

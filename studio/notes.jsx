@@ -42,7 +42,6 @@ export const prompts = {
   notes: (p, list) => [`用 studio 工具，按下面的批注改「${p.name}」（项目编号 ${p.id}）。没有提到的地方保持不变。`, setup, '', ...list.flatMap((n, i) => { const o = locate(p, n); return [`${i + 1}. ${o.where}`, `   批注编号：${n.id}`, ...o.rows.map(r => '   ' + r), `   要改：${n.text.replace(/\n/g, '\n         ')}`, ''] }), '改完一条，就用 finish_note 把那条批注标成已改。'].join('\n'),
   scenes: (p, e) => `用 studio 工具，写「${p.name}」（项目编号 ${p.id}）第 ${p.episodes.indexOf(e) + 1} 集「${e.name}」的场次。\n${setup}\n\n先读大纲和前几集。这一集讲的是：${e.about || '还没定，先问我'}\n一场一场写，写完告诉我分了几场、每场多长。`,
   outline: p => `用 studio 工具，把「${p.name}」（项目编号 ${p.id}）拆成几集。\n${setup}\n\n故事：${p.story}\n设定：${p.rules || '没有特别的限制'}\n每集写名字和一两句梗概，先不写场次。`,
-  shoot: (p, e, where, text) => `用 studio 工具，拍「${p.name}」（项目编号 ${p.id}）第 ${p.episodes.indexOf(e) + 1} 集「${e.name}」${where}。\n${setup}\n\n${text || '照剧本演'}。演完停止录制。`,
 }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true } catch { const box = document.createElement('textarea'); box.value = text; document.body.append(box); box.select(); const ok = document.execCommand('copy'); box.remove(); return ok }
@@ -167,7 +166,7 @@ export function Marks({ at, size: [w, h], frame, onStart, direct }) {
 
 /** 写批注：名字和按键一直写在一起，不用悬停去找 */
 export const NoteHere = ({ run }) => <button type="button" className="nt-here" data-no-tip="" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); run(event) }}><Note size={14} aria-hidden="true" />批注<Keys label="C" /></button>
-/** 拍摄和剪辑的工具栏里用：点了再去点要改的地方 */
+/** 后期和手动录的工具栏里用：点了再去点要改的地方 */
 export function NoteTool() {
   const { on, setOn, write } = useNotes()
   return <button type="button" className="toolbar-button" data-highlight-row="" data-no-tip="" aria-pressed={on} onClick={() => on ? setOn(false) : write()}><Note size={16} aria-hidden="true" />批注<Keys label="C" /></button>

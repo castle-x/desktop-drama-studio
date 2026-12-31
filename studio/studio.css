@@ -216,7 +216,7 @@ button.history-pill.sd-as:not(:disabled):hover { background: var(--color-primary
 .sd-sound canvas { display: block; width: 100%; height: 34px; color: var(--color-faint); }
 .sd-head { position: absolute; inset: 14px 0 0; align-items: stretch; pointer-events: none; }
 .sd-head i { position: absolute; top: 0; bottom: 0; left: calc(var(--at) * 100%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-glow-hot); box-shadow: 0 0 10px 1px var(--color-glow); }
-:root:has(.sd-studio[data-mode="cut"]) .toast { bottom: 276px; }
+:root:has(.sd-studio[data-mode="post"]) .toast { bottom: 276px; }
 :root:has(.sd-studio[data-mode="shoot"]) .toast { bottom: 84px; }
 /* 剧本页右下是播放按钮，提示放在左半边 */
 :root:has(.sd-studio[data-mode="script"]) .toast { left: 36%; }

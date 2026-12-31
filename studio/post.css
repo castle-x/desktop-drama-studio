@@ -1,0 +1,51 @@
+/* 后期里新增的摆位。块、轨道、面板的样子都用 sd- 开头的现成样式 */
+.sd-studio .pt-deck { height: 244px; }
+.sd-studio .pt-side { max-height: calc(100% - 332px); }
+.pt-deck .sd-deck-bar .segments { padding: 2px; }
+.pt-deck .sd-deck-bar .segments button { min-width: 48px; min-height: 28px; font-size: 12px; }
+.pt-deck .sd-clock b { font-weight: 500; }
+.pt-body { display: grid; grid-template-columns: 44px minmax(0, 1fr); flex: 1; min-height: 0; margin-top: 4px; }
+.pt-names { display: grid; grid-template-rows: 20px 28px repeat(3, 32px); gap: 6px; align-content: start; align-items: center; color: var(--color-muted); }
+.pt-scroll { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+.pt-tracks { grid-template-rows: 20px 28px repeat(3, 32px); min-width: 100%; }
+.pt-tracks > .sd-ruler { position: relative; }
+.pt-tracks > .sd-lane { position: relative; }
+.pt-scenes { display: flex; height: 28px; }
+.pt-scene { position: relative; flex: none; height: 28px; }
+.pt-scene > .sd-cel { width: 100%; line-height: 28px; font-weight: 500; text-align: left; cursor: grab; }
+.pt-scene > .sd-cel:active { cursor: grabbing; }
+.pt-scene em { margin-right: 8px; opacity: .6; font-style: normal; }
+.pt-scene small { margin-left: 10px; font-size: 12px; font-weight: 400; opacity: .6; }
+.pt-scene[data-late] > .sd-cel > span { color: var(--color-warning); }
+/* 所在的场只提亮一点，纯白留给选中的那一样 */
+.pt-scene > .sd-cel:not([data-on]) { background-color: var(--dot-dim); color: var(--color-muted); }
+.sd-tracks .pt-scene > .sd-cel[data-on]:not(.sd-shot), .sd-tracks .pt-scene > .sd-cel[data-on]:not(.sd-shot):hover { background-color: var(--dot-lit); color: var(--color-ink); }
+.pt-script { background: none; }
+.pt-script > .sd-cel { text-align: left; }
+.pt-script > .sd-cel[data-kind=wait]:not([data-on]) { background-color: var(--dot-dim); color: var(--color-muted); }
+.pt-script > .sd-cel[data-kind=wait] { padding: 0 10px 0 6px; }
+.pt-script > .sd-cel[data-host] { box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+.pt-script > .sd-cel[data-live]:not([data-on]) { background-color: var(--color-control); box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+.pt-script > .sd-cel[data-marked]::after { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--color-warning); }
+.pt-script > .sd-cel [data-tight] { visibility: hidden; }
+.pt-script i { position: absolute; top: 0; right: 0; bottom: 0; width: 8px; cursor: ew-resize; touch-action: none; }
+.pt-script i::after { content: ""; position: absolute; top: 9px; right: 3px; bottom: 9px; width: 2px; border-radius: 1px; background: currentColor; opacity: .55; }
+.pt-script i:hover::after { opacity: 1; }
+/* 竖线整条都能抓，顶上的小帽是把手 */
+.pt-head { position: absolute; z-index: 5; top: 4px; bottom: 0; left: var(--x, 0); width: 9px; margin-left: -4.5px; cursor: ew-resize; touch-action: none; }
+.pt-head::before { content: ""; position: absolute; top: 10px; bottom: 0; left: 50%; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-glow-hot); box-shadow: 0 0 10px 1px var(--color-glow); }
+.pt-head::after { content: ""; position: absolute; top: 2px; left: 50%; width: 10px; height: 14px; margin-left: -5px; border-radius: 3px 3px 5px 5px; background: var(--color-glow-hot); }
+/* 镜头一帧一帧自己算，不用再补过渡 */
+.sd-studio[data-mode="post"] .sd-stage iframe { transition: none; }
+.sd-stage .pt-veil { position: absolute; inset: 0; visibility: hidden; pointer-events: none; transition: none; }
+.pt-words p { margin: 0; color: var(--color-ink); line-height: 20px; }
+.sd-studio .pt-hand { gap: 10px; padding: 0 4px 0 14px; font-size: 13px; }
+.pt-hand b { font-weight: 600; }
+:root:has(.sd-studio[data-mode="post"]) .toast { bottom: 280px; }
+/* 场名跟着左边走，长的一场滚到中间也知道是哪一场 */
+.pt-scene > .sd-cel { overflow: clip; }
+.pt-scene > .sd-cel > span { position: sticky; left: 8px; width: fit-content; max-width: 100%; }
+.sd-studio .pt-film { position: absolute; inset: 0; transform-origin: 0 0; visibility: hidden; pointer-events: none; }
+.pt-wait { position: absolute; left: 50%; bottom: 24px; translate: -50% 0; padding: 8px 14px; border-radius: 10px; background: rgb(0 0 0 / .72); color: #fff; white-space: nowrap; }
+/* 导出时在后台演的那台：要占着地方才画得出来 */
+.ex-stage { position: fixed; z-index: -1; top: 0; left: 0; border: 0; opacity: 0; pointer-events: none; }

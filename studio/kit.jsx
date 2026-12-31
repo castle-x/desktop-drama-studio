@@ -8,7 +8,7 @@ import HighlightGroup from './ui/HighlightGroup'
 import { Pop, PopLayer } from './ui/Pop'
 import { within } from './ui/popFloat'
 import { DotsThree } from './ui/icons'
-import { FullScreenIcon, NextIcon, PreviousIcon, UserGroupIcon } from '@hugeicons/core-free-icons'
+import { FullScreenIcon, NextIcon, PreviousIcon, SearchAddIcon, SearchMinusIcon, UserGroupIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 export { MotionConfig, Reorder, useDragControls } from 'framer-motion'
 export { useTooltips } from './ui/tooltip'
@@ -24,7 +24,7 @@ export { Keys } from './ui/Keys'
 export * from './ui/icons'
 export { HighlightGroup, Pop, PopLayer, within }
 const more = icon => ({ size = 20, ...rest }) => <HugeiconsIcon icon={icon} size={size} strokeWidth={1.5} {...rest} />
-export const Users = more(UserGroupIcon), Next = more(NextIcon), Previous = more(PreviousIcon), FullScreen = more(FullScreenIcon)
+export const Users = more(UserGroupIcon), Next = more(NextIcon), Previous = more(PreviousIcon), FullScreen = more(FullScreenIcon), ZoomIn = more(SearchAddIcon), ZoomOut = more(SearchMinusIcon)
 
 /** 条目可以带 note（行尾的小字）和 side（行尾的小按钮，点了菜单不收起） */
 export function MoreMenu({ label, items, icon: Icon = DotsThree, text, size = text ? 18 : 16, hint, className = 'canvas-panel-icon', placement, onClose }) {

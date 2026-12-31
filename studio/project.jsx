@@ -11,16 +11,14 @@ import { secs } from './script'
 import { media } from './api'
 import { cover } from './home'
 import { aimed, CopyNotes, noted, NoteBar, NoteHere, Pins, prompts, useNotes } from './notes'
+import { handOf } from './post'
 import { remote } from './remote'
 import { Field, Moving, Tools } from './parts'
 import { reel } from './watch'
 
-const shot = e => e.scenes.filter(s => s.pick).length
-const status = e => e.out ? '已成片' : !e.scenes.length ? '待写' : shot(e) === e.scenes.length ? '待导出' : shot(e) ? `已拍 ${shot(e)}/${e.scenes.length} 场` : e.scenes.some(s => s.lines.length) ? '待拍摄' : '待写'
-const length = (e, { total }) => e.scenes.reduce((sum, s) => sum + total(s), 0)
-
-// 都拍好了就写真实长度，没拍完按剧本估
-const filmed = e => e.scenes.reduce((sum, s) => sum + total(s.takes.find(t => t.id === s.pick).clips), 0) / 30
+const status = e => e.out ? '已成片' : e.scenes.some(s => s.lines.length || s.pick) ? '待导出' : '待写'
+// 演过的句子按实际演了多久，没演过的估
+const length = (e, { seconds }) => e.scenes.reduce((sum, s) => { const hand = handOf(s); return sum + (hand ? total(hand.clips) / 30 : s.lines.reduce((n, l) => n + (l.do === 'sfx' ? 0 : l.sec ?? e.took?.[l.id]?.[0] ?? seconds(l)), 0)) }, 0)
 const shown = e => e.scenes.map(s => s.takes.find(t => t.id === s.pick)).find(Boolean)
 function Cover({ e, project }) {
   const { name, short } = lang(project)
@@ -51,7 +49,7 @@ export function Project({ project, tools, open, add, say, setPlace, help, settin
     </aside>
     <header className="shell-top pj-top">
       {notes.on && tab === 'outline' ? <div className="shell-top-tools"><NoteBar hint="点要改的地方" className="bar-group" /></div> : <div className="shell-top-tools">{tab === 'outline' && notes.list.length > 0 && <div className="bar-group nt-bar"><CopyNotes /></div>}{tab === 'episodes' && list.length > 0 && <FilterToolbar label="筛选"><ToolbarSearch value={query} onChange={setQuery} label="搜索剧本" clearLabel="清除" /></FilterToolbar>}<Tools help={help} settings={settings} className="sd-round" />
-        {list.length > 0 && <button type="button" className="sd-round pj-watch" data-help="watch" aria-disabled={!ready || undefined} data-hint={ready ? '从第一集连着放到最后' : '还没有拍好的场'} onClick={() => { if (ready) watch(project) }}><Play size={16} weight="fill" aria-hidden="true" />看成片</button>}
+        {list.length > 0 && <button type="button" className="sd-round pj-watch" data-help="watch" aria-disabled={!ready || undefined} data-hint={ready ? '从第一集连着放到最后' : '还没有导出过'} onClick={() => { if (ready) watch(project) }}><Play size={16} weight="fill" aria-hidden="true" />看成片</button>}
         <button type="button" className="sd-primary" data-help="new-episode" onClick={add}><Plus size={16} aria-hidden="true" />新建分集</button></div>}
     </header>
     {tab === 'outline' ? <Outline project={project} tools={tools} say={say} open={open} /> : <main className="sd-main ls ep" ref={grid}>
@@ -60,8 +58,8 @@ export function Project({ project, tools, open, add, say, setPlace, help, settin
           <div className="wk-cover" data-loaded="" data-tall={systems[project.system].touch || undefined}>{film}<Cover e={e} project={project} /><button type="button" className="wk-open" data-no-tip="" aria-label={`打开第 ${i + 1} 集 ${e.name}`} onClick={() => open(project.id, e.id)} /></div>
           <div className="wk-info">
             {naming === e.id ? <span className="sd-naming"><RenameField value={e.name} label="分集名" saveLabel="保存" maxLength={30} onSave={name => tools.change(e.id, o => ({ ...o, name }))} onClose={() => setNaming('')} /></span>
-              : <span className="wk-text" onClick={() => open(project.id, e.id)}><b><em className="tabular-nums">{i + 1}</em>{e.name}</b>{e.about && <span className="ls-about">{e.about}</span>}<span className="sd-meta">{length(e, words) > 0 && <span className="tabular-nums">{shot(e) === e.scenes.length ? secs(filmed(e)) : `约 ${secs(length(e, words))}`}</span>}<span className="history-pill" data-done={e.out ? '' : undefined}>{status(e)}</span></span></span>}
-            <MoreMenu label="更多" items={[{ label: '从这一集看', icon: Play, off: e.scenes.some(s => s.takes.some(t => t.id === s.pick && t.state === 'ready')) ? '' : '这一集还没有拍好的场', run: () => watch(project, e.id) }, { label: '重命名', icon: PencilSimple, run: () => setNaming(e.id) }, { label: '创建副本', icon: CopyPlus, run: () => tools.insert({ ...e, id: uid('e'), rev: 0, name: e.name + ' 副本', out: undefined, scenes: e.scenes.map(s => ({ ...s, takes: [], pick: null })) }, i + 1) }, { label: '上移', icon: ArrowUp, run: () => slide(e.id, i - 1) }, { label: '下移', icon: ArrowDown, run: () => slide(e.id, i + 1) }, '-', { label: '删除分集', icon: Trash, danger: true, run: () => remove(e) }]} />
+              : <span className="wk-text" onClick={() => open(project.id, e.id)}><b><em className="tabular-nums">{i + 1}</em>{e.name}</b>{e.about && <span className="ls-about">{e.about}</span>}<span className="sd-meta">{length(e, words) > 0 && <span className="tabular-nums">{`约 ${secs(length(e, words))}`}</span>}<span className="history-pill" data-done={e.out ? '' : undefined}>{status(e)}</span></span></span>}
+            <MoreMenu label="更多" items={[{ label: '从这一集看', icon: Play, off: e.scenes.some(s => s.takes.some(t => t.id === s.pick && t.state === 'ready')) ? '' : '这一集还没有导出过', run: () => watch(project, e.id) }, { label: '重命名', icon: PencilSimple, run: () => setNaming(e.id) }, { label: '创建副本', icon: CopyPlus, run: () => tools.insert({ ...e, id: uid('e'), rev: 0, name: e.name + ' 副本', out: undefined, scenes: e.scenes.map(s => ({ ...s, takes: [], pick: null })) }, i + 1) }, { label: '上移', icon: ArrowUp, run: () => slide(e.id, i - 1) }, { label: '下移', icon: ArrowDown, run: () => slide(e.id, i + 1) }, '-', { label: '删除分集', icon: Trash, danger: true, run: () => remove(e) }]} />
           </div>
         </>}</Moving>
       </motion.article>)}</div> : query ? <div className="empty-state"><MagnifyingGlass size={28} aria-hidden="true" /><p>没有找到分集</p></div> : <div className="empty-state"><p>还没有分集</p><button type="button" className="sd-primary" onClick={() => setTab('outline')}>写大纲</button></div>}

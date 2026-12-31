@@ -62,9 +62,9 @@ export default function notes(el, kit) {
     const at = (selector) => e.target.closest(selector);
     if (at('[data-note]')) edit(all[at('[data-note]').dataset.note]);
     else if (at('.ios-new')) create();
-    else if (at('.ios-done')) el.querySelector('textarea:focus')?.blur();
+    else if (at('.ios-done')) el.contains(document.activeElement) && document.activeElement.blur();
     else if (at('.ios-back')) {
-      el.querySelector('textarea:focus')?.blur();
+      el.contains(document.activeElement) && document.activeElement.blur();
       keep();
       open = null;
       view.back(list);

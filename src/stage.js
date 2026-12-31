@@ -2,7 +2,8 @@
 // 用哪个系统写在地址里（stage.html?system=macos）。系统自己的外壳和应用在 src/systems/ 和 src/apps/。
 // perform 是命令层：一句剧本对应一串真的鼠标和键盘事件，手动、照剧本、AI 看起来像同一个人在用。
 import * as time from './time.js';
-import { context, desktopMix, quiet } from './audio.js';
+import { backstage } from './backstage.js';
+import { context, desktopMix, monitorMix, quiet } from './audio.js';
 import { build, record, snapshot } from './recorder.js';
 import { box, createHand, shown, Stopped } from './systems/hand.js';
 import { systems } from './systems/index.js';
@@ -137,6 +138,13 @@ const stage = {
     build: build(),
     states: [[0, world.scripted && !system.touch ? hand.at().map(Math.round) : [-40, -40], [0, 0, snapshot(root, false, hand.over())]]],
   }),
+  /** 停着的时候往前走，走到 done() 为真再停住 */
+  async advance(done) {
+    quiet.on = true;
+    await time.advance(done);
+  },
+  /** 现在这一帧的样子，倒回去重演时先盖在上面 */
+  photo: () => ({ root: root.cloneNode(false).outerHTML, html: snapshot(root, false, hand.over()), hand: cursor.outerHTML }),
   theme: (name) => (document.documentElement.dataset.theme = name),
 };
 // 人用鼠标的时候记住位置，轮到剧本时从那里接着走
@@ -144,6 +152,7 @@ document.addEventListener('pointermove', (e) => {
   if (e.isTrusted && !world.scripted) hand.put([e.clientX, e.clientY]);
 });
 stage.actor(null);
+if (backstage) for (const mix of [desktopMix, monitorMix]) mix.disconnect(context.destination);
 // 样式到齐了再开工，外壳要量尺寸
 const [first] = document.querySelectorAll('link');
 await Promise.all(

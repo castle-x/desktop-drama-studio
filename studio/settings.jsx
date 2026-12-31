@@ -1,3 +1,4 @@
+import { handOf } from './post'
 import { useEffect, useRef, useState } from 'react'
 import { get, post } from './api'
 import { Mark } from './brand'
@@ -29,12 +30,12 @@ function Agents({ say, changed }) {
 function Device({ project, tools }) {
   const { missing } = lang(project), system = systems[project.system], lines = project.episodes.flatMap(e => e.scenes.flatMap(s => s.lines)), picked = project.apps ?? Object.keys(system.apps)
   const lost = lines.filter(l => l.do !== 'free' && missing(l)).length, [show, setShow] = useState('')
-  const size = sizeOf(project.system, project.ratio), other = project.episodes.flatMap(e => e.scenes.map(s => s.takes.find(t => t.id === s.pick))).filter(t => t && t.width * size.h !== t.height * size.w).length
+  const size = sizeOf(project.system, project.ratio), other = project.episodes.flatMap(e => e.scenes.map(handOf)).filter(t => t && t.width * size.h !== t.height * size.w).length
   return <>
     <div className="set-title"><h3>系统</h3></div>
     <div className="set-line"><img src={'../' + system.icon} alt="" width="28" height="28" /><div><b>{system.version}</b><small>{system.note}</small></div>
       <SelectMenu label="系统" value={project.system} options={Object.values(systems).map(s => ({ value: s.id, label: s.name }))} disabled={lines.length > 0} hint={lines.length ? '已经写了剧本，换系统动作会对不上' : undefined} onChange={id => tools.set({ system: id, apps: Object.keys(systems[id].apps) })} /></div>
-    <div className="set-line"><div><b>画面比例</b><small>{other ? `有 ${other} 场录的是别的比例，重录后才会变` : '录制和导出都用它'}</small></div><SelectMenu label="画面比例" value={size.name} options={ratios(project.system)} onChange={ratio => tools.set({ ratio })} /></div>
+    <div className="set-line"><div><b>画面比例</b><small>{other ? `有 ${other} 场手动录的是别的比例，重录后才会变` : '播放和导出都用它'}</small></div><SelectMenu label="画面比例" value={size.name} options={ratios(project.system)} onChange={ratio => tools.set({ ratio })} /></div>
     <div className="set-line"><div><b>故事发生在哪一年</b><small>新的场次从这一年开始</small></div><YearInput value={project.year} onChange={year => { if (year !== project.year) tools.set({ year }) }} /></div>
     <div className="set-title"><h3>应用</h3></div>
     {lost > 0 && <p className="set-late">剧本里有 {lost} 句用到没选的应用，演不了</p>}

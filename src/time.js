@@ -12,11 +12,13 @@ const STEP = 40, // 快进时每一步走多少毫秒
 let mode = 'run', // run 正常，hold 停住，skip 快进
   base = real.now(),
   from = base,
-  serial = 1;
+  serial = 1,
+  turn = 0; // 换一次状态加一，旧的循环看到变了就收手
 const timers = new Map(),
   frames = new Map(),
   playing = new Set();
-let frozen = [],
+let holding = false,
+  frozen = [],
   paused = [];
 
 export const now = () => (mode === 'run' ? base + real.now() - from : base);
@@ -87,6 +89,7 @@ function change(next) {
   base = now();
   from = real.now();
   mode = next;
+  turn++;
   for (const t of timers.values()) real.clear(t.real);
   for (const f of frames.values()) real.unframe(f.real);
   if (mode === 'run') {
@@ -104,14 +107,20 @@ const finish = () => {
       // 一直循环的动画没有结尾
     }
 };
+const next = new MessageChannel(),
+  waits = [];
+next.port1.onmessage = () => waits.shift()?.();
+const breath = () => new Promise((done) => (waits.push(done), next.port2.postMessage(0)));
+function step() {
+  base += STEP;
+  for (const [id, f] of [...frames]) if (frames.delete(id)) call(f.f, base);
+  for (const [id] of [...timers].filter(([, t]) => t.due <= base).sort((a, b) => a[1].due - b[1].due)) ring(id);
+}
 async function pump() {
-  const next = new MessageChannel(),
-    turn = () => new Promise((done) => ((next.port1.onmessage = done), next.port2.postMessage(0)));
-  for (let n = 1; mode === 'skip'; n++) {
-    base += STEP;
-    for (const [id, f] of [...frames]) if (frames.delete(id)) call(f.f, base);
-    for (const [id] of [...timers].filter(([, t]) => t.due <= base).sort((a, b) => a[1].due - b[1].due)) ring(id);
-    if (n % SETTLE) await turn();
+  const mine = turn;
+  for (let n = 1; mode === 'skip' && mine === turn; n++) {
+    step();
+    if (n % SETTLE) await breath();
     else {
       finish();
       await painted();
@@ -134,7 +143,50 @@ export function hold() {
   frozen = document.getAnimations().filter((a) => a.playState === 'running');
   for (const a of frozen) a.pause();
   paused = [...playing].filter((el) => !el.paused);
+  holding = true;
   for (const el of paused) el.pause();
+  holding = false;
+}
+const stopSound = HTMLMediaElement.prototype.pause;
+HTMLMediaElement.prototype.pause = function () {
+  if (mode !== 'run' && !holding) paused = paused.filter((el) => el !== this);
+  return stopSound.call(this);
+};
+/** 停着的时候往前走，走到 done() 为真再停住。动画跟着走同样长，不直接跳到结尾 */
+export async function advance(done) {
+  if (mode !== 'hold') return;
+  change('skip');
+  const mine = turn;
+  let gone = 0;
+  const songs = [...paused],
+    sync = () => {
+      for (const el of songs) if (paused.includes(el)) el.currentTime += gone / 1000;
+      gone = 0;
+    };
+  // 歌只是跟着停住，播放器不该显示成「暂停」
+  for (const el of songs) Object.defineProperty(el, 'paused', { configurable: true, get: () => !paused.includes(el) });
+  for (let n = 1; mine === turn && !done(); n++) {
+    step();
+    gone += STEP;
+    for (const a of document.getAnimations()) if (a.playState === 'running') (a.pause(), frozen.push(a));
+    frozen = frozen.filter((a) => {
+      try {
+        if (a.currentTime + STEP < a.effect.getComputedTiming().endTime) return ((a.currentTime += STEP), true);
+        a.finish();
+      } catch {
+        // 元素已经不在了
+      }
+      return false;
+    });
+    if (n % 12) await breath();
+    else {
+      if (gone > 900) sync();
+      await painted();
+    }
+  }
+  if (mine === turn) (sync(), await painted());
+  for (const el of songs) delete el.paused;
+  if (mine === turn) change('hold');
 }
 /** 快进。关掉时等画面落定再返回 */
 export async function skip(on) {

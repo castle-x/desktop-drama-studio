@@ -26,7 +26,7 @@ export function Home({ list, home, open, say, make, setPlace, help, settings, wa
       <div className="wk-info">
         {naming === p.id ? <span className="sd-naming"><RenameField value={p.name} label="项目名" saveLabel="保存" maxLength={30} onSave={name => home.rename(p.id, name)} onClose={() => setNaming('')} /></span>
           : <span className="wk-text" onClick={() => open(p.id)}><b>{p.name}</b>{p.story && <span className="ls-about">{p.story}</span>}<span className="sd-meta"><span className="tabular-nums">{p.year} 年</span><span>{systems[p.system].name}</span><span>{p.episodes.length ? `${p.episodes.length} 集` : '还没有分集'}</span>{p.ai && <span>剧本由 AI 生成</span>}</span></span>}
-        <MoreMenu label="更多" items={[{ label: '看成片', icon: Play, off: reel(p).length ? '' : '还没有拍好的场', run: () => watch(p) }, { label: '重命名', icon: PencilSimple, run: () => setNaming(p.id) }, '-', { label: '删除项目', icon: Trash, danger: true, run: () => remove(p) }]} />
+        <MoreMenu label="更多" items={[{ label: '看成片', icon: Play, off: reel(p).length ? '' : '还没有导出过', run: () => watch(p) }, { label: '重命名', icon: PencilSimple, run: () => setNaming(p.id) }, '-', { label: '删除项目', icon: Trash, danger: true, run: () => remove(p) }]} />
       </div></>}</Moving>)}</div> : <div className="empty-state"><MagnifyingGlass size={28} aria-hidden="true" /><p>{query ? '没有找到项目' : '还没有项目'}</p></div>}</main>
   </div>
 }

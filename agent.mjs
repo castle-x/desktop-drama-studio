@@ -4,7 +4,6 @@ import { createInterface } from 'node:readline';
 import { grammar } from './src/actions.js';
 import { agents, connectPrompt } from './src/connect.js';
 import { effectOf, effects, VOLUME } from './src/effects.js';
-import { motionPlan, retime, retimeEffects } from './src/motion.js';
 import { chosen, systems } from './src/systems/index.js';
 import { clip } from './clip.mjs';
 
@@ -39,8 +38,8 @@ async function find({ project, episode, scene }) {
   return { p, e, s, words: grammar({ system: p.system, apps: p.apps, people: p.characters }) };
 }
 const saveEpisode = (p, e, patch = {}) => {
-  const { name, about, scenes } = { ...e, ...patch };
-  return call(`episodes/${p.id}/${e.id}`, { base: e.rev ?? 0, episode: { name, about, scenes: scenes.map(({ takes, ...s }) => s) } });
+  const { name, about, scenes, post, took } = { ...e, ...patch };
+  return call(`episodes/${p.id}/${e.id}`, { base: e.rev ?? 0, episode: { name, about, post, took, scenes: scenes.map(({ takes, ...s }) => s) } });
 };
 const saveProject = (p, patch) => {
   const { name, year, system, ratio, apps, story, rules, characters, episodes } = { ...p, ...patch };
@@ -54,14 +53,14 @@ function parse(words, texts) {
 const whole = (words, scenes) => scenes.map((s, i) => ({
   number: i + 1, id: s.id, name: s.name, clock: s.world?.clock, open: s.open, about_seconds: Math.round(words.total(s)),
   lines: s.lines.map((l) => ({ id: l.id, text: words.write(l), ...(words.missing(l) && { cannot_play: l.do === 'free' ? '还没有这个动作，播放时跳过' : '没有选用会做这件事的应用，播放时跳过' }) })),
-  takes: s.takes.map((t) => ({ id: t.id, by: t.by, at: t.at, seconds: +(t.frames / 30).toFixed(1), state: t.state, used: t.id === s.pick })),
+  takes: s.takes.map((t) => ({ id: t.id, by: t.by, at: t.at, seconds: +(t.frames / 30).toFixed(1), state: t.state, used: t.id === s.manual })),
 }));
 const howto = (words) => ({
   system: words.system.version,
   apps: words.apps.map(words.appName),
   people: words.others.map((p) => p.name),
   groups: words.groups.map((p) => p.name),
-  writing: words.actions.map((a) => a.do === 'sfx' ? `音效：音效 嗡（可用：${effects.map((e) => e.name).join('、')}；后面可加音量 轻、中、响 或 30%，默认中。照剧本录制时带进剪辑，不占时间）` : `${a.label}：${a.fill.trim()}${/[：>\s]$/.test(a.fill) || ['browse'].includes(a.do) ? '…' : ''}`),
+  writing: words.actions.map((a) => a.do === 'sfx' ? `音效：音效 嗡（可用：${effects.map((e) => e.name).join('、')}；后面可加音量 轻、中、响 或 30%，默认中。后期和成片里都有，不占时间）` : `${a.label}：${a.fill.trim()}${/[：>\s]$/.test(a.fill) || ['browse'].includes(a.do) ? '…' : ''}`),
   note: '一行一句。认不出的写法原样留在剧本里，标成「演不了」，播放时跳过。用户只看不演，能写成动作的都写成动作，写不成的告诉用户缺什么。',
 });
 const when = (text) => {
@@ -126,57 +125,34 @@ const tools = {
   open_scene: ['在工作台里打开一场，设备回到这一场的开头', S, ['project', 'episode', 'scene'], async (a) => { const { p, e, s } = await find(a); return desk('open', { project: p.id, episode: e.id, scene: s.id }); }],
   read_screen: ['看模拟的设备现在的样子：打开的窗口、聊天记录、命令行文字，和一张截图', {}, [], async () => { const { still, ...rest } = await desk('screen'); return [{ type: 'text', text: JSON.stringify(rest, null, 1) }, { type: 'image', data: await call('still', still), mimeType: 'image/jpeg' }]; }],
   perform: ['在打开着的那一场里演几句，像真人一样移动鼠标、打字。别人的话也由你写出来。写法见 read_outline', { lines: { ...many('一行一句'), minItems: 1 }, write: { type: 'boolean', description: '同时写进这一场的剧本末尾' } }, ['lines'], ({ lines, write }) => desk('perform', { lines, write }, 600)],
-  play_scene: ['照剧本演一场；record 为 true 时从头录到尾并存成一条录制。scene 填 all 就整集连着演，按场切开。演不了的句子会跳过，在 cannot_play 里列出来', { ...E, scene: { ...S.scene, description: S.scene.description + '；all 是整集' }, record: { type: 'boolean' }, from: { type: 'integer', description: '从第几句接着演（从 0 数），设备不回到开头' } }, ['project', 'episode', 'scene'], async (a) => { const all = a.scene === 'all', { p, e, s } = await find(all ? { ...a, scene: undefined } : a); return desk('play', { project: p.id, episode: e.id, scene: all ? 'all' : s.id, record: a.record, from: a.from }, 900); }],
+  play_scene: ['照剧本演一场，scene 填 all 就整集连着演。演不了的句子会跳过，在 cannot_play 里列出来', { ...E, scene: { ...S.scene, description: S.scene.description + '；all 是整集' }, from: { type: 'integer', description: '从第几句接着演（从 0 数），设备不回到开头' } }, ['project', 'episode', 'scene'], async (a) => { const all = a.scene === 'all', { p, e, s } = await find(all ? { ...a, scene: undefined } : a); return desk('play', { project: p.id, episode: e.id, scene: all ? 'all' : s.id, from: a.from }, 900); }],
   start_recording: ['开始录制现在的画面。之后用 perform 演，演完用 stop_recording', {}, [], () => desk('start')],
-  stop_recording: ['停止录制，存进这一场', {}, [], () => desk('stop', {}, 180)],
-  pick_take: ['选这一场的成片用哪条录制', { ...S, take: str('录制编号') }, ['project', 'episode', 'scene', 'take'], async (a) => { const { p, e, s } = await find(a); if (!s.takes.some((t) => t.id === a.take)) throw Error('这一场没有这条录制'); await saveEpisode(p, e, { scenes: e.scenes.map((x) => (x === s ? { ...x, pick: a.take } : x)) }); return { used: a.take }; }],
-  read_cut: ['看一条录制现在怎么剪：保留哪几段、快慢、镜头推近、音效。时间都是秒', { ...S, take: str('录制编号，不填就是选中的那条') }, ['project', 'episode', 'scene'], async (a) => cutOf((await takeOf(a)).full)],
-  edit_cut: ['剪一条录制，只传要改的部分。clips 是保留的片段，按先后列，from 和 to 是原录制里的秒，speed 是快慢；shots 是镜头推近，start 和 end 是剪完以后的秒，zoom 是放大几倍，x 和 y 是画面中心，follow 让镜头跟着指针；effects 是叠上去的音效，at 是剪完以后第几秒响，volume 是 0 到 1，填了就整份换掉', {
-    ...S, take: str('录制编号，不填就是选中的那条'),
-    clips: { type: 'array', items: { type: 'object', properties: { from: { type: 'number' }, to: { type: 'number' }, speed: { type: 'number', minimum: 0.25, maximum: 8 } }, required: ['from', 'to'] } },
-    shots: { type: 'array', items: { type: 'object', properties: { start: { type: 'number' }, end: { type: 'number' }, zoom: { type: 'number', minimum: 1, maximum: 3 }, x: { type: 'number' }, y: { type: 'number' }, follow: { type: 'boolean' } }, required: ['start', 'end', 'zoom'] } },
-    effects: { type: 'array', items: { type: 'object', properties: { name: { type: 'string', enum: effects.map((e) => e.name) }, at: { type: 'number', minimum: 0 }, volume: { type: 'number', exclusiveMinimum: 0, maximum: 1 } }, required: ['name', 'at'] } },
-  }, ['project', 'episode', 'scene'], async (a) => {
-    const { p, e, full } = await takeOf(a), f = (s) => Math.round(s * 30);
-    const clips = a.clips?.map((c) => [Math.max(0, f(c.from)), Math.min(full.frames, f(c.to)), c.speed ?? 1]) ?? full.clips;
-    if (!clips.length || clips.some(([x, y], i) => y <= x || (i && x < clips[i - 1][1]))) throw Error('片段要按先后排，不能重叠');
-    const long = clips.reduce((sum, [x, y, v]) => sum + Math.max(1, Math.round((y - x) / v)), 0);
-    const shots = a.shots?.map((s) => ({ a: Math.max(0, f(s.start)), b: Math.min(long, f(s.end)), z: s.zoom, x: s.x ?? full.width / 2, y: s.y ?? full.height / 2, ramp: 11, follow: Boolean(s.follow) })).sort((x, y) => x.a - y.a) ?? retime(full.motion.shots, full.clips, clips);
-    if (shots.some((s, i) => s.b - s.a < 3 || (i && s.a < shots[i - 1].b))) throw Error('镜头太短，或者互相重叠');
-    const sounds = a.effects?.map((x) => ({ id: effects.find((e) => e.name === x.name)?.id, at: f(x.at), volume: x.volume ?? VOLUME })) ?? retimeEffects(full.effects ?? [], full.clips, clips);
-    if (sounds.some((x) => !x.id)) throw Error('没有这个音效，可用的有：' + effects.map((e) => e.name).join('、'));
-    if (sounds.some((x) => x.at < 0 || x.at >= long)) throw Error('音效的时间超出了这一条');
-    const edit = { clips, motion: { ...full.motion, shots }, effects: sounds };
-    await call(`takes/${p.id}/${e.id}/${full.id}/edit`, edit);
-    return cutOf({ ...full, ...edit });
+  stop_recording: ['停止录制。这一场在后期和成片里就改用刚录的画面，不再照剧本演', {}, [], () => desk('stop', {}, 180)],
+  pick_take: ['这一场用手动录的哪一条；take 不填就改回照剧本演', { ...S, take: str('录制编号') }, ['project', 'episode', 'scene'], async (a) => { const { p, e, s } = await find(a); if (a.take && !s.takes.some((t) => t.id === a.take)) throw Error('这一场没有这条录制'); await saveEpisode(p, e, { scenes: e.scenes.map((x) => (x === s ? { ...x, manual: a.take } : x)) }); return { used: a.take ?? '照剧本' }; }],
+  read_post: ['看一集的后期：缩放和音效。每一处都跟着剧本里的一句走，after 是那句开始后第几秒。剧本里写的「特写」「音效」不在这里，去剧本里改', E, ['project', 'episode'], async (a) => postOf((await find(a)).e)],
+  edit_post: ['改一集的后期，只传要改的部分，填了就整份换掉。zooms 是镜头推近：line 是剧本里那句的编号，after 是那句开始后第几秒，seconds 是多长，zoom 是放大几倍，不填 x 和 y 就跟着鼠标；effects 是音效，volume 是 0 到 1；clicks 是要不要点击光圈', {
+    ...E,
+    zooms: { type: 'array', items: { type: 'object', properties: { line: { type: 'string' }, after: { type: 'number', minimum: 0 }, seconds: { type: 'number', minimum: 0.3 }, zoom: { type: 'number', minimum: 1, maximum: 3 }, x: { type: 'number' }, y: { type: 'number' } }, required: ['line', 'seconds', 'zoom'] } },
+    effects: { type: 'array', items: { type: 'object', properties: { line: { type: 'string' }, after: { type: 'number', minimum: 0 }, name: { type: 'string', enum: effects.map((e) => e.name) }, volume: { type: 'number', exclusiveMinimum: 0, maximum: 1 } }, required: ['line', 'name'] } },
+    clicks: { type: 'boolean' },
+  }, ['project', 'episode'], async (a) => {
+    const { p, e } = await find(a), old = e.post ?? { shots: [], effects: [], pulse: true }, known = new Set(e.scenes.flatMap((s) => [...s.lines.map((l) => l.id), 'm-' + s.id]));
+    const lost = [...(a.zooms ?? []), ...(a.effects ?? [])].find((x) => !known.has(x.line));
+    if (lost) throw Error(`剧本里没有编号是 ${lost.line} 的句子，先用 read_script 看`);
+    const post = {
+      shots: a.zooms?.map((s) => { const still = s.x !== undefined && s.y !== undefined; return { id: uid('z'), line: s.line, off: s.after ?? 0, sec: s.seconds, z: s.zoom, ramp: 11, follow: !still, ...(still && { x: s.x, y: s.y }) }; }) ?? old.shots,
+      effects: a.effects?.map((x) => ({ id: uid('f'), line: x.line, off: x.after ?? 0, fx: effects.find((o) => o.name === x.name).id, volume: x.volume ?? VOLUME })) ?? old.effects,
+      pulse: a.clicks ?? old.pulse,
+    };
+    await saveEpisode(p, e, { post });
+    return postOf({ post });
   }],
-  export_episode: ['把选好的录制导出成 MP4，存进 renders 文件夹。不填 scene 就导出整集', S, ['project', 'episode'], async (a) => {
-    const { p, e, s } = await find(a), scenes = s ? [s] : e.scenes, missing = scenes.filter((x) => !x.pick);
-    if (missing.length) throw Error('还没录：' + missing.map((x) => x.name).join('、'));
-    const items = [];
-    for (const x of scenes) { const full = await call(`takes/${p.id}/${e.id}/${x.pick}`); items.push({ take: full.id, clips: full.clips, motion: motionPlan(full), effects: full.effects }); }
-    const { job } = await call('export', { project: p.id, episode: e.id, items, save: true, whole: !s, name: s ? `${e.name} ${s.name}` : e.name });
-    for (;;) {
-      const now = await call('exports/' + job);
-      if (now.state === 'failed') throw Error(now.error);
-      if (now.state === 'done') return { file: now.saved };
-      await new Promise((done) => setTimeout(done, 1000));
-    }
-  }],
+  export_episode: ['照剧本录下来，加上后期，导出成 MP4，存进 renders 文件夹。片子多长就要录多久，剧本没改过的场用上次录的。不填 scene 就导出整集', S, ['project', 'episode'], async (a) => { const { p, e, s } = await find(a); return desk('export', { project: p.id, episode: e.id, scene: s?.id }, 3600); }],
 };
-async function takeOf(a) {
-  const { p, e, s } = await find(a), id = a.take ?? s.pick;
-  if (!id || !s.takes.some((t) => t.id === id)) throw Error('这一场没有这条录制');
-  return { p, e, full: await call(`takes/${p.id}/${e.id}/${id}`) };
-}
-const sec = (f) => +(f / 30).toFixed(2);
-const cutOf = (t) => ({
-  take: t.id, seconds: sec(t.frames), size: [t.width, t.height],
-  clips: t.clips.map(([from, to, speed]) => ({ from: sec(from), to: sec(to), speed })),
-  shots: t.motion.shots.map((s) => ({ start: sec(s.a), end: sec(s.b), zoom: s.z, x: s.x, y: s.y, follow: s.follow })),
-  effects: (t.effects ?? []).map((e) => ({ name: effectOf(e.id).name, at: sec(e.at), volume: e.volume })),
-  lines: t.lines?.map((l) => ({ at: sec(l.at), text: l.text })),
-});
+const postOf = ({ post }) => post ? {
+  zooms: post.shots.map((s) => ({ line: s.line, after: s.off, seconds: s.sec, zoom: s.z, ...(!s.follow && { x: s.x, y: s.y }) })),
+  effects: post.effects.map((x) => ({ line: x.line, after: x.off, name: effectOf(x.fx).name, volume: x.volume })), clicks: post.pulse,
+} : { note: '还没动过，用的是自动缩放' };
 
 /** 参数和说明对不上就直说，不猜、不存半截内容 */
 const kinds = { string: (v) => typeof v === 'string', number: Number.isFinite, integer: Number.isInteger, boolean: (v) => typeof v === 'boolean', array: Array.isArray, object: (v) => v !== null && typeof v === 'object' && !Array.isArray(v) };
