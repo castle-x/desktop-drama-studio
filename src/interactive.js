@@ -5,6 +5,7 @@ import { mountPower } from './os/power.js';
 import { mountTray, monitors } from './os/tray.js';
 import { renderBootSequenceHTML } from './os/boot.js';
 import { mountConsole, cmdIcon, titleBar } from './apps/console.js';
+import { captureIcon, mountCapture } from './apps/capture.js';
 import { mountPlayer } from './apps/player.js';
 import { updateLog } from './apps/chatTools.js';
 import { createDisk, isImage } from './apps/disk.js';
@@ -69,6 +70,7 @@ const POSITIONS = {
   ooSingle: { x: 82, y: 42, z: 32 },
   explorer: { x: 110, y: 66, z: 34 },
   dialup: { x: 210, y: 120, z: 35 },
+  capture: { x: 250, y: 130, z: 36 },
 };
 // 一个应用有几个窗口时，主窗口写在最后
 export const WINDOWS = { ooPanel: ['ooLogin', 'ooSingle', 'ooGroup', 'ooPanel'], explorer: ['picture', 'explorer'] };
@@ -83,12 +85,14 @@ export function mountInteractiveDesktop(root, { people, ids }) {
   // 人和聊天记录。群的编号在旧剧本里写作 group
   const person = (id) => people.find((p) => p.id === id);
   const user = () => person('me')?.name || '我';
+  // Windows 的登录账户，不写就和主角同名
+  const account = () => world.account || user();
   const isGroup = (id) => id === 'group' || person(id)?.kind === 'group';
   const away = new Set(),
     talks = new Map(),
     drafts = new Map();
   let talking = null, // 单聊窗口里是谁
-    transfer = null, // 对方正发来的文件：{ from, name, size, got }，got 有了就是在收
+    transfer = null, // 正在传的文件：{ from, name, size, got, out }，got 有了就是在传，out 是发给对方的，from 总是对方
     recent = [];
   function contact(id) {
     const p = person(id),
@@ -108,7 +112,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     people
       .filter((p) => p.id !== 'me' && p.kind !== 'group' && !p.screen && !world.hide.includes(p.id))
       .map((p) => contact(p.id));
-  const mine = () => ({ name: user(), show: person('me')?.show, avatar: person('me')?.avatar || ooAssets.avatarMe });
+  const mine = () => ({ name: user(), show: person('me')?.show, sig: person('me')?.say, number: person('me')?.number, avatar: person('me')?.avatar || ooAssets.avatarMe });
   function group() {
     const g = people.find((p) => p.kind === 'group');
     return {
@@ -139,6 +143,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
 
   let zTop = 40,
     noteName = '无标题',
+    notePath = null, // 存在哪里，新开的一篇还没有
     pictureName = '',
     trayTimer,
     popupTimer,
@@ -160,6 +165,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     ie: () => ['Internet Explorer', img(iconIE)],
     cmd: () => ['命令提示符', cmdIcon],
     player: () => ['芊芊静听', img(asset('ttplayer/tt16.png'))],
+    capture: () => ['屏幕录像砖家', img(captureIcon, 14)],
     notepad: () => [`${noteName} - 记事本`, img(asset('xp/327(16x16).png'))],
   };
   const menuItems = {
@@ -169,6 +175,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     notepad: ['记事本', tasks.notepad()[1]],
     ooPanel: ['OO', img(ooAssets.desktopIcon)],
     explorer: ['我的文档', img(asset('xp/308(16x16).png'))],
+    capture: tasks.capture(),
   };
   const quick = { ie: ['Internet Explorer', iconIE], notepad: ['记事本', asset('xp/327(32x32).png')] };
   const picked = (items) => Object.entries(items).filter(([key]) => has(key));
@@ -189,7 +196,8 @@ export function mountInteractiveDesktop(root, { people, ids }) {
 
         <div class="xp-win" data-win="ie" data-part="IE 窗口" id="win-ie"></div>
         <div class="xp-win" data-win="cmd" data-part="命令提示符窗口" id="win-cmd"></div>
-        <div class="xp-win" data-win="notepad" data-part="记事本窗口" id="win-notepad">${titleBar(tasks.notepad()[1], '')}<textarea spellcheck="false" aria-label="记事本"></textarea></div>
+        <div class="xp-win" data-win="notepad" data-part="记事本窗口" id="win-notepad">${titleBar(tasks.notepad()[1], '')}<div class="exp-menubar"><div class="exp-menus"><span>文件(F)</span><span>编辑(E)</span><span>格式(O)</span><span>查看(V)</span><span>帮助(H)</span></div></div><textarea spellcheck="false" aria-label="记事本"></textarea></div>
+        <div class="xp-win" data-win="capture" data-part="屏幕录像砖家窗口" id="win-capture"></div>
         <div class="player" data-win="player" data-part="芊芊静听窗口" id="win-player"></div>
         <div id="start-menu" data-part="开始菜单" hidden><header></header>
          ${picked(menuItems)
@@ -201,6 +209,8 @@ export function mountInteractiveDesktop(root, { people, ids }) {
         <div class="xp-balloon" id="xp-balloon" data-part="托盘气泡" style="display:none;"></div>
         <div class="xp-context-menu" id="xp-ctx" data-part="右键菜单" style="display:none;"></div>
 
+        <div id="capture-edge" data-part="录制中的红线" hidden></div>
+        <div id="capture-bar" data-part="录屏工具栏" role="toolbar" aria-label="录屏" hidden></div>
         <div class="xp-taskbar" data-part="任务栏">
           <div class="xp-start-btn" id="xp-start-btn" data-part="开始按钮">${WIN_FLAG_SVG}<span>开始</span></div>
           <div class="quick-launch" data-part="快速启动" ${picked(quick).length ? '' : 'hidden'}>${picked(
@@ -213,6 +223,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
             .join('')}</div>
           <div class="taskbar-tasks" id="taskbar-tasks"></div>
           <div class="xp-tray" data-part="托盘">
+            <span id="tray-capture" data-part="录屏图标" title="正在录制，点一下停止" hidden><img src="${captureIcon}" width="16" height="16"/><i></i></span>
             <span id="tray-net" title="宽带连接 已连接上" hidden></span>${has('ooPanel') ? `<img id="tray-oo" src="${ooAssets.desktopIcon}" width="15" height="15" style="cursor:pointer"/>` : ''}
             <span class="xp-speaker"><img id="tray-sound" src="${asset('xp/690(16x16).png')}" width="15" height="15" style="cursor:pointer" title="音量"/></span>
             <span class="tray-clock" id="tray-clock"></span>
@@ -242,8 +253,8 @@ export function mountInteractiveDesktop(root, { people, ids }) {
 
   const disk = createDisk(
     () =>
-      person('me')
-        ?.name?.replace(/[\\/:*?"<>|]/g, '')
+      (world.account || person('me')?.name || '')
+        .replace(/[\\/:*?"<>|]/g, '')
         .trim() || 'Administrator',
     ids,
   );
@@ -259,7 +270,31 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     renderPanel,
     menuSound: () => play('xpMenu'),
   });
-  const resetConsole = mountConsole(winEls.cmd, launch, disk);
+  const capture = mountCapture(winEls.capture, $('#tray-capture'), $('#capture-edge'), $('#capture-bar'), disk, {
+    hide() {
+      play('xpMin');
+      windows.capture.min = true;
+      renderAll();
+    },
+    show() {
+      fullscreen(false);
+      play('xpRestore');
+      focusWin('capture');
+      renderAll();
+    },
+    kept: () => explorer.render(),
+    folder: () => openWin('explorer'),
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!['F2', 'F3'].includes(e.code) || !windows.capture.open) return;
+    e.preventDefault();
+    if (e.code === 'F3') capture.pause();
+    else capture.on() ? capture.stop() : capture.start();
+  });
+  const resetConsole = mountConsole(winEls.cmd, launch, disk, (name, text, path) => {
+    openNote(name, text, path);
+    openWin('notepad');
+  });
   const player =
     has('player') &&
     mountPlayer(
@@ -284,13 +319,33 @@ export function mountInteractiveDesktop(root, { people, ids }) {
   setInterval(tick, 1000);
 
   /** 记事本里换一篇：不给名字就是新开的一篇 */
-  function openNote(name = '无标题', text = '') {
+  function openNote(name = '无标题', text = '', path = null) {
     noteName = name;
+    notePath = path;
     note.value = text;
     note.setSelectionRange(0, 0);
     note.scrollTop = 0;
     winEls.notepad.querySelector('.xp-win-title-left span').textContent = tasks.notepad()[0];
   }
+  /** 存这一篇。as 为真，或者还没存过，就问存成什么名字 */
+  function saveNote(as) {
+    const keep = (path) => {
+      disk.put(path, note.value);
+      noteName = path.at(-1);
+      notePath = path;
+      explorer.render();
+      renderTaskbar();
+      winEls.notepad.querySelector('.xp-win-title-left span').textContent = tasks.notepad()[0];
+    };
+    play('key');
+    if (notePath && !as) return keep(notePath);
+    zip.save(notePath ? noteName : '*.txt', (name) => keep([...disk.docs(), name.includes('.') ? name : name + '.txt']));
+  }
+  note.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.code !== 'KeyS') return;
+    e.preventDefault();
+    saveNote();
+  });
   // 系统总带着记事本和看图的窗口，项目没选记事本也能打开文字文件
   function openFile(name, item, path) {
     if (item === null) return;
@@ -304,7 +359,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
       winEls.picture.querySelector('.picture-body img').src = item;
       openWin('picture');
     } else {
-      openNote(name, item);
+      openNote(name, item, path);
       openWin('notepad');
     }
   }
@@ -325,12 +380,14 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     if (key === 'ooPanel' && trayOO.hidden && $('#tray-oo')) key = 'ooLogin';
     if (key === 'ie' && !windows.ie.open) ie.reset();
     if (key === 'player' && !windows.player.open) player.opened();
+    if (key === 'capture' && capture.on()) return;
+    if (key === 'capture' && !windows.capture.open) capture.reset();
     if (key === 'explorer') explorer.go(at === 'computer' ? [] : disk.docs());
     if (key === 'dialup') balloonEl.style.display = 'none';
     if (key === 'dialup' && connectedAt) dialog.phase = 'connected';
     focusWin(key);
     renderAll();
-    winEls[key].querySelector(key === 'ooLogin' ? '[type=password]' : 'textarea')?.focus();
+    winEls[key].querySelector(key === 'ooLogin' ? '.secret' : 'textarea')?.focus();
     root.dispatchEvent(new CustomEvent('app-open', { detail: winEls[key] }));
   }
   // 关掉窗口时，里面的内容也回到刚打开的样子
@@ -345,6 +402,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     ooLogin: cancelLogin,
     notepad: () => openNote(),
     explorer: () => explorer.reset(),
+    capture: () => capture.reset(),
   };
   function resize(w, h) {
     width = w;
@@ -366,6 +424,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
         : [536, 330],
       explorer: [620, 390],
       dialup: [340, 340],
+      capture: [500, 400],
     };
     for (const [key, win] of Object.entries(windows)) {
       if (layout[key]) [win.x, win.y] = layout[key];
@@ -376,7 +435,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     renderAll();
   }
   function maximize(key) {
-    if (['player', 'dialup', 'ooLogin'].includes(key)) return;
+    if (['player', 'dialup', 'ooLogin', 'capture'].includes(key)) return;
     const el = winEls[key];
     const max = el.classList.toggle('maximized');
     el.querySelector('[data-action=max]').title = max ? '还原' : '最大化';
@@ -556,6 +615,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     el.innerHTML = renderOOMainPanel({
       nickname: user(),
       avatar: mine().avatar,
+      sig: mine().sig,
       group: world.group,
       contacts: known().map((c) => ({ ...c, selected: c.id === talking })),
     });
@@ -579,7 +639,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
       add(id, { who: 'me', image: url });
       renderSingle();
       renderGroup();
-    });
+    }, key === 'ooSingle' && (() => transfer || zip.pick(give)));
     if (changed) el.querySelector('textarea').value = drafts.get(id) || '';
     scrollChatBottom(el);
   }
@@ -636,7 +696,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
       }
     }
     $('#taskbar-tasks').innerHTML = Object.entries(tasks)
-      .filter(([key]) => windows[key].open)
+      .filter(([key]) => windows[key].open && !(key === 'capture' && capture.on()))
       .map(([key, task]) => {
         const [name, picture] = task(),
           w = windows[key];
@@ -655,7 +715,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
   }
 
   function renderAll() {
-    for (const key of ['ie', 'cmd', 'player', 'notepad', 'picture', 'explorer']) place(key);
+    for (const key of ['ie', 'cmd', 'player', 'notepad', 'picture', 'explorer', 'capture']) place(key);
     renderPanel();
     renderLogin();
     renderSingle();
@@ -778,10 +838,10 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     renderTaskbar();
     blink();
   }
-  /** 收文件，走完进度放进「我的文档」 */
-  function takeFile() {
+  /** 收文件，走完进度放进「我的文档」，as 是存成什么名字 */
+  function takeFile(as) {
     const one = transfer,
-      ms = 2200,
+      ms = 900,
       from = performance.now();
     if (!one || one.got !== undefined) return;
     const step = () => {
@@ -790,11 +850,30 @@ export function mountInteractiveDesktop(root, { people, ids }) {
       if (one.got < 1) setTimeout(step, 70);
       else {
         transfer = null;
-        disk.put([...disk.docs(), one.name], disk.incoming(one.name));
-        add(one.from, { note: `文件“${one.name}”已经成功保存到“我的文档”。`, folder: true });
+        disk.put([...disk.docs(), as], disk.incoming(one.name));
+        add(one.from, { note: `文件“${as}”已经成功保存到“我的文档”。`, folder: true });
         play('ooSystem');
         explorer.render();
       }
+      renderSingle();
+    };
+    step();
+  }
+  /** 把「我的文档」里的一个文件发给正在聊的人：等对方点接收，再走完进度 */
+  function give(name) {
+    const one = (transfer = { from: talking, name, size: explorer.size(name), out: true });
+    add(talking, { note: `您给 ${contact(talking).name} 发送文件“${name}”(${one.size})，等待对方接收。` });
+    renderSingle();
+    const from = performance.now() + 700;
+    const step = () => {
+      if (transfer !== one) return;
+      const got = (performance.now() - from) / 1300;
+      if (got >= 0) one.got = Math.min(1, got);
+      if (got >= 1) {
+        transfer = null;
+        add(one.from, { note: `文件“${name}”已经发送成功。` });
+        play('ooSystem');
+      } else setTimeout(step, 70);
       renderSingle();
     };
     step();
@@ -901,7 +980,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
   desktopEl.addEventListener('pointerdown', (e) => {
     if (
       !e.target.closest(
-        '[data-win],.xp-dialog,.xp-taskbar,.shell-panel,#start-menu,#oo-popup,#xp-balloon,#xp-tray-popup,#power-screen',
+        '[data-win],.xp-dialog,#xp-ctx,[role=menuitem],.xp-taskbar,.shell-panel,#start-menu,#oo-popup,#xp-balloon,#xp-tray-popup,#power-screen,#capture-bar',
       )
     ) {
       desktopActive = true;
@@ -945,7 +1024,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     },
     send: sendChatMessage,
     shake: () => shake(),
-    'file-take': () => transfer && zip.save(transfer.name, takeFile),
+    'file-take': () => transfer && !transfer.out && zip.save(transfer.name, takeFile),
     'file-refuse'() {
       add(transfer.from, { note: `您拒绝接收文件“${transfer.name}”。` });
       transfer = null;
@@ -1036,7 +1115,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     if (records.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => n.matches?.('.shell-panel'))))
       renderTaskbar();
   }).observe(desktopEl, { childList: true });
-  const shell = desktopMenu(desktopEl, ctxEl, () => play('xpMenu'), user);
+  const shell = desktopMenu(desktopEl, ctxEl, () => play('xpMenu'), account);
   winEls.explorer.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     const name = e.target.closest('.exp-row')?.dataset.row;
@@ -1086,7 +1165,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
 
   /** 角色的名字写在这些地方，内容变了都要重画 */
   function repaint() {
-    start.querySelector('header').textContent = user();
+    start.querySelector('header').textContent = account();
     for (const key of ['ooSingle', 'ooGroup']) delete winEls[key].dataset.conversation;
     tray.sync();
     explorer.render();
@@ -1106,6 +1185,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     group,
     launch,
     openNote,
+    saveNote,
     explorer,
     disk,
     say,
@@ -1166,6 +1246,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
       ie.fresh();
       tray.reset();
       shell.reset();
+      start.querySelector('header').textContent = account();
       winEls.ooPanel.classList.remove('folded');
       for (const key of WINDOWS.ooPanel) winEls[key].replaceChildren();
       tick();

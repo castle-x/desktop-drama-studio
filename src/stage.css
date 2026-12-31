@@ -22,3 +22,6 @@ body {
 [hidden] {
   display: none !important;
 }
+
+/* 模拟的密码框。不用 type=password：光标一进去，macOS 就换成英文键盘，出来以后中文输入法也不回来 */
+.secret { -webkit-text-security: disc; }

@@ -71,7 +71,9 @@ export default (root, { system, project }) =>
 | `watch` | | 点开最新的视频，放完停在最后一帧 |
 | `sendfile` | `who`、`text`、`to` | 发来一个文件，走完进度放进「下载」。内容取 `world.later['下载/名字']`，没有就是空文件。应用用 `kit.receive(名字)` 收下，外壳没有给就是这台设备收不了。XP 上是 OO 里发来，等「接收文件」才存进「我的文档」 |
 | `receive` | | 点「接收」，在另存为里点「保存」，等传完 |
-| `unzip` | `text` | 在「我的文档」里右键压缩包，解压到同名文件夹。包里有什么写成 `world.later['x.zip']` 这个文件夹对象 |
+| `give` | `to`、`text` | 主角把「我的文档」里的 `text` 发给对方：点「传文件」，选中，点「打开」，等对方收完 |
+| `capture` | `step`、`off` | 打开录屏软件点「开始录制」，窗口收进托盘，屏幕四周一圈红线、上面一条悬浮工具栏 / `step` 是 `pause`、`resume`：在工具栏上暂停、继续 / `off`：点工具栏的「停止」，「我的文档」里多出 `录像1.wmv`，再录就往后数 |
+| `unzip` | `text`、`hold` | 在「我的文档」里右键压缩包，解压到同名文件夹。写了 `hold` 就指着菜单犹豫这么多秒再点。包里有什么写成 `world.later['x.zip']` 这个文件夹对象 |
 | `full` | `off` | 浏览器按 F11，只剩网页 / 再按一次回来。切到别的窗口前会自动退出 |
 | `zoom` | `on`、`z`、`sec` | 特写。镜头由工作台推，设备不动：外壳给 `clock()`，应用的 `spot` 认 `{ do: 'zoom', on }` |
 | `ghost` | `to`、`text` | 没有人碰，字自己出现在输入框里再发出去 |
@@ -86,6 +88,8 @@ export default (root, { system, project }) =>
 | `upload` / `title` / `tags` / `publish` | `text` | 抖加创作者中心里选影片上传 / 填标题 / 加话题（空格隔开）/ 发布（没传完就等传完）。要先 `browse` 到 `creator.doujiia.com` |
 | `stats` | `text` | 最新一条作品的数字滚到 `播放 12.8万 点赞 1.6万 评论 2315 分享 4087`，写哪几样就动哪几样 |
 | `write` | `text` | 新开一篇，把文字打进去 |
+| `append` | `text` | 在记事本开着的这一篇末尾接着写 |
+| `save` | `text` | 把记事本里这一篇另存为 `text`，放进「我的文档」；不写 `text` 就存回原来的文件 |
 | `cmd` / `out` | `text`、`who` | 敲命令 / 屏幕上的输出。`cmd` 的 `next` 是 `out` 时不要自己给结果，等下一句 |
 | `befriend` / `accept` | `who`、`text` | 有人申请加好友，`text` 是附言，可以不写 / 主角点「同意」，这个人进好友列表。开场先把他写进 `world.hide` |
 | `call` / `answer` / `hangup` | `who` | 来电 / 接听 / 挂断 |

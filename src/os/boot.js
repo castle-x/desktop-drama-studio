@@ -47,7 +47,7 @@ export function updateBootSequence(root, time) {
   if (time < 3.2) {
     bootEl.style.display = 'flex';
     welcomeEl.style.display = 'none';
-    const cycle = (time * 1.15) % 1;
+    const cycle = (time * 0.6) % 1;
     const x = -34 + cycle * 184;
     blocksEl.style.transform = `translateX(${x.toFixed(1)}px)`;
     // Fades cleanly to solid #000 blackout, NOT to desktop

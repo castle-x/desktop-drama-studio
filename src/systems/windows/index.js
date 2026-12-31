@@ -2,6 +2,7 @@
 import { mountInteractiveDesktop, WINDOWS } from '../../interactive.js';
 import { changeFile, now, world } from '../../world.js';
 import { box, center, shown } from '../hand.js';
+import { createIme } from '../ime.js';
 import { chosen } from '../index.js';
 
 export default function (root, { system, project }) {
@@ -10,6 +11,7 @@ export default function (root, { system, project }) {
   const { windows, winEls } = desk;
   const can = (act) => ids.some((id) => system.apps[id].does?.includes(act));
   const $ = (selector) => root.querySelector(selector);
+  const ime = createIme($('#xp-desktop'), 'xp', false);
   const icon = (app, more = '') => $(`.desktop-icon[data-app="${app}"]${more}`);
   const row = (id) => $(`#win-ooPanel [data-contact-id="${CSS.escape(id ?? '')}"]`);
   const fileRow = (name) => $(`#win-explorer .exp-row[data-row="${CSS.escape(name ?? '')}"]`);
@@ -40,9 +42,11 @@ export default function (root, { system, project }) {
           : row(to);
     if (line.do === 'cmd') return first(winEls.cmd, icon('cmd'));
     if (line.do === 'out') return winEls.cmd;
-    if (line.do === 'write') return first(winEls.notepad, icon('notepad'));
+    if (['write', 'append', 'save'].includes(line.do)) return first(winEls.notepad, icon('notepad'));
     if (line.do === 'file') return first(winEls.explorer, icon('explorer'));
     if (line.do === 'sendfile' || line.do === 'receive') return first($('#win-ooSingle .oo08-file-card'), winEls.ooSingle, $('#tray-oo'));
+    if (line.do === 'give') return first(chatOpen(to) && $('#win-ooSingle [data-service="传文件"]'), row(to), $('#tray-oo'));
+    if (line.do === 'capture') return line.off || line.step ? first($(`#capture-bar [data-capture=${line.off ? 'stop' : 'pause'}]`)) : first($('#win-capture .cap-start'), icon('capture'));
     if (line.do === 'unzip') return first(fileRow(line.text), winEls.explorer, icon('explorer'));
     if (line.do === 'full') return first(winEls.ie, icon('ie'));
     if (line.do === 'browse') return first($('#win-ie .ie-address input'), icon('ie'));
@@ -79,6 +83,7 @@ export default function (root, { system, project }) {
       if (key === 'ooPanel' && shown(winEls.ooLogin)) await signIn(hand);
     } else {
       const task = $(`[data-task="${key}"]`);
+      if (!task) throw Error('正在录屏，窗口收在托盘里');
       if (!task.classList.contains('active')) {
         await hand.click(task);
         await hand.wait(220);
@@ -89,12 +94,12 @@ export default function (root, { system, project }) {
   }
   /** 还没登录的 OO：输密码，点「登录」，等主面板出来 */
   async function signIn(hand) {
-    const field = winEls.ooLogin.querySelector('[type=password]');
+    const field = winEls.ooLogin.querySelector('.secret');
     if (field) {
       await hand.click(field);
       await hand.wait(120);
       field.value = '';
-      await hand.type(field, 'xuxuxuxu', 0.8);
+      await hand.type(field, 'xuxuxuxu', 0.5);
       await hand.wait(160);
       await hand.click(winEls.ooLogin.querySelector('[data-action="sign-in"]'));
     }
@@ -135,6 +140,9 @@ export default function (root, { system, project }) {
     return el.querySelector(part);
   }
 
+  /** 长文字越打越快，不让人干等。done 是打了几成 */
+  const rush = (done) => 0.35 * 0.2 ** done;
+
   // 不用手的事，直接发生。数字是演的时候停多久
   const outside = {
     say: [desk.say, 1100],
@@ -148,12 +156,12 @@ export default function (root, { system, project }) {
     async boot(line, next, hand) {
       if (desk.phase() !== 'off') throw Error('已经开着机');
       hand.jump([-40, -40]);
-      await hand.wait(400);
+      await hand.wait(250);
       desk.boot();
       while (desk.phase() !== 'on') await hand.wait(40);
       const { w, h } = box($('#xp-desktop'));
       hand.jump([Math.round(w * 0.5), Math.round(h * 0.5)]);
-      return hand.wait(600);
+      return hand.wait(350);
     },
     /** 在桌面空白处按右键，选「刷新」 */
     async refresh(line, next, hand) {
@@ -188,12 +196,48 @@ export default function (root, { system, project }) {
     /** 接收，存进我的文档，等它走完 */
     async receive(line, next, hand) {
       const file = desk.transfer();
-      if (!file) throw Error('没有人发来文件');
+      if (!file || file.out) throw Error('没有人发来文件');
       await showChat(file.from, hand);
       await hand.click($('#win-ooSingle [data-action="file-take"]'));
       await hand.wait(800);
       await hand.click($('.xp-dialog [data-save="yes"]'));
       while (desk.transfer()) await hand.wait(60);
+      return hand.wait(700);
+    },
+    /** 点「传文件」，从我的文档里选一个发给他，等对方收完 */
+    async give(line, next, hand) {
+      if (desk.isGroup(line.to)) throw Error('OO 群里发不了文件');
+      const el = await showChat(line.to, hand);
+      await hand.click(el.querySelector('[data-service="传文件"]'));
+      await hand.wait(600);
+      const file = $(`.xp-dialog li[data-name="${CSS.escape(line.text)}"]`);
+      if (!file) throw Error('我的文档里没有这个文件：' + line.text);
+      file.scrollIntoView({ block: 'nearest' });
+      await hand.click(file);
+      await hand.wait(300);
+      await hand.click($('.xp-dialog [data-save="yes"]'));
+      while (desk.transfer()) await hand.wait(60);
+      return hand.wait(700);
+    },
+    /** 开始录屏，窗口收进托盘；暂停、继续和停止点悬浮的工具栏，停了录像存进我的文档 */
+    async capture(line, next, hand) {
+      const bar = $('#capture-bar');
+      if (line.step) {
+        if (!shown(bar)) throw Error('没有在录屏');
+        if (bar.classList.contains('paused') !== (line.step === 'resume')) throw Error(line.step === 'resume' ? '录屏没有暂停' : '录屏已经暂停了');
+        await hand.click(bar.querySelector('[data-capture=pause]'));
+        return hand.wait(500);
+      }
+      if (line.off) {
+        await press11(false, hand);
+        if (!shown(bar)) throw Error('没有在录屏');
+        await hand.click(bar.querySelector('[data-capture=stop]'));
+        return hand.wait(900);
+      }
+      if (shown(bar)) throw Error('已经在录屏了');
+      const el = await show('capture', hand);
+      await hand.wait(400);
+      await hand.click(el.querySelector('.cap-start'));
       return hand.wait(700);
     },
     /** 在我的文档里找到压缩包，右键解压到同名的文件夹 */
@@ -212,6 +256,11 @@ export default function (root, { system, project }) {
       await hand.wait(600);
       const item = $('#xp-ctx [data-ctx="into"]');
       if (!shown(item)) throw Error('这不是压缩包：' + line.text);
+      // 指着「解压」犹豫一下，再点下去
+      if (line.hold) {
+        await hand.walk(item);
+        await hand.wait(line.hold * 1000);
+      }
       await hand.click(item);
       while (desk.busy()) await hand.wait(60);
       return hand.wait(600);
@@ -224,7 +273,7 @@ export default function (root, { system, project }) {
     async reply(line, next, hand) {
       const el = (await showChat(line.to, hand)).querySelector('.oo08-real-input');
       await hand.click(el);
-      await hand.type(el, line.text);
+      await ime.type(hand, el, line.text, 0.6);
       await hand.wait(320);
       hand.enter(el);
       return hand.wait(500);
@@ -235,7 +284,7 @@ export default function (root, { system, project }) {
         b = box(el);
       // 指针让到窗口右下，不挡正在打的字
       await hand.walk([b.x + b.w * 0.82, b.y + b.h * 0.8]);
-      await hand.type(input, line.text);
+      await hand.type(input, line.text, 0.6);
       await hand.wait(260);
       // 下一句是屏幕输出，或者是模拟不了的程序，就由剧本接着给结果
       world.output = next?.do === 'out' || /^python/i.test(line.text);
@@ -261,14 +310,41 @@ export default function (root, { system, project }) {
       await hand.walk([x + 90, y + 60]);
       await hand.press(input);
       desk.openNote();
-      await hand.type(input, line.text, 0.34);
-      return hand.wait(700);
+      await ime.type(hand, input, line.text, rush);
+      return hand.wait(400);
+    },
+    /** 在开着的这一篇末尾接着写 */
+    async append(line, next, hand) {
+      const input = (await show('notepad', hand)).querySelector('textarea'),
+        b = box(input);
+      input.scrollTop = input.scrollHeight;
+      await hand.walk([b.x + b.w * 0.7, b.y + b.h * 0.8]);
+      await hand.press(input);
+      if (input.value && !input.value.endsWith('\n')) input.value += '\n';
+      await ime.type(hand, input, line.text, rush);
+      return hand.wait(400);
+    },
+    /** 存记事本里这一篇。写了名字就另存进我的文档 */
+    async save(line, next, hand) {
+      await show('notepad', hand);
+      desk.saveNote(Boolean(line.text));
+      if (!line.text) {
+        if ($('.xp-dialog')) throw Error('这一篇还没有名字，要写「另存为 名字」');
+        return hand.wait(500);
+      }
+      await hand.wait(450);
+      const field = $('.xp-dialog input');
+      field.value = '';
+      await hand.type(field, line.text, 0.5);
+      await hand.wait(200);
+      await hand.click($('.xp-dialog [data-save="yes"]'));
+      return hand.wait(400);
     },
     async browse(line, next, hand) {
       const input = (await show('ie', hand)).querySelector('.ie-address input');
       await hand.click(input);
       input.value = '';
-      await hand.type(input, line.text, 0.6);
+      await hand.type(input, line.text, 0.4);
       await hand.wait(250);
       input.form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       return hand.wait(1200);
@@ -397,7 +473,8 @@ export default function (root, { system, project }) {
         },
       }),
       ...(open('ie') && { ie: winEls.ie.querySelector('.ie-address input').value, ...(desk.isFull() && { fullscreen: true }) }),
-      ...(desk.transfer() && { file_offer: desk.transfer().name }),
+      ...(desk.transfer() && !desk.transfer().out && { file_offer: desk.transfer().name }),
+      ...(shown($('#capture-bar')) && { capturing: $('#capture-bar').classList.contains('paused') ? 'paused' : 'on' }),
       ...(open('explorer') && {
         folder: {
           path: desk.explorer.path().join('\\') || '我的电脑',
@@ -441,7 +518,7 @@ export default function (root, { system, project }) {
     },
     spot,
     aim: (on) => (on === 'clock' ? $('#tray-clock') : null),
-    reset: (scene) => desk.fresh(scene.open ?? [], scene.world),
+    reset: (scene) => (ime.hide(), desk.fresh(scene.open ?? [], scene.world)),
     enter: (scene) => desk.enter(scene.world),
     cast: desk.cast,
     size: desk.size,

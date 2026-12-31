@@ -797,6 +797,8 @@
 }
 .oo08-status-caret { font-size: 9px; color: #164985; margin-right: 1px; }
 .oo08-online-label { color: #10427c; font-size: 11px; margin-left: 2px; }
+.oo08-my-sig { overflow: hidden; color: #113c70; font-size: 11px; line-height: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.oo08-my-meta:has(.oo08-my-sig) { gap: 1px; }
 .oo08-my-stats { font-size: 11px; color: #113c70; font-family: Tahoma, sans-serif; display: flex; align-items: center; gap: 3px; }
 .oo08-stat-star { color: #f5a600; text-shadow: 0 0 1px #9c5b00; font-size: 12px; }
 .oo08-stat-mail { color: #e88a1a; margin-left: 6px; font-size: 12px; }
@@ -1324,6 +1326,7 @@
 .save-row:first-child { margin-top: 0; }
 .save-row label { flex: none; width: 78px; }
 .save-field { display: flex; flex: 1; align-items: center; gap: 5px; min-width: 0; height: 21px; padding: 0 5px; overflow: hidden; border: 1px solid #7f9db9; background: #fff; white-space: nowrap; }
+input.save-field { color: inherit; font: inherit; outline: 0; }
 .save-row .xp-btn { flex: none; width: 72px; }
 .save-body ul { height: 128px; margin: 8px 0 0; padding: 4px; overflow: hidden; border: 1px solid #7f9db9; background: #fff; list-style: none; columns: 2; column-fill: auto; }
 .save-body li { display: flex; align-items: center; gap: 4px; height: 19px; break-inside: avoid; }

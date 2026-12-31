@@ -1,5 +1,5 @@
 // 拼音输入法：剧本里的中文按拼音一个字母一个字母打进去，下面跟着候选词，空格选中。只演样子，不联网也不用词库。
-import { esc, make } from './ui.js';
+import { esc, make } from './macos/ui.js';
 
 // 每个音节在拼音序里排最前的字，用来查一个字怎么读。由系统自带的读音表生成；ü 写成 v，和键盘上打的一样
 const TABLE = [...(
@@ -63,24 +63,28 @@ function guesses(piece, count) {
   return [...new Set([...heads, chars[0], ...(sounds().get(pinyin(chars[0])) ?? '')])].slice(0, SHOWN);
 }
 
-/** host 是整个屏幕。返回 { type(手, 输入框, 文字), hide() } */
-export function createIme(host) {
-  const el = make('<div class="mac-ime" data-part="输入法" hidden></div>'),
-    line = make('<i class="mac-ime-line" hidden></i>'),
+/** host 是整个屏幕。look 是外观的类名前缀。inside：拼音先写在输入框里（现在的系统）；不写在里面的，拼音在候选框第一行，选中才进输入框（XP 那时候）。
+ *  返回 { type(手, 输入框, 文字, 快慢), hide() } */
+export function createIme(host, look = 'mac', inside = true) {
+  const el = make(`<div class="${look}-ime" data-part="输入法" hidden></div>`),
+    line = make(`<i class="${look}-ime-line" hidden></i>`),
     pen = document.createElement('canvas').getContext('2d');
-  host.append(line, el);
+  host.append(el);
+  if (inside) host.append(line);
   const hide = () => (el.hidden = line.hidden = true);
 
   /** 正在打的那段拼音在屏幕上的位置 */
   function place(input, before, typing) {
-    const look = getComputedStyle(input),
+    const css = getComputedStyle(input),
       box = input.getBoundingClientRect(),
-      wide = box.width - parseFloat(look.paddingLeft) - parseFloat(look.paddingRight),
-      tall = parseFloat(look.lineHeight) || 20;
-    pen.font = `${look.fontWeight} ${look.fontSize} ${look.fontFamily}`;
-    const start = pen.measureText(before).width,
-      x = box.left + parseFloat(look.paddingLeft) + (start % wide),
-      y = box.top + parseFloat(look.paddingTop) + tall * (Math.floor(start / wide) + 1) - input.scrollTop;
+      wide = box.width - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight),
+      tall = parseFloat(css.lineHeight) || 20;
+    pen.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+    const rows = before.split('\n'),
+      start = pen.measureText(rows.pop()).width,
+      above = rows.reduce((n, row) => n + Math.max(1, Math.ceil(pen.measureText(row).width / wide)), 0),
+      x = box.left + parseFloat(css.paddingLeft) + (start % wide),
+      y = box.top + parseFloat(css.paddingTop) + tall * (above + Math.floor(start / wide) + 1) - input.scrollTop;
     Object.assign(line.style, { left: x + 'px', top: y - 2 + 'px', width: Math.min(pen.measureText(typing).width, box.right - x) + 'px' });
     el.hidden = line.hidden = false;
     el.style.left = Math.max(8, Math.min(x - 8, host.clientWidth - el.offsetWidth - 8)) + 'px';
@@ -92,30 +96,38 @@ export function createIme(host) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   };
 
-  async function type(hand, input, text) {
+  async function type(hand, input, text, pace = 1) {
     input.focus({ preventScroll: true });
-    let beat = 0;
+    const total = [...text].length,
+      speed = typeof pace === 'function' ? pace : () => pace;
+    let beat = 0,
+      done = 0;
     try {
       for (const piece of pieces(text)) {
+        const from = done,
+          size = [...piece].length,
+          now = speed(from / total);
+        done += size;
         if (!/\p{Script=Han}/u.test(piece)) {
-          await hand.type(input, piece);
+          await hand.type(input, piece, (part) => speed((from + part * size) / total));
           continue;
         }
         const before = input.value;
         let typing = '';
         for (const [i, char] of [...piece].entries()) {
-          el.innerHTML = guesses(piece, i + 1).map((word, n) => `<span${n ? '' : ' class="mac-on"'}><b>${n + 1}</b>${esc(word)}</span>`).join('');
+          const list = guesses(piece, i + 1).slice(0, inside ? SHOWN : 5).map((word, n) => `<span${n ? '' : ` class="${look}-on"`}><b>${n + 1}</b>${esc(word)}</span>`).join('');
           for (const [n, letter] of [...pinyin(char)].entries()) {
-            typing += (i && !n ? ' ' : '') + letter;
-            strike(input, letter, 'KeyA', before + typing);
+            typing += (i && !n ? (inside ? ' ' : "'") : '') + letter;
+            el.innerHTML = inside ? list : `<p>${typing}</p><div>${list}<i>◀ ▶</i></div>`;
+            strike(input, letter, 'KeyA', before + (inside ? typing : ''));
             place(input, before, typing);
-            await hand.wait(PACE[beat++ % PACE.length]);
+            await hand.wait(PACE[beat++ % PACE.length] * now);
           }
         }
-        await hand.wait(200);
+        await hand.wait(200 * now);
         strike(input, ' ', 'Space', before + piece);
         hide();
-        await hand.wait(130);
+        await hand.wait(130 * now);
       }
     } finally {
       hide();

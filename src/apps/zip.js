@@ -1,4 +1,4 @@
-// XP 上收文件和解压：另存为、解压进度两个小窗口，和压缩包的右键菜单。东西只进假的 C 盘。
+// XP 上收发文件和解压：另存为、选文件、解压进度三个小窗口，和压缩包的右键菜单。东西只进假的 C 盘。
 import { escape } from './show.js';
 import { isFolder } from './disk.js';
 
@@ -30,25 +30,51 @@ export function mountZip(desk, disk, icon) {
     desk.append(box);
     return box;
   }
-  /** 「另存为」，存进我的文档。点了保存才叫 accept */
-  function save(name, accept) {
+  /** 「另存为」，存进我的文档。点了保存才叫 accept，把填的名字给它 */
+  const save = (name, accept) => choose({ title: '另存为', at: '保存在(I):', type: '保存类型(T):', yes: '保存(S)', name, accept });
+  /** 从我的文档里选一个文件，把名字给 accept */
+  const pick = (accept) =>
+    choose({
+      title: '打开',
+      at: '查找范围(I):',
+      type: '文件类型(T):',
+      yes: '打开(O)',
+      name: '',
+      accept,
+      fits: (name) => disk.get([...disk.docs(), name]) !== undefined && !isFolder(disk.get([...disk.docs(), name])),
+    });
+  function choose({ title, at, type, yes, name, accept, fits = () => true }) {
     const list = Object.entries(disk.get(disk.docs()))
-      .map(([key, item]) => `<li><img src="${icon(key, item)}" width="16" height="16"/><span>${escape(key)}</span></li>`)
+      .map(([key, item]) => `<li data-name="${escape(key)}"><img src="${icon(key, item)}" width="16" height="16"/><span>${escape(key)}</span></li>`)
       .join('');
     const el = dialog(
-      '另存为',
-      '另存为窗口',
+      title,
+      title + '窗口',
       `<div class="save-body">
-        <div class="save-row"><label>保存在(I):</label><div class="save-field"><img src="${new URL('../../assets/xp/308(16x16).png', import.meta.url).href}" width="16" height="16"/>我的文档</div></div>
+        <div class="save-row"><label>${at}</label><div class="save-field"><img src="${new URL('../../assets/xp/308(16x16).png', import.meta.url).href}" width="16" height="16"/>我的文档</div></div>
         <ul>${list}</ul>
-        <div class="save-row"><label>文件名(N):</label><div class="save-field">${escape(name)}</div><button type="button" class="xp-btn default" data-save="yes">保存(S)</button></div>
-        <div class="save-row"><label>保存类型(T):</label><div class="save-field">所有文件 (*.*)</div><button type="button" class="xp-btn" data-save="no">取消</button></div>
+        <div class="save-row"><label>文件名(N):</label><input class="save-field" value="${escape(name)}" aria-label="文件名" spellcheck="false"><button type="button" class="xp-btn default" data-save="yes">${yes}</button></div>
+        <div class="save-row"><label>${type}</label><div class="save-field">所有文件 (*.*)</div><button type="button" class="xp-btn" data-save="no">取消</button></div>
       </div>`,
     );
     el.querySelector('[data-save=no]').onclick = reset;
+    const field = el.querySelector('input');
+    field.focus({ preventScroll: true });
+    field.select();
+    field.onkeydown = (e) => e.key === 'Enter' && !e.isComposing && el.querySelector('[data-save=yes]').click();
+    const rows = [...el.querySelectorAll('li')];
+    for (const row of rows) {
+      row.onclick = () => {
+        for (const one of rows) one.classList.toggle('selected', one === row);
+        if (fits(row.dataset.name)) field.value = row.dataset.name;
+      };
+      row.ondblclick = () => fits(row.dataset.name) && el.querySelector('[data-save=yes]').click();
+    }
     el.querySelector('[data-save=yes]').onclick = () => {
+      const as = field.value.trim();
+      if (!as || /[\\/:*?"<>|]/.test(as) || !fits(as)) return field.select();
       reset();
-      accept();
+      accept(as);
     };
   }
   /** 解压 path 里的 name。into 为真时放进和压缩包同名的文件夹，为假时散在当前文件夹 */
@@ -66,7 +92,7 @@ export function mountZip(desk, disk, icon) {
     for (let n = 0; n <= steps; n++) {
       el.querySelector('.unzip-file').textContent = files[Math.min(files.length - 1, Math.floor((n / steps) * files.length))] ?? '';
       el.querySelector('i').style.width = Math.round((n / steps) * 100) + '%';
-      await wait(70);
+      await wait(30);
       if (mine !== round) return;
     }
     if (into) disk.put([...path, stem(name)], inside);
@@ -74,5 +100,5 @@ export function mountZip(desk, disk, icon) {
     reset();
     done();
   }
-  return { reset, save, unpack, busy: () => Boolean(box) };
+  return { reset, save, pick, unpack, busy: () => Boolean(box) };
 }

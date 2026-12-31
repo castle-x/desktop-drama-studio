@@ -36,3 +36,120 @@
   min-height: 0;
   object-fit: contain;
 }
+
+/* 拼音输入法：直角白底的两行小框。上面一行是正在打的拼音，下面是候选词，选中才进输入框 */
+.xp-ime {
+  position: absolute;
+  z-index: 100005;
+  min-width: 175px;
+  border: 1px solid #6a8eb5;
+  background: #fff;
+  box-shadow: 1px 2px 4px rgb(0 0 0 / 0.22);
+  color: #000;
+  font:
+    12px/16px Tahoma,
+    SimSun,
+    'Songti SC',
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.xp-ime[hidden] {
+  display: none;
+}
+.xp-ime p {
+  margin: 0;
+  padding: 1px 6px;
+  border-bottom: 1px solid #c5daf0;
+  background: #f3f8ff;
+  color: #039;
+}
+.xp-ime p::after {
+  content: '|';
+}
+.xp-ime div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 6px;
+}
+.xp-ime b {
+  font-weight: inherit;
+}
+.xp-ime b::after {
+  content: '.';
+}
+.xp-ime .xp-on {
+  color: #c20;
+  font-weight: bold;
+}
+.xp-ime i {
+  margin-left: auto;
+  color: #5b86b5;
+  font-size: 9px;
+  font-style: normal;
+}
+.xp-cannot {
+  margin: 0;
+  padding: 14px 8px;
+  line-height: 1.6;
+}
+
+/* 屏幕录像砖家 */
+#win-capture { flex-direction: column; width: 500px; color: #000; font: 12px/1.4 Tahoma, SimSun, 'Songti SC', sans-serif; }
+#win-capture button { color: inherit; font: inherit; white-space: nowrap; }
+.cap-tools { display: flex; gap: 2px; padding: 4px 6px; border-bottom: 1px solid #c9c5b4; background: linear-gradient(#fdfcf8, #e6e2d2); }
+.cap-tools button { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 72px; padding: 4px 0 3px; border: 1px solid transparent; border-radius: 3px; background: none; }
+.cap-tools button:not(:disabled):hover { border-color: #b8b39f; background: #fff; }
+.cap-tools button:not(:disabled):active { background: #ddd8c6; }
+.cap-tools button:disabled { color: #a7a392; }
+.cap-tools i { box-sizing: border-box; width: 22px; height: 22px; border: 1px solid #8d8973; border-radius: 3px; background: linear-gradient(#fff, #dcd8c8); }
+.cap-tools .cap-start i { border-color: #7c0a05; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffb3a4, #ee2a1c 45%, #980a05); }
+.cap-tools :disabled i { opacity: .5; }
+.cap-tools .cap-stop i { width: 18px; height: 18px; margin: 2px; background: #9a9684; }
+.cap-tools .cap-folder i { height: 17px; margin: 3px 0 2px; border-color: #a97b12; background: linear-gradient(#fff0a8, #f2c23e); }
+.cap-body { overflow: hidden; background: #ece9d8; }
+.cap-tabs { display: flex; gap: 2px; padding: 8px 8px 0; }
+.cap-tabs span { padding: 3px 12px; border: 1px solid #919b9c; border-bottom: 0; border-radius: 3px 3px 0 0; background: #f3f2ea; }
+.cap-tabs .on { position: relative; margin-bottom: -1px; padding-bottom: 4px; border-top: 2px solid #e68b2c; background: #fcfcfe; }
+.cap-page { margin: 0 8px; padding: 10px 12px; border: 1px solid #919b9c; background: #fcfcfe; }
+.cap-page .save-row label { width: 54px; }
+.cap-page p { margin: 9px 0 0; color: #0046d5; }
+.cap-row { display: flex; align-items: center; gap: 18px; margin-top: 9px; }
+.cap-check { display: flex; align-items: center; gap: 5px; }
+.cap-row b { padding: 1px 6px; border: 1px solid #7f9db9; background: #fff; font-weight: 400; }
+.cap-radio { display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; }
+.cap-radio i { box-sizing: border-box; width: 12px; height: 12px; border: 1px solid #1c5180; border-radius: 50%; background: #fff; }
+.cap-radio[aria-pressed=true] i { background: radial-gradient(circle, #21a121 0 3px, #fff 3.6px); }
+.cap-list { height: 92px; margin: 8px; overflow: hidden; border: 1px solid #7f9db9; background: #fff; }
+.cap-head, .cap-file { display: grid; grid-template-columns: 1fr 90px 90px; align-items: center; height: 19px; padding: 0 6px; }
+.cap-head { border-bottom: 1px solid #c9c5b4; background: #ece9d8; }
+.cap-file span { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.cap-file.selected { color: #fff; background: #316ac5; }
+.cap-list + .exp-statusbar { flex: none; }
+#tray-capture { position: relative; display: flex; cursor: pointer; }
+#tray-capture[hidden] { display: none; }
+#tray-capture i { position: absolute; right: -3px; bottom: -2px; width: 8px; height: 8px; border: 1px solid #fff; border-radius: 50%; background: #f01c10; }
+#tray-capture.off i { visibility: hidden; }
+/* 选文件的窗口 */
+.save-body li { padding: 0 3px; cursor: default; }
+.save-body li.selected { color: #fff; background: #316ac5; }
+/* 正在录屏：整个屏幕四周一圈红线，网页全屏时也压在最上面 */
+#capture-edge { position: absolute; z-index: 100001; inset: 0; border: 5px solid #f0281c; pointer-events: none; animation: capture-edge 1.6s ease-in-out infinite; }
+#capture-edge[hidden] { display: none; }
+@keyframes capture-edge { 50% { opacity: .6; } }
+#capture-edge.paused { border-color: #f2b21c; animation: none; }
+#capture-bar { position: absolute; z-index: 100002; top: 9px; right: 0; left: 0; display: flex; align-items: center; gap: 6px; width: max-content; height: 28px; margin: 0 auto; padding: 0 4px 0 9px; border: 1px solid #0a3a9e; border-radius: 4px; background: linear-gradient(#fdfcf8, #e2decd); box-shadow: 0 2px 6px #0007; color: #000; font: 12px/1 Tahoma, SimSun, 'Songti SC', sans-serif; white-space: nowrap; cursor: move; }
+#capture-bar[hidden] { display: none; }
+#capture-bar > i { width: 10px; height: 10px; border-radius: 50%; background: #ee2a1c; }
+#capture-bar.off > i { opacity: .2; }
+#capture-bar.paused > i { background: #f2a51c; }
+#capture-bar b { min-width: 48px; font-weight: 400; }
+#capture-bar time { margin-right: 4px; font-variant-numeric: tabular-nums; }
+#capture-bar button { display: flex; align-items: center; gap: 5px; height: 21px; padding: 0 8px; border: 1px solid #8d8973; border-radius: 3px; background: linear-gradient(#fff, #ebe7da); color: inherit; font: inherit; cursor: pointer; }
+#capture-bar button:hover { border-color: #e68b2c; }
+#capture-bar button:active { background: #d9d4c2; }
+#capture-bar button i { box-sizing: border-box; width: 9px; height: 9px; }
+#capture-bar [data-capture=pause] i { border: solid #1c5180; border-width: 0 3px; }
+#capture-bar.paused [data-capture=pause] i { border: solid transparent; border-width: 4.5px 0 4.5px 8px; border-left-color: #21a121; }
+#capture-bar [data-capture=stop] i { background: #c3160b; }

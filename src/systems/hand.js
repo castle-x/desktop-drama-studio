@@ -163,15 +163,21 @@ export function createHand(root, cursor, held, touch) {
       delete cursor.dataset.down;
       el.dispatchEvent(new Event('change', { bubbles: true }));
     }
-    /** 往 input 或 textarea 里打字。固定的快慢变化，不用随机数：同一句每次打出来都一样 */
+    /** 往 input 或 textarea 里打字。固定的快慢变化，不用随机数：同一句每次打出来都一样。pace 也可以是函数，按打了几成给快慢 */
     async function type(el, text, pace = 1) {
       el.focus({ preventScroll: true });
-      for (const [i, char] of [...text].entries()) {
+      const chars = [...text];
+      let owed = 0; // 比一帧还短的停顿攒起来，多等的下次少等，不然每个字都要多等一帧
+      for (const [i, char] of chars.entries()) {
         const code = char === ' ' ? 'Space' : 'KeyA';
         el.dispatchEvent(new KeyboardEvent('keydown', { key: char, code, bubbles: true }));
         el.value += char;
         el.dispatchEvent(new Event('input', { bubbles: true }));
-        await wait([70, 105, 60, 88, 132, 74][i % 6] * pace);
+        owed += [70, 105, 60, 88, 132, 74][i % 6] * (typeof pace === 'function' ? pace(i / chars.length) : pace);
+        if (owed < 16) continue;
+        const from = performance.now();
+        await wait(owed);
+        owed = Math.max(-16, owed - (performance.now() - from));
       }
     }
     const enter = (el) =>

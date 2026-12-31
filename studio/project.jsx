@@ -116,6 +116,7 @@ function Cast({ project, tools, say, here }) {
         <dt>{person ? '这个人' : '说明'}</dt><dd><Field value={p.line ?? ''} label="说明" placeholder={person ? '是谁，怎么说话' : '在故事里是什么'} onSave={line => set(p.id, { line })} /></dd>
         {p.kind === 'group' && <><dt>成员</dt><dd className="pj-in">{characters.filter(c => c.id !== 'me' && !c.kind && !c.screen && !c.extra === !p.extra).map(c => { const out = p.without?.includes(c.id); return <button key={c.id} type="button" aria-pressed={!out} onClick={() => set(p.id, { without: out ? p.without.filter(o => o !== c.id) : [...p.without ?? [], c.id] })}>{c.name}</button> })}</dd></>}
         {person && <><dt>签名</dt><dd><Field one value={p.say ?? ''} label="签名" placeholder="没有签名" onSave={text => set(p.id, { say: text })} /></dd></>}
+        {p.id === 'me' && words.apps.includes('ooPanel') && <><dt>OO 号码</dt><dd><Field one value={p.number ?? ''} label="OO 号码" placeholder="登录窗口里记住的号码" onSave={text => set(p.id, { number: text.replace(/\D/g, '').slice(0, 12) || undefined })} /></dd></>}
         {seen.length > 0 && <><dt>出场</dt><dd className="pj-seen">{seen.map(({ e, i, count }) => <span key={e.id}>第 {i + 1} 集「{e.name}」{count} 句</span>)}</dd></>}
         <dt /><dd><button type="button" className="toolbar-button pj-drop" aria-disabled={Boolean(hint) || undefined} data-hint={hint} onClick={() => { if (!hint) drop(p) }}><Trash size={16} />删除</button></dd>
       </dl></div></div></div>

@@ -4,7 +4,7 @@ import { clockText } from './menubar.js';
 
 export function createLogin(mac, kit) {
   const el = make(`<div class="mac-login" data-part="登录画面" hidden><header><span></span><b></b></header>
-    <form><i class="mac-login-face"></i><strong></strong><label><input type="password" placeholder="输入密码" aria-label="密码" autocomplete="off"><button aria-label="登录">${glyph('forward', 13, 2.4)}</button></label></form></div>`);
+    <form><i class="mac-login-face"></i><strong></strong><label><input class="secret" placeholder="输入密码" aria-label="密码" autocomplete="off" spellcheck="false"><button aria-label="登录">${glyph('forward', 13, 2.4)}</button></label></form></div>`);
   mac.append(el);
   const $ = (selector) => el.querySelector(selector),
     input = $('input');

@@ -1,5 +1,6 @@
 // XP shell menus live inside the scaled desktop, including in recorded frames.
-import { folderIcon, textIcon } from '../icons.js';
+import { extraIcons, folderIcon, textIcon } from '../icons.js';
+import { world } from '../world.js';
 import { escape } from './show.js';
 const clamp = (n, max) => Math.max(0, Math.min(n, max));
 const label = (icon) => icon.querySelector('span').textContent;
@@ -17,10 +18,11 @@ export function desktopMenu(desk, menu, sound, user) {
   const grid = desk.querySelector('.desktop-grid');
   const originals = [...grid.children],
     names = originals.map(label);
-  const wallpaper = desk.style.backgroundImage;
+  const bliss = desk.style.backgroundImage,
+    vora = `url("${new URL('../../assets/xp/vora.webp', import.meta.url).href}")`;
   const icons = () => [...grid.children];
   let current, custom, sub, timer, clipboard, refreshTimer, dialog;
-  const defaults = { auto: true, snap: true, show: true, wall: true, color: '#004e98', sort: '' };
+  const defaults = { auto: true, snap: true, show: true, color: '#004e98', sort: '' };
   let config;
   // from 是复制图标时照着画的那一个
   const files = new Map();
@@ -28,7 +30,7 @@ export function desktopMenu(desk, menu, sound, user) {
   function reset() {
     close();
     clipboard = null;
-    config = { ...defaults };
+    config = { ...defaults, wall: world.wall === 'vora' ? vora : bliss };
     files.clear();
     originals.forEach((el, i) => {
       el.querySelector('.xp-rename')?.remove();
@@ -39,11 +41,17 @@ export function desktopMenu(desk, menu, sound, user) {
       files.set(el, { from: el, name: names[i], type, modified: i });
     });
     grid.replaceChildren(...originals);
+    grid.insertAdjacentHTML('beforeend', extraIcons(world));
+    for (const el of grid.querySelectorAll('[data-extra]')) {
+      // 这些图标是原版的，不随仓库带。没有这张图就不摆
+      el.querySelector('img').onerror = () => el.remove();
+      files.set(el, { from: el, name: label(el), type: '快捷方式', modified: files.size });
+    }
     apply();
   }
   function apply() {
     grid.hidden = !config.show;
-    desk.style.backgroundImage = config.wall ? wallpaper : 'none';
+    desk.style.backgroundImage = config.wall || 'none';
     desk.style.backgroundColor = config.color;
   }
   function refresh() {
@@ -195,7 +203,7 @@ export function desktopMenu(desk, menu, sound, user) {
     }
     const el = panel(
       '显示 属性',
-      '<fieldset><legend>桌面</legend><div class="xp-wall"></div>背景(K)：<div class="wall-options"><button>（无）</button><button>Bliss</button></div>颜色(C)：<div class="wall-options colors"></div></fieldset>',
+      '<fieldset><legend>桌面</legend><div class="xp-wall"></div>背景(K)：<div class="wall-options"><button>（无）</button><button>Bliss</button><button>Vora</button></div>颜色(C)：<div class="wall-options colors"></div></fieldset>',
       () => {
         config.wall = wall;
         config.color = color;
@@ -210,7 +218,7 @@ export function desktopMenu(desk, menu, sound, user) {
       btn.title = c;
       btn.onclick = () => {
         color = c;
-        wall = false;
+        wall = '';
         preview();
       };
       swatches.append(btn);
@@ -218,14 +226,14 @@ export function desktopMenu(desk, menu, sound, user) {
     const buttons = el.querySelectorAll('.wall-options:not(.colors) button');
     function preview() {
       const screen = el.querySelector('.xp-wall');
-      screen.style.backgroundImage = wall ? wallpaper : 'none';
+      screen.style.backgroundImage = wall || 'none';
       screen.style.backgroundColor = color;
-      buttons.forEach((b, i) => b.classList.toggle('chosen', !!i === wall));
+      buttons.forEach((b, i) => b.classList.toggle('chosen', ['', bliss, vora][i] === wall));
     }
     buttons.forEach(
       (b, i) =>
         (b.onclick = () => {
-          wall = !!i;
+          wall = ['', bliss, vora][i];
           preview();
         }),
     );
@@ -234,6 +242,11 @@ export function desktopMenu(desk, menu, sound, user) {
   grid.addEventListener('dblclick', (e) => {
     const el = e.target.closest('.desktop-icon'),
       file = files.get(el);
+    if (el?.dataset.extra && !e.target.matches('input')) {
+      e.stopPropagation();
+      select(null);
+      return panel(file.name, `<p class="xp-cannot">${el.dataset.extra}</p>`);
+    }
     if (!file?.custom || e.target.matches('input')) return;
     if (file.text != null) {
       e.stopPropagation();

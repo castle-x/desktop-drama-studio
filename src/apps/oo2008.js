@@ -26,8 +26,8 @@ const winCtrls = `
     </div>
   `;
 
-/** 登录窗口。dots 有数字就是正在登录 */
-export function renderOOLogin({ avatar, dots }) {
+/** 登录窗口。number 是记住的号码，角色资料里没写就用这个 10 位的；dots 有数字就是正在登录 */
+export function renderOOLogin({ avatar, number, dots }) {
   const busy = dots !== undefined;
   return `
     <div class="oo08-titlebar" data-drag-handle="1">
@@ -42,15 +42,15 @@ export function renderOOLogin({ avatar, dots }) {
       busy
         ? `<div class="oo08-login-wait"><img src="${escape(avatar)}" alt=""><p>正在登录${'.'.repeat(1 + (dots % 3))}</p><button type="button" class="oo08-btn" data-action="close">取消</button></div>`
         : `<div class="oo08-login-form">
-      <label><span>OO号码：</span><input value="9920081231" spellcheck="false" aria-label="OO号码"><a>申请号码</a></label>
-      <label><span>OO密码：</span><input type="password" aria-label="OO密码"><a>忘记密码？</a></label>
+      <label><span>OO号码：</span><input value="${escape(number || '9920081231')}" spellcheck="false" aria-label="OO号码"><a>申请号码</a></label>
+      <label><span>OO密码：</span><input class="secret" autocomplete="off" spellcheck="false" aria-label="OO密码"><a>忘记密码？</a></label>
       <div class="oo08-login-more"><span>状态：<i>✓</i> 在线 ▾</span><span><b class="xp-chk">✓</b>记住号码</span><span><b class="xp-chk"></b>自动登录</span></div>
     </div>
     <div class="oo08-login-foot"><button type="button" class="oo08-btn">设置</button><button type="button" class="oo08-btn send" data-action="sign-in">登录</button></div>`
     }`;
 }
 
-export function renderOOMainPanel({ nickname, avatar, group, contacts }) {
+export function renderOOMainPanel({ nickname, avatar, sig, group, contacts }) {
   const online = contacts.filter((c) => !c.offline).length;
   return `
     <div class="oo08-titlebar" data-drag-handle="1">
@@ -68,6 +68,7 @@ export function renderOOMainPanel({ nickname, avatar, group, contacts }) {
           <b>${escape(nickname)}</b>
           <span class="oo08-online-label">[在线]</span>
         </div>
+        ${sig ? `<div class="oo08-my-sig">${escape(sig)}</div>` : ''}
         <div class="oo08-my-stats">
           <span class="oo08-stat-star">★</span> <span>25</span>
           <span class="oo08-stat-mail">✉</span> <span>5</span>
@@ -181,14 +182,14 @@ function chatWindow({ kind, title, avatar, strip, messages, extra = '', placehol
   `;
 }
 
-/** 对方正在发来的文件，摆在右边一栏最上面 */
-const transferCard = ({ name, size, got }) => `
+/** 正在传的文件，摆在右边一栏最上面。out 是发给对方的 */
+const transferCard = ({ name, size, got, out }) => `
         <div class="oo08-show-head">▾ 传送文件</div>
         <div class="oo08-file-card">
           <div class="oo08-file-name">${escape(name)}</div>
-          <div class="oo08-file-size">${got === undefined ? escape(size) : `已接收 ${Math.round(got * 100)}%`}</div>
+          <div class="oo08-file-size">${got === undefined ? escape(size) + (out ? ' 等待对方接收' : '') : `${out ? '已发送' : '已接收'} ${Math.round(got * 100)}%`}</div>
           <div class="oo08-file-bar"><i style="width:${Math.round((got ?? 0) * 100)}%"></i></div>
-          ${got === undefined ? '<div class="oo08-file-acts"><a data-action="file-take">接收</a><a data-action="file-refuse">拒绝</a></div>' : ''}
+          ${got === undefined && !out ? '<div class="oo08-file-acts"><a data-action="file-take">接收</a><a data-action="file-refuse">拒绝</a></div>' : ''}
         </div>`;
 /** 单聊右边一栏：传着文件时在最上面，下面是两个人的 OO 秀 */
 export const renderOOSide = ({ partner, me, transfer }) => `${transfer ? transferCard(transfer) : ''}

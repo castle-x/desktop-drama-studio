@@ -2,7 +2,7 @@
 import { dropFile, filmOf, parts, receiveFile } from '../../world.js';
 import { createBoot } from '../boot.js';
 import { createFilm } from './film.js';
-import { createIme } from './ime.js';
+import { createIme } from '../ime.js';
 import { createLogin } from './login.js';
 import { drawLook } from './look.js';
 import { createMenuBar } from './menubar.js';

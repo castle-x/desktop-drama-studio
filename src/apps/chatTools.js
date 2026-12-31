@@ -1,6 +1,6 @@
 import { faces, face } from './show.js';
 
-export function attachTools(el, launch, sendImage) {
+export function attachTools(el, launch, sendImage, sendFile) {
   const input = el.querySelector('textarea');
   const pop = document.createElement('div');
   pop.className = 'oo-pop';
@@ -64,7 +64,8 @@ export function attachTools(el, launch, sendImage) {
   el.querySelectorAll('.strip-buttons [data-service]').forEach((btn) => {
     const name = btn.dataset.service;
     btn.onclick = () => {
-      if (name === '传文件' || name === '共享') picture();
+      if (name === '传文件' && sendFile) sendFile();
+      else if (name === '传文件' || name === '共享') picture();
       else if (name === '邀请') launch('ooGroup');
       else show(name, '<b>' + name + '</b>　' + name + '服务未连接。');
     };
@@ -106,7 +107,7 @@ export function attachTools(el, launch, sendImage) {
   );
 }
 
-export function updateLog(el, html, id, launch, sendImage) {
+export function updateLog(el, html, id, launch, sendImage, sendFile) {
   // Preserve the native input, its selection and an active IME composition.
   const old = el.querySelector('.oo08-chat-log');
   if (old && el.dataset.conversation === id) {
@@ -120,5 +121,5 @@ export function updateLog(el, html, id, launch, sendImage) {
   el.tools = new AbortController();
   el.dataset.conversation = id;
   el.innerHTML = html;
-  attachTools(el, launch, sendImage);
+  attachTools(el, launch, sendImage, sendFile);
 }

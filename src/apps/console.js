@@ -9,7 +9,7 @@ export function titleBar(icon, title) {
 }
 
 // Virtual XP session. Commands never reach the host or network.
-export function mountConsole(el, launch, disk) {
+export function mountConsole(el, launch, disk, edit) {
   const version = 'Microsoft Windows XP [版本 5.1.2600]';
   el.innerHTML =
     titleBar(cmdIcon, 'C:\\WINDOWS\\system32\\cmd.exe') +
@@ -114,7 +114,11 @@ export function mountConsole(el, launch, disk) {
       case 'ver':
         return version;
       case 'notepad':
-        launch('notepad');
+        if (arg) {
+          const [name, file] = find(arg.replaceAll('"', '')) ?? [];
+          if (typeof file !== 'string') return '系统找不到指定的文件。';
+          edit(name, file, [...cwd, name]);
+        } else launch('notepad');
         return;
       case 'chcp':
         if (arg && !['936', '65001', '437'].includes(arg)) return '无效的代码页';

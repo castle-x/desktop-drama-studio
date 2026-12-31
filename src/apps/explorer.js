@@ -162,5 +162,7 @@ export function mountExplorer(el, disk, open, moved) {
     else open(key, item, next);
   });
   reset();
-  return { path, title: () => titleOf(path()), render, reset, go };
+  /** 「我的文档」里一个文件多大，写成聊天里的样子 */
+  const size = (name) => world.sizes[name] ?? sizeOf(name, disk.get([...disk.docs(), name]));
+  return { size, path, title: () => titleOf(path()), render, reset, go };
 }
