@@ -1,5 +1,8 @@
 import { updateBootSequence } from './boot.js';
 
+// 开机画面按 1.5 倍放：该有的都有，不让人干等
+const PACE = 1.5;
+
 export function mountPower(desk, { closeAll, startup, stopSounds }) {
   const boot = desk.querySelector('#boot'),
     screen = document.createElement('div');
@@ -25,7 +28,7 @@ export function mountPower(desk, { closeAll, startup, stopSounds }) {
     let sounded = false;
     function frame() {
       if (phase !== 'boot') return;
-      const t = (performance.now() - begin) / 1000;
+      const t = ((performance.now() - begin) / 1000) * PACE;
       updateBootSequence(boot, t);
       if (t >= 4.9 && !sounded) {
         startup();

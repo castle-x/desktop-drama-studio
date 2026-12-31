@@ -47,8 +47,8 @@ function brief(time, now, touch) {
 const links = (text) => escape(text).replace(/(?:https?:\/\/|www\.)[\w\-./?%&=#:~+@!,;]*[\w/]/g, '<a>$&</a>');
 
 /** 一条消息用一行字怎么说 */
-export const plain = (m) => (m.video ? '[视频]' : m.image ? '[图片]' : (m.mask ?? m.text));
-const title = (m) => (m.video ? '视频' : m.image ? '图片' : [...m.text].slice(0, 12).join(''));
+export const plain = (m) => (m.video ? '[视频]' : m.image ? '[图片]' : m.file ? `[文件] ${m.file}` : (m.mask ?? m.text));
+const title = (m) => (m.video ? '视频' : m.image ? '图片' : m.file ? `文件 ${m.file}` : [...m.text].slice(0, 12).join(''));
 /** 图片，或带播放按钮和时长的视频封面 */
 function picture(kit, m) {
   const img = `<img class="wx-image" src="${escape(m.image)}" alt="" decoding="sync"${m.video ? ` data-video="${escape(m.video)}"` : ''}>`;
@@ -56,6 +56,20 @@ function picture(kit, m) {
   const { frames, fps } = kit.world.videos[m.video] ?? { frames: [], fps: 1 };
   return `<span class="wx-film">${img}<i></i><b>0:${String(Math.max(1, Math.round(frames.length / fps))).padStart(2, '0')}</b></span>`;
 }
+
+/** 收文件的卡片。收到多少由 progress 填，卡片自己不换，图标不会闪 */
+const fileCard = (kit, m) =>
+  `<div class="wx-file" data-go="file" data-id="${m.id}" data-part="文件消息"><div><span><b>${escape(m.file)}</b><em></em></span><span class="wx-icon">${kit.fileIcon?.(m.file) ?? ''}</span></div><i></i><small></small></div>`;
+export function progress(kit, el, m) {
+  const got = m.got ?? 1,
+    size = kit.fileSize?.(m.file) ?? '',
+    [, n, unit] = size.match(/^([\d.]+)\s*(.+)$/) ?? [],
+    write = (at, text) => at.textContent !== text && (at.textContent = text);
+  write(el.querySelector('em'), got < 1 && n ? `${Math.floor(n * got)} ${unit} / ${size}` : size);
+  write(el.querySelector('small'), got < 1 ? '正在接收' : '已存到「下载」');
+  el.querySelector('i').style.width = got < 1 ? (got * 100).toFixed(1) + '%' : '0';
+}
+const body = (kit, m) => (m.image ? picture(kit, m) : m.file ? fileCard(kit, m) : `<p>${links(m.mask ?? m.text)}</p>`);
 
 /** 会话列表的一行 */
 export function row(kit, chat, { touch, on, draft }) {
@@ -118,7 +132,7 @@ export function deskBook(kit, folded, picked) {
 
 /** 聊天记录窗口里的一条 */
 export const entry = (kit, m) =>
-  `<div class="wx-entry" data-at="${m.id}" data-part="${escape(`记录「${title(m)}」`)}">${face(kit, m.who, 36)}<div><h5>${escape(kit.person(m.who).name)}</h5><time>${when(m.time, kit.now())}</time>${m.image ? picture(kit, m) : `<p>${links(m.text)}</p>`}</div></div>`;
+  `<div class="wx-entry" data-at="${m.id}" data-part="${escape(`记录「${title(m)}」`)}">${face(kit, m.who, 36)}<div><h5>${escape(kit.person(m.who).name)}</h5><time>${when(m.time, kit.now())}</time>${body(kit, m)}</div></div>`;
 
 /** 发现、我、资料卡里一组带箭头的格子：[[图标, 名字], …] */
 export const cells = (items) =>
@@ -135,7 +149,7 @@ export function talk(kit, { messages }, group, touch) {
     if (m.note) rows.push(`<p class="wx-note" data-part="系统提示" data-at="${m.id}" data-who="${escape(m.who)}">${escape(m.note)}</p>`);
     else
       rows.push(
-        `<div class="wx-say${m.who === 'me' ? ' wx-my' : ''}">${face(kit, m.who, size)}<div data-part="${escape(`${m.who === 'me' ? '我' : kit.person(m.who).name}的消息「${title(m)}」`)}" data-at="${m.id}" data-who="${escape(m.who)}">${group && m.who !== 'me' ? `<h5>${escape(kit.person(m.who).name)}</h5>` : ''}${m.image ? picture(kit, m) : `<p>${links(m.mask ?? m.text)}</p>`}</div></div>`,
+        `<div class="wx-say${m.who === 'me' ? ' wx-my' : ''}">${face(kit, m.who, size)}<div data-part="${escape(`${m.who === 'me' ? '我' : kit.person(m.who).name}的消息「${title(m)}」`)}" data-at="${m.id}" data-who="${escape(m.who)}">${group && m.who !== 'me' ? `<h5>${escape(kit.person(m.who).name)}</h5>` : ''}${body(kit, m)}</div></div>`,
       );
     return rows;
   });

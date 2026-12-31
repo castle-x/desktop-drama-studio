@@ -2,10 +2,13 @@
 // clock 几点；chat 一开始的聊天对象；chats 之前聊过什么，发过的图片写 pic: 名字；ahead 聊天记录里多出来、还没发生的（写法同 chats）；group 好友列表的分组名；hide 这一场不出现的人；offline 谁不在线；
 // net 有没有网；pages 某个网址打开是什么；files 电脑里有哪些文件（文件夹是对象，文件是文字或 data:image）；notes 备忘录里已有的几条；lock 从锁屏开始；off 从关机开始；
 // wifi 无线网叫什么；later 这一场里才会出现的文件（路径: 内容），用「文件变化」放出来；pics 聊天里会发的图片（名字: data:image）；
-// videos 聊天里会发的视频（名字: { fps, frames: [data:image], sound: data:audio }）；
+// videos 聊天里会发的视频，也是同名影片文件放出来的画面（名字: { fps, frames: [data:image], sound: data:audio, long: 播放条上写几秒, size: '236 MB' }），影片文件写不写 .mp4 都认；
+// sizes 文件标多大（文件名: '12.6 MB'），没写就按内容算；later 里压缩包的内容写成文件夹那样的对象，收下是一个文件，解压才看得到里面；
+// songs 播放器的歌单里排在最后的几首，按写的顺序（要演翻着找歌，就把要找的那首写在这里）；
+// works 发布后台里以前的作品，新的在前（{ title, time, long, cover: world.pics 里的名字或 data:image, plays, likes, comments, shares }）；
 // crowd 群标题上写几个人（群编号: 人数），不写就用角色里的 size，再没有就按实际的人数。
 const defaults = {
-  clock: '2008-11-14T21:43', chat: null, chats: [], ahead: [], group: '我的好友', hide: [], offline: [], net: true, pages: {}, files: null, notes: [], lock: false, off: false, wifi: 'Home-5G', later: {}, pics: {}, videos: {}, crowd: {},
+  clock: '2008-11-14T21:43', chat: null, chats: [], ahead: [], group: '我的好友', hide: [], offline: [], net: true, pages: {}, files: null, notes: [], lock: false, off: false, wifi: 'Home-5G', later: {}, sizes: {}, songs: [], pics: {}, videos: {}, works: [], crowd: {},
 };
 export const world = {
   ...defaults,
@@ -44,6 +47,20 @@ export function changeFile(path, text) {
   }
   return names;
 }
+/** 收到一个文件，放进「下载」。内容用 world.later 里准备好的，没有就是空的；已经有同名的就留着原来的 */
+export function receiveFile(name) {
+  const names = ['下载', name],
+    dir = ((world.files ??= {})[names[0]] ??= {}),
+    ready = Object.keys(world.later).find((one) => parts(one).join('/') === names.join('/'));
+  if (ready !== undefined) dir[name] = world.later[ready];
+  else dir[name] ??= '';
+  delete world.later[ready];
+  return names;
+}
+/** 影片文件放出来是哪一段。没有准备就是 undefined */
+export const filmOf = (name) => world.videos[name] ?? world.videos[name.replace(/\.[^.]+$/, '')];
+/** 一段影片有几秒 */
+export const lengthOf = ({ long, frames, fps }) => long ?? frames.length / fps;
 /** 删掉一个文件 */
 export function dropFile(names) {
   const dir = names.slice(0, -1).reduce((at, name) => at?.[name], world.files);
@@ -52,7 +69,7 @@ export function dropFile(names) {
 export const now = () =>
   new Date(at + performance.now() - from).toISOString().slice(0, 19).replace('T', ' ');
 // 剧本里的网页只当画面用：不带脚本，也不向外请求
-function clean(html) {
+export function clean(html) {
   const box = document.createElement('template');
   box.innerHTML = html;
   for (const el of box.content.querySelectorAll('*')) {

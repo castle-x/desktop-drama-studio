@@ -20,6 +20,8 @@ let frozen = [],
   paused = [];
 
 export const now = () => (mode === 'run' ? base + real.now() - from : base);
+/** 正停在某一刻 */
+export const held = () => mode === 'hold';
 const call = (f, ...args) => {
   try {
     f(...args);

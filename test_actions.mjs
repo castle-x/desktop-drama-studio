@@ -14,6 +14,14 @@ const cases = {
   '一班里乙：在吗': { who: 'yi', do: 'say', to: 'ban', text: '在吗' },
   '我：好的': { who: 'me', do: 'reply', to: 'yi', text: '好的' },
   '乙上线': { who: 'yi', do: 'online' },
+  '乙申请加好友：你好，小徐': { who: 'yi', do: 'befriend', text: '你好，小徐' },
+  '乙发文件 a.zip': { who: 'yi', do: 'sendfile', text: 'a.zip' },
+  '接收文件': { who: 'me', do: 'receive' },
+  '解压 a.zip': { who: 'me', do: 'unzip', text: 'a.zip' },
+  '网页全屏': { who: 'me', do: 'full' },
+  '退出全屏': { who: 'me', do: 'full', off: true },
+  '乙申请加好友': { who: 'yi', do: 'befriend' },
+  '通过好友申请': { who: 'me', do: 'accept' },
   '乙窗口抖动': { who: 'yi', do: 'shake' },
   '打开和乙的聊天': { who: 'me', do: 'open', app: 'chat', with: 'yi' },
   '打开 IE': { who: 'me', do: 'open', app: 'ie' },
@@ -34,6 +42,9 @@ test('手机上短信和卫星分得开', () => {
   assert.equal(phone.read('乙来电').do, 'call')
   assert.equal(phone.read('通知 日历：开会').do, 'notify')
   assert.equal(xp.read('乙来电').do, 'free')
+  // 演不了的句子不拦着后面的，也算进这一场的长度
+  assert.equal(xp.missing(xp.read('乙来电')), true)
+  assert.equal(xp.total({ lines: [xp.read('甲愣住了'), xp.read('停顿 2 秒')] }), 3.5)
 })
 test('剧本里写原来的名字也认得，存下来是新名字', () => {
   const names = {
@@ -90,6 +101,27 @@ test('开机、联网和自己冒出来的东西', () => {
   for (const line of [{ do: 'look' }, { do: 'ghost', to: 'yi', text: '嗯' }]) assert.equal(xp.missing(line), true)
   for (const words of [xp, phone]) assert.equal(words.missing({ do: 'boot' }), false)
   assert.equal(grammar({ system: 'windows', apps: ['ooPanel'], people }).missing({ do: 'net' }), true)
+})
+test('放歌和调音量', () => {
+  const song = text => ({ who: 'me', do: 'song', text }), volume = (level, at) => ({ who: 'me', do: 'volume', level, ...(at !== undefined && { at }) })
+  const lines = {
+    '放歌 歌手 - 歌名': [song('歌手 - 歌名'), '放歌 歌手 - 歌名'],
+    '放歌 歌名': [song('歌名'), '放歌 歌名'],
+    '放歌《歌名》': [song('歌名'), '放歌 歌名'],
+    '音量 20%': [volume(20), '音量 20%'],
+    '音量 20% 第 3.5 秒': [volume(20, 3.5), '音量 20% 第 3.5 秒'],
+    '音量调到 0%，第2.94秒': [volume(0, 2.94), '音量 0% 第 2.94 秒'],
+  }
+  for (const [text, [line, back]] of Object.entries(lines)) {
+    assert.deepEqual(xp.read(text), line, text)
+    assert.equal(xp.write(line), back)
+    assert.deepEqual(xp.read(back), line, back)
+    assert.equal(xp.missing(line), false)
+    assert.ok(xp.seconds(line) > 0)
+  }
+  for (const text of ['放歌', '音量', '音量 120%', '音量 20% 第三秒']) assert.equal(xp.read(text).do, 'free', text)
+  assert.equal(phone.read('放歌 歌名').do, 'free')
+  assert.equal(grammar({ system: 'windows', apps: ['ooPanel'], people }).missing(song('歌名')), true)
 })
 test('音效写在剧本里，音量分三档，也能写百分数', () => {
   const lines = { '音效 嗡': ['hum', .7, '音效 嗡'], '音效：心跳 轻': ['heart', .35, '音效 心跳 轻'], '音效 尖刺 响': ['screech', 1, '音效 尖刺 响'], '音效 低鸣 25%': ['drone', .25, '音效 低鸣 25%'], '音效 闷响': ['thud', .7, '音效 闷响'], '音效 闷响 响': ['thud', 1, '音效 闷响 响'] }
@@ -161,6 +193,33 @@ test('特写、放大图片、发视频写得出也认得回来', () => {
   for (const [text, line] of Object.entries(lines)) { assert.deepEqual(mac.read(text), line, text); assert.equal(mac.write(line), text) }
   assert.deepEqual(mac.read('特写 时间'), { do: 'zoom', on: 'clock', z: 2.5, sec: 2 })
   assert.equal(mac.read('特写 屏幕时间 9 倍').do, 'free')
+})
+test('发文件和发布后台写得出也认得回来', () => {
+  const mac = grammar({ system: 'macos', apps: null, people })
+  const lines = {
+    '乙发文件 发给 2026.mp4': { who: 'yi', do: 'sendfile', text: '发给 2026.mp4' },
+    '群里乙发文件 a.zip': { who: 'yi', do: 'sendfile', to: 'ban', text: 'a.zip' },
+    '上传影片 发给2026.mp4': { who: 'me', do: 'upload', text: '发给2026.mp4' },
+    '填标题 我收到了：一个视频': { who: 'me', do: 'title', text: '我收到了：一个视频' },
+    '加话题 千禧年 时间胶囊': { who: 'me', do: 'tags', text: '千禧年 时间胶囊' },
+    '发布影片': { who: 'me', do: 'publish' },
+    '作品数据 播放 12.8万 评论 2315': { do: 'stats', text: '播放 12.8万 评论 2315' },
+  }
+  for (const [text, line] of Object.entries(lines)) { assert.deepEqual(mac.read(text), line, text); assert.equal(mac.write(line), text); assert.equal(mac.missing(line), false) }
+  for (const text of ['作品数据 很多', '作品数据 播放 12 转发 3', '填标题 ' + '长'.repeat(31), '乙发文件 下载/a.zip', '我发文件 a.zip']) assert.equal(mac.read(text).do, 'free', text)
+  assert.equal(grammar({ system: 'ios', apps: null, people }).read('乙发文件 a.zip').do, 'free')
+})
+test('收到的文件放进下载，影片按名字对上画面', async () => {
+  const { filmOf, lengthOf, receiveFile, setWorld, world } = await import('./src/world.js')
+  setWorld({ files: { 下载: { '旧.txt': '原来的' } }, later: { '下载/新.txt': '准备好的' }, videos: { 发给2026: { fps: 10, frames: ['a', 'b'], long: 103 } } })
+  assert.deepEqual(receiveFile('新.txt'), ['下载', '新.txt'])
+  receiveFile('旧.txt'); receiveFile('发给2026.mp4')
+  assert.deepEqual(world.files.下载, { '旧.txt': '原来的', '新.txt': '准备好的', '发给2026.mp4': '' })
+  assert.equal(lengthOf(filmOf('发给2026.mp4')), 103)
+  assert.equal(filmOf('别的.mp4'), undefined)
+  setWorld({ files: null }); receiveFile('a.zip')
+  assert.deepEqual(world.files, { 下载: { 'a.zip': '' } })
+  setWorld()
 })
 test('每个预置的 Agent 都拿得到自己的接法和地址', () => {
   const url = 'http://127.0.0.1:4188/mcp/key'

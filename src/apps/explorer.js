@@ -2,6 +2,7 @@
 import { world } from '../world.js';
 import { titleBar } from './console.js';
 import { isFolder, isImage } from './disk.js';
+import { isZip } from './zip.js';
 import { escape } from './show.js';
 
 const xp = (name) => new URL(`../../assets/xp/${name}.png`, import.meta.url).href;
@@ -20,11 +21,29 @@ const kinds = {
   gif: ['GIF 图像', picture],
   bmp: ['BMP 图像', picture],
 };
+const zip =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#ffe48a" stroke="#a97b12" d="M1.5 3.5h5l1.5 2h6.5v8h-13z"/><path fill="#fff3bf" d="M2 6.5h12v1H2z"/><path stroke="#555" stroke-width="2" stroke-dasharray="1 1" d="M10.5 5.5v5"/><path fill="#d8d8d8" stroke="#555" stroke-width=".7" d="M9.3 10.2h2.4v2.6H9.3z"/></svg>',
+  );
 const drive =
   'data:image/svg+xml,' +
   encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#f4f4f0" stroke="#666" d="M3.5 4.5h9l3 5h-15z"/><path fill="#c9c9c2" stroke="#666" d="M.5 9.5h15v3H.5z"/><path stroke="#3a3" d="M11 11h2.5"/></svg>',
   );
+/** 文件的类型和小图标 */
+export function kindOf(name, item) {
+  if (isFolder(item)) return ['文件夹', xp('318(16x16)')];
+  const ext = name.includes('.') ? name.split('.').at(-1).toLowerCase() : '';
+  if (isZip(name)) return [ext.toUpperCase() + ' 压缩文件', zip];
+  return kinds[ext] ?? (isImage(item) ? ['图像', picture] : [ext ? ext.toUpperCase() + ' 文件' : '文件', paper]);
+}
+/** 「大小」一栏写几 KB。剧本写了多大就用它的 */
+function sizeOf(name, item) {
+  const [, n, unit] = (world.sizes[name] ?? '').match(/^([\d.]+)\s*([KMG])B$/i) ?? [];
+  const kb = n ? n * { K: 1, M: 1024, G: 1048576 }[unit.toUpperCase()] : Math.max(1, (item?.length ?? 0) / 1024);
+  return Math.ceil(kb).toLocaleString('en-US') + ' KB';
+}
 const same = (a, b) => a.length === b.length && a.every((name, i) => name === b[i]);
 
 /** open(名字, 内容) 打开一个文件；moved() 换了文件夹，标题变了 */
@@ -41,12 +60,7 @@ export function mountExplorer(el, disk, open, moved) {
         { key: '我的文档', name: '我的文档', icon: xp('308(16x16)'), type: '文件夹' },
       ];
     return Object.entries(disk.get(path())).map(([name, item], i) => {
-      const folder = isFolder(item),
-        ext = name.includes('.') ? name.split('.').at(-1).toLowerCase() : '';
-      const [type, icon] = folder
-        ? ['文件夹', xp('318(16x16)')]
-        : (kinds[ext] ??
-          (isImage(item) ? ['图像', picture] : [ext ? ext.toUpperCase() + ' 文件' : '文件', paper]));
+      const [type, icon] = kindOf(name, item);
       // 剧本不写日期，按这一场的时间往前排，同一个文件每次都一样
       const date = new Date(Date.parse(world.clock.slice(0, 16) + 'Z') - (i * 3 + 2) * 864e5 - i * 37 * 6e4);
       return {
@@ -54,7 +68,7 @@ export function mountExplorer(el, disk, open, moved) {
         name,
         icon,
         type,
-        size: folder ? '' : Math.max(1, Math.ceil((item?.length ?? 0) / 1024)) + ' KB',
+        size: isFolder(item) ? '' : sizeOf(name, item),
         date: date.toISOString().slice(0, 16).replace('T', ' '),
       };
     });
@@ -145,7 +159,7 @@ export function mountExplorer(el, disk, open, moved) {
     const next = [...path(), key],
       item = disk.get(next);
     if (isFolder(item)) go(next);
-    else open(key, item);
+    else open(key, item, next);
   });
   reset();
   return { path, title: () => titleOf(path()), render, reset, go };

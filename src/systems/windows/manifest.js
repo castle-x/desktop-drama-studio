@@ -14,12 +14,12 @@ export default {
   does: ['boot', 'refresh', 'change'],
   open: ['ooPanel'],
   apps: {
-    ooPanel: { name: 'OO', aka: ['OO 主面板', 'OO2008', 'QQ', 'QQ 主面板', '腾讯QQ', 'QQ2008'], version: 'OO2008', icon: 'assets/windows/qq.png', does: ['say', 'reply', 'group', 'online', 'shake'] },
-    ie: { name: 'IE 浏览器', aka: ['IE', 'Internet Explorer'], version: 'IE 6', icon: 'assets/xp/ie.png', does: ['browse'] },
-    player: { name: '芊芊静听', aka: ['千千静听', 'TTPlayer'], version: '5.2', icon: 'assets/ttplayer/tt32.png' },
+    ooPanel: { name: 'OO', aka: ['OO 主面板', 'OO2008', 'QQ', 'QQ 主面板', '腾讯QQ', 'QQ2008'], version: 'OO2008', icon: 'assets/windows/qq.png', does: ['say', 'reply', 'group', 'online', 'shake', 'befriend', 'accept', 'sendfile', 'receive'] },
+    ie: { name: 'IE 浏览器', aka: ['IE', 'Internet Explorer'], version: 'IE 6', icon: 'assets/xp/ie.png', does: ['browse', 'full'] },
+    player: { name: '芊芊静听', aka: ['千千静听', 'TTPlayer'], version: '5.2', icon: 'assets/ttplayer/tt32.png', does: ['song', 'volume'] },
     cmd: { name: '命令提示符', aka: ['命令行', 'cmd'], version: 'XP 自带', icon: 'assets/windows/cmd.svg', does: ['cmd', 'out'] },
     notepad: { name: '记事本', version: 'XP 自带', icon: 'assets/xp/327(32x32).png', does: ['write'] },
-    explorer: { name: '我的文档', aka: ['我的电脑', '资源管理器'], version: 'XP 自带', icon: 'assets/xp/308(32x32).png', does: ['file'] },
+    explorer: { name: '我的文档', aka: ['我的电脑', '资源管理器'], version: 'XP 自带', icon: 'assets/xp/308(32x32).png', does: ['file', 'unzip'] },
     dialup: { name: '宽带连接', version: 'XP 自带', icon: 'assets/xp/broadband-real.png', does: ['dial', 'net'] },
   },
 };

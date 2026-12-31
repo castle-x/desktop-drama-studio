@@ -1,6 +1,8 @@
 import { hooks, hits, localSource } from './hooks.js';
 import { installSkin } from './playerDark.js';
-import { context, desktopMix, monitorMix } from '../audio.js';
+import { context, desktopMix, monitorMix, quiet } from '../audio.js';
+import { held } from '../time.js';
+import { world } from '../world.js';
 import { classic, led, filters } from './classic.js';
 const time = (s) => [Math.floor(s / 60), Math.floor(s % 60)].map((n) => String(n).padStart(2, '0')).join(':');
 export function mountPlayer(el, launch, awake) {
@@ -23,6 +25,14 @@ export function mountPlayer(el, launch, awake) {
     analyser,
     bins,
     frame;
+  // 快进补演的时候歌不出声，只记着该放到哪里：{ from: 从第几秒, at: 那时舞台几点 }
+  let silent = null;
+  const playing = () => Boolean(silent) || !audio.paused,
+    position = () => (silent ? silent.from + (performance.now() - silent.at) / 1000 : audio.currentTime),
+    halt = () => {
+      silent = null;
+      audio.pause();
+    };
   let output = desktopMix;
   audio.volume = 0.5;
   $('[data-key=eq_enabled]').classList.add('lit');
@@ -44,7 +54,7 @@ export function mountPlayer(el, launch, awake) {
   }
   const pauseMusic = () => {
     autoPlay = false;
-    if (!audio.paused) audio.pause();
+    if (playing()) halt();
   };
   function connect() {
     if (ac) return;
@@ -77,7 +87,9 @@ export function mountPlayer(el, launch, awake) {
     bins = new Uint8Array(analyser.frequencyBinCount);
     node.connect(analyser).connect(output);
   }
+  // 试演暂停时歌也停了，但画面要留在那一刻，不变成「暂停」
   function draw() {
+    if (held()) return;
     ctx.clearRect(0, 0, 136, 48);
     if (audio.paused) return;
     analyser.getByteFrequencyData(bins);
@@ -102,12 +114,13 @@ export function mountPlayer(el, launch, awake) {
     frame = requestAnimationFrame(draw);
   }
   function update() {
+    if (held()) return;
     const song = tracks[current],
-      t = audio.currentTime;
+      t = position();
     led($('output'), time(t));
     $('.seek').value = (1000 * t) / (audio.duration || 1);
     $('.song').title = $('.song').textContent = song?.name || '芊芊静听';
-    $('.player-status').textContent = audio.paused ? (t ? '暂停' : '停止') : '正在播放';
+    $('.player-status').textContent = playing() ? '正在播放' : t ? '暂停' : '停止';
     $('.stereo').textContent = song?.file ? '本地' : '立体声';
     skin.fill();
     const line = lyrics
@@ -115,8 +128,8 @@ export function mountPlayer(el, launch, awake) {
       ?.findLast((l) => l.at <= t + (song?.start || 0));
     $('.words div').textContent = line?.text || song?.name || '芊芊静听';
     const btn = $('[data-key=play]');
-    btn.classList.toggle('pause', !audio.paused);
-    btn.title = btn.ariaLabel = audio.paused ? '播放' : '暂停';
+    btn.classList.toggle('pause', playing());
+    btn.title = btn.ariaLabel = playing() ? '暂停' : '播放';
   }
   function list() {
     $('ol').replaceChildren(
@@ -140,17 +153,40 @@ export function mountPlayer(el, launch, awake) {
       autoPlay = true;
       return;
     }
+    if (quiet.on) {
+      silent ??= { from: audio.currentTime, at: performance.now() };
+      return follow();
+    }
     connect();
     ac.resume();
     audio.play().catch((err) => {
       if (err.name !== 'AbortError') $('.player-status').textContent = '无法播放此文件';
     });
   }
+  /** 快进完了，从该到的地方接着放 */
+  function follow() {
+    if (!silent) return;
+    if (quiet.on) {
+      update();
+      requestAnimationFrame(follow);
+      return;
+    }
+    const at = position();
+    silent = null;
+    audio.currentTime = at;
+    play();
+  }
+  /** 这一行没露全才滚，看得见就不动 */
+  function reveal(row) {
+    const ol = $('ol');
+    if (row && (row.offsetTop < ol.scrollTop || row.offsetTop + row.offsetHeight > ol.scrollTop + ol.clientHeight))
+      ol.scrollTop = row.offsetTop + row.offsetHeight > ol.clientHeight ? row.offsetTop : 0;
+  }
   async function load(i, start = true) {
     if (tracks[i] && !tracks[i].url) return library.open(tracks[i]);
     const id = ++request;
     pending = false;
-    audio.pause();
+    halt();
     if (i < 0 || !tracks.length) {
       audio.removeAttribute('src');
       audio.load();
@@ -160,7 +196,8 @@ export function mountPlayer(el, launch, awake) {
       return;
     }
     selected = current = (i + tracks.length) % tracks.length;
-    localStorage.setItem('player-track', tracks[current].name);
+    // 剧本放的歌不记下来，下次打开还是人自己选的那首
+    if (!world.scripted) localStorage.setItem('player-track', tracks[current].name);
     audio.loop = !!tracks[current].loop;
     pending = true;
     autoPlay = start;
@@ -168,9 +205,7 @@ export function mountPlayer(el, launch, awake) {
     audio.load();
     list();
     update();
-    const row = $('li.playing');
-    if (row && row.offsetTop + row.offsetHeight > $('ol').clientHeight) $('ol').scrollTop = row.offsetTop;
-    else $('ol').scrollTop = 0;
+    reveal($('li.playing'));
     try {
       const url = await localSource(tracks[current]);
       if (id !== request) return;
@@ -247,14 +282,18 @@ export function mountPlayer(el, launch, awake) {
   };
   const stop = () => {
     autoPlay = false;
-    audio.pause();
+    halt();
     audio.currentTime = 0;
     update();
   };
   const actions = {
     mini: skin.mini,
     skin: skin.skin,
-    play: () => (audio.paused ? play() : audio.pause()),
+    play: () => {
+      if (!playing()) return play();
+      halt();
+      update();
+    },
     stop,
     next,
     prev: () => next(-1),
@@ -321,17 +360,17 @@ export function mountPlayer(el, launch, awake) {
       if (!tracks.length) return;
       const old = tracks[selected];
       if (!old?.url) return;
-      const playing = tracks[current];
-      const wasPlaying = !audio.paused;
+      const song = tracks[current];
+      const wasPlaying = playing();
       library.remove(old);
       tracks.splice(selected, 1);
-      if (old === playing)
+      if (old === song)
         load(
           tracks.findIndex((t) => t.url),
           wasPlaying,
         );
       else {
-        selected = current = Math.max(0, tracks.indexOf(playing));
+        selected = current = Math.max(0, tracks.indexOf(song));
         list();
       }
     },
@@ -358,13 +397,62 @@ export function mountPlayer(el, launch, awake) {
   $('ol').ondblclick = (e) => {
     if (e.target.closest('li')) load(selected);
   };
+  const plain = (name) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const born = new Map();
+  /** 按 world.songs 排歌单：写到的排在最后，其余照原来的先后 */
+  function arrange() {
+    const song = tracks[current],
+      last = world.songs.map(plain),
+      rank = (t) => last.indexOf(plain(t.name)) + 1;
+    for (const t of tracks) if (!born.has(t)) born.set(t, born.size);
+    tracks.sort((a, b) => rank(a) - rank(b) || born.get(a) - born.get(b));
+    if (song) selected = current = tracks.indexOf(song);
+  }
+  /** 关掉播放器：停下，音量、歌单和选中的歌回到刚打开的样子 */
+  function close() {
+    stop();
+    $('.vol').value = 50;
+    $('.vol').oninput({ target: $('.vol') });
+    skin.fill();
+    $('ol').scrollTop = 0;
+    arrange();
+    const last = tracks.findIndex((t) => t.name === localStorage.getItem('player-track'));
+    if (last >= 0 && last !== current) load(last, false);
+    else if (current >= 0) {
+      selected = current;
+      list();
+      reveal($('li.playing'));
+    }
+  }
   return {
-    stop,
+    stop: close,
     pause: pauseMusic,
+    /** 照剧本打开时总停在第一首，不管人上次选的是哪首 */
+    opened() {
+      const first = tracks.findIndex((t) => t.url);
+      if (world.scripted && !playing() && first >= 0 && first !== current) load(first, false);
+    },
     // 工作台场控用：选歌、是否录入、开录时从头放
     music: {
       list: () => tracks.map((t) => t.name),
-      playing: () => (audio.paused ? '' : tracks[current]?.name),
+      playing: () => (playing() ? tracks[current]?.name : ''),
+      /** 放到第几秒，按歌自己的时间，暂停时不走 */
+      position,
+      /** 这首歌一共几秒，还没读到就是 NaN */
+      duration: () => audio.duration,
+      /** 歌单里的第几首。可以只写歌名，不写歌手。没有就是 -1 */
+      find(name) {
+        const wanted = plain(name),
+          all = tracks.map((t) => (t.url ? plain(t.name) : '')),
+          titles = tracks.map((t) => (t.url ? plain(t.name.split(' - ').slice(1).join(' - ')) : ''));
+        if (!wanted) return -1;
+        const exact = all.indexOf(wanted),
+          title = titles.indexOf(wanted);
+        return exact >= 0 ? exact : title >= 0 ? title : wanted.length > 1 ? all.findIndex((one) => one.includes(wanted)) : -1;
+      },
+      /** 先把这首歌读进来，双击以后马上就响 */
+      ready: (i) => localSource(tracks[i]),
+      row: (i) => $(`li[data-index="${i}"]`),
       play(name) {
         const i = tracks.findIndex((t) => t.name === name);
         if (i < 0) return pauseMusic();

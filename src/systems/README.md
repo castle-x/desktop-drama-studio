@@ -69,34 +69,43 @@ export default (root, { system, project }) =>
 | `magnify` | `x`、`y`、`z` | 大图开着时凑近看一处，`x`、`y` 是它在图片里的位置（百分比），`z` 是倍数 |
 | `video` | `who`、`text`、`to` | 发来视频，`text` 是 `world.videos` 里的名字：`{ fps, frames, sound }`，由 `clip.mjs` 从视频文件转出来 |
 | `watch` | | 点开最新的视频，放完停在最后一帧 |
+| `sendfile` | `who`、`text`、`to` | 发来一个文件，走完进度放进「下载」。内容取 `world.later['下载/名字']`，没有就是空文件。应用用 `kit.receive(名字)` 收下，外壳没有给就是这台设备收不了。XP 上是 OO 里发来，等「接收文件」才存进「我的文档」 |
+| `receive` | | 点「接收」，在另存为里点「保存」，等传完 |
+| `unzip` | `text` | 在「我的文档」里右键压缩包，解压到同名文件夹。包里有什么写成 `world.later['x.zip']` 这个文件夹对象 |
+| `full` | `off` | 浏览器按 F11，只剩网页 / 再按一次回来。切到别的窗口前会自动退出 |
 | `zoom` | `on`、`z`、`sec` | 特写。镜头由工作台推，设备不动：外壳给 `clock()`，应用的 `spot` 认 `{ do: 'zoom', on }` |
 | `ghost` | `to`、`text` | 没有人碰，字自己出现在输入框里再发出去 |
 | `garble` | `to`、`text` | 没有人碰，也没有输入法：输入框里冒出「锟斤拷」一类的乱码，发出去以后才变成 `text` |
 | `aside` | | 把聊天记录窗口拖到聊天左边，指着记录里最后一条，再指聊天里最后一句 |
 | `log` / `unlog` | `with` | 翻和这个人（群）的聊天记录，指着最下面一条 / 关掉 |
 | `ahead` | `who`、`to`、`time`、`text` | 聊天记录里自己多出一条还没发生的，聊天里看不到。正开着聊天记录时，转一下圈再当面加载出来。之后同一个人真的说了这句，两条合成一条。开场就有的写在 `world.ahead` |
-| `open` | `app` | 打开应用（外壳的 `show` 处理）；`app: 'chat'` 带 `with` |
+| `open` | `app` | 打开应用（外壳的 `show` 处理）；`app: 'chat'` 带 `with`。XP 上还没登录过的 OO 会先输密码、点「登录」；这一场的 `open` 里有 `ooPanel` 就是早登录了 |
 | `close` | `app` | 关掉应用（外壳的 `leave` 处理） |
-| `file` | `text` | 打开文件或文件夹，写法 `文稿/旧照片/说明.txt`，一层层点进去 |
+| `file` | `text` | 打开文件或文件夹，写法 `文稿/旧照片/说明.txt`，一层层点进去。影片在 `world.videos` 里有同名的就开播放窗口，看到准备的画面放完；`long` 是播放条上的时长 |
 | `browse` | `text` | 访问网址。`world.pages[网址]` 是 `{ title, html }`，没有就显示打不开 |
+| `upload` / `title` / `tags` / `publish` | `text` | 抖加创作者中心里选影片上传 / 填标题 / 加话题（空格隔开）/ 发布（没传完就等传完）。要先 `browse` 到 `creator.doujiia.com` |
+| `stats` | `text` | 最新一条作品的数字滚到 `播放 12.8万 点赞 1.6万 评论 2315 分享 4087`，写哪几样就动哪几样 |
 | `write` | `text` | 新开一篇，把文字打进去 |
 | `cmd` / `out` | `text`、`who` | 敲命令 / 屏幕上的输出。`cmd` 的 `next` 是 `out` 时不要自己给结果，等下一句 |
+| `befriend` / `accept` | `who`、`text` | 有人申请加好友，`text` 是附言，可以不写 / 主角点「同意」，这个人进好友列表。开场先把他写进 `world.hide` |
 | `call` / `answer` / `hangup` | `who` | 来电 / 接听 / 挂断 |
 | `notify` | `from`、`text` | 系统通知 |
 | `unlock` | | 从锁屏进来 |
 | `boot` | | 从黑屏开机，一直演到能操作（电脑含登录，手机停在锁屏）。只有 XP 按当年的速度慢慢演，现在的设备两秒左右 |
 | `refresh` | `n` | 在桌面空白处右键刷新几次 |
+| `song` | `text` | 在播放器的歌单里一口气滚到这首歌，双击，从头放。可以只写歌名，歌单里没有就报错。`world.songs` 里写到的歌排在歌单最后，照剧本打开时总停在第一首 |
+| `volume` | `level`、`at` | 按住音量滑块拖到百分之几。有 `at` 就停着手听，歌放到第几秒才去拖，看的是播放器的播放位置 |
 | `net` | `off` | 像人一样连上或断开网络，最后调 `kit.online(有没有)`。现在的设备默认连着网，这个动作留给断网的剧情 |
 | `change` | `file`、`add` | 没有人动，文件自己变了：有 `add` 就末尾多一行，没有就换成 `world.later[路径]`。宿主改文件，再通知外壳和应用 |
 | `trash` | `text` | 把桌面上的文件移到废纸篓 |
 
-`hand`：`walk(元素或 [x, y])`、`click(元素, 双击?)`、`press(元素)`、`drag(从, 到, 毫秒)`、`type(输入框, 文字, 快慢)`、`enter(输入框)`、`wait(毫秒)`，都是 async（`enter` 除外）。被停下时它们会抛错，不要吞掉。舞台有自己的钟（`src/time.js`）：试演和录制暂停时，`setTimeout`、`requestAnimationFrame`、`performance.now()` 和动画一起停；从中间开始演时，前面的内容用快进补上。所以演的时候用 `hand.wait`，等一件事做完就等那件事本身，不要用 `Date.now()` 计时。
+`hand`：`walk(元素或 [x, y])`、`click(元素, 双击?)`、`press(元素)`、`drag(从, 到, 毫秒)`、`wheel(元素, 像素, 毫秒)`（拨一下滚轮，负数往回）、`slide(滑块, 值, 毫秒)`（按住横着的 `input type=range` 拖过去，`notch(滑块, 值)` 是某个值在屏幕的哪里）、`type(输入框, 文字, 快慢)`、`enter(输入框)`、`wait(毫秒)`，都是 async（`enter` 除外）。被停下时它们会抛错，不要吞掉。舞台有自己的钟（`src/time.js`）：试演和录制暂停时，`setTimeout`、`requestAnimationFrame`、`performance.now()` 和动画一起停；从中间开始演时，前面的内容用快进补上。快进时不真的放歌，按舞台的钟算出该放到哪里，快进完从那里接着放。所以演的时候用 `hand.wait`，等一件事做完就等那件事本身，不要用 `Date.now()` 计时。
 
 人用真鼠标操作时要一样能用：点图标、点按钮、拖窗口、在输入框里打字按回车发送。不要把功能只写在 `acts` 里，`acts` 是用 `hand` 去点那些真的控件。
 
 ### `kit`
 
-`chats`（见 `chats.js`）、`world`（见 `world.js`）、`now()`、`person(编号)`、`people()`、`groups()`、`members(群编号)`、`crowd(群编号)`（群标题上写的人数）、`online(有没有)`、`changed(路径)`、`sound(名字)`、`banner(...)`、`launch(id, args)`、`close(id)`、`front(id)`、`system`、`ids`。水果电脑还有 `compose(hand, 输入框, 文字)`：用拼音输入法打字，下面跟着候选词。人物是 `{ id, name, avatar, line, say }`，主角的编号是 `me`；`avatar` 是图片地址或空，空的时候用名字最后一个字加一个固定的底色。
+`chats`（见 `chats.js`）、`world`（见 `world.js`）、`now()`、`person(编号)`、`people()`、`groups()`、`members(群编号)`、`crowd(群编号)`（群标题上写的人数）、`online(有没有)`、`changed(路径)`、`sound(名字)`、`banner(...)`、`launch(id, args)`、`close(id)`、`front(id)`、`system`、`ids`。水果电脑还有 `compose(hand, 输入框, 文字)`：用拼音输入法打字，下面跟着候选词；`receive(名字)`、`openFile(名字, 图标元素)`、`fileIcon(名字)`、`fileSize(名字)`：「下载」里的文件；`watch(hand)`：正放着影片就看到画面放完。人物是 `{ id, name, avatar, line, say }`，主角的编号是 `me`；`avatar` 是图片地址或空，空的时候用名字最后一个字加一个固定的底色。
 
 ## 批注能点的部分
 

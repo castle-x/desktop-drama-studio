@@ -1505,3 +1505,214 @@
 .mac-win[data-win='weixing'] > .mac-body {
   overflow: visible;
 }
+
+/* 影片窗口 */
+.mac-film {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #000;
+}
+.mac-film > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mac-film-bar {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  width: min(392px, 100% - 24px);
+  padding: 9px 16px 10px;
+  border-radius: 16px;
+  background: rgb(40 42 48 / 0.78);
+  color: #fff;
+  transition: opacity 0.3s;
+  translate: -50% 0;
+}
+.mac-film-bar > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  height: 30px;
+}
+.mac-film-bar button:active {
+  opacity: 0.6;
+}
+.mac-film-bar svg {
+  display: block;
+}
+.mac .mac-film-bar p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.mac .mac-film-line {
+  flex: 1;
+  height: 12px;
+  padding: 4px 0;
+  background: rgb(255 255 255 / 0.28) content-box;
+}
+.mac-film-line i {
+  display: block;
+  height: 4px;
+  background: #fff;
+}
+.mac-body:has(.mac-film) + .mac-lights {
+  transition: opacity 0.3s;
+}
+.mac-away .mac-film-bar,
+.mac-body:has(.mac-away) + .mac-lights {
+  opacity: 0;
+}
+
+/* 选文件的窗口 */
+.mac-pick {
+  position: absolute;
+  z-index: 7;
+  inset: 0;
+  background: rgb(0 0 0 / 0.12);
+}
+.mac-pick > div {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  display: flex;
+  width: min(600px, 100% - 40px);
+  height: min(384px, 100% - 84px);
+  overflow: hidden;
+  border-radius: 18px;
+  background: #f8f9fb;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.25),
+    0 22px 60px rgb(0 0 0 / 0.36);
+  translate: -50% 0;
+}
+.mac-pick aside {
+  flex: none;
+  width: 148px;
+  padding: 16px 10px;
+  background: #eceff3;
+}
+.mac .mac-pick h2 {
+  margin: 0 8px 6px;
+  color: var(--soft);
+  font-size: 11px;
+  font-weight: 600;
+}
+.mac-pick .mac-place {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  border-radius: 7px;
+}
+.mac-pick .mac-place svg {
+  color: var(--blue);
+}
+.mac-pick .mac-place.mac-on {
+  background: rgb(0 0 0 / 0.09);
+}
+.mac-pick main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.mac-pick header {
+  height: 48px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 48px;
+}
+.mac-pick ul {
+  flex: 1;
+  margin: 0;
+  padding: 0 10px;
+  overflow: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+.mac-pick li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+}
+.mac-pick li:nth-child(even) {
+  background: rgb(0 0 0 / 0.03);
+}
+.mac-pick li b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mac-pick li em {
+  width: 74px;
+  color: var(--soft);
+  font-style: normal;
+  text-align: right;
+}
+.mac-pick li.mac-on {
+  background: var(--blue);
+  color: #fff;
+}
+.mac-pick li.mac-on em {
+  color: #fff;
+}
+.mac-dim {
+  opacity: 0.38;
+}
+.mac-pick li .mac-icon {
+  flex: none;
+  padding: 0;
+  width: 20px;
+  height: 20px;
+}
+.mac-pick li .mac-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* 图片文件的缩略图本来有白边 */
+.mac-pick li .mac-icon .mac-thumb {
+  border-width: 0;
+}
+:is(.mac-pick, .wx-icon) .mac-ext {
+  display: none;
+}
+.mac-pick footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+}
+.mac .mac-pick footer button {
+  height: 30px;
+  padding: 0 18px;
+  border-radius: 15px;
+  background: #e3e6eb;
+}
+.mac .mac-pick footer .mac-go {
+  background: var(--blue);
+  color: #fff;
+}
+.mac .mac-pick footer .mac-go:disabled {
+  opacity: 0.4;
+}

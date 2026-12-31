@@ -26,8 +26,8 @@ export const desktopMix = context.createGain();
 desktopMix.connect(context.destination);
 /** 快进补演的时候不出声 */
 export const quiet = { on: false };
-/** 放一段写在剧本里的声音（data:audio），返回停下它的函数 */
-export function playData(url) {
+/** 放一段写在剧本里的声音（data:audio），from 是从第几秒开始。返回停下它的函数 */
+export function playData(url, from = 0) {
   let src,
     over = quiet.on || !url;
   if (!over)
@@ -39,7 +39,7 @@ export function playData(url) {
         const gain = context.createGain();
         gain.gain.value = 0.6;
         src.connect(gain).connect(desktopMix);
-        src.start();
+        src.start(0, from);
       },
       (e) => console.warn('视频的声音放不出来', e),
     );

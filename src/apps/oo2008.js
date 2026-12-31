@@ -15,8 +15,8 @@ export function defaultAvatar(id) {
   return { avatar: asset(faces[n]), female: faces[n].endsWith('girl') };
 }
 
-const showCard = (female, name) =>
-  `<img class="oo08-show-img" src="${asset(female ? 'qqshow-female' : 'qqshow-male')}" alt="${escape(name)}的免费 OO 秀" draggable="false">`;
+const showCard = ({ show, female, name }) =>
+  `<img class="oo08-show-img" ${show ? 'data-own' : ''} src="${escape(show || asset(female ? 'qqshow-female' : 'qqshow-male'))}" alt="${escape(name)}的免费 OO 秀" draggable="false">`;
 
 const winCtrls = `
     <div class="oo08-win-ctrls">
@@ -25,6 +25,30 @@ const winCtrls = `
       <div class="oo08-ctrl close" data-action="close" title="关闭">×</div>
     </div>
   `;
+
+/** 登录窗口。dots 有数字就是正在登录 */
+export function renderOOLogin({ avatar, dots }) {
+  const busy = dots !== undefined;
+  return `
+    <div class="oo08-titlebar" data-drag-handle="1">
+      <div class="oo08-title-left"><img src="${ooAssets.desktopIcon}" width="14" height="14" alt=""><span>OO2008</span></div>
+      <div class="oo08-win-ctrls">
+        <div class="oo08-ctrl min" data-action="min" title="最小化"><span></span></div>
+        <div class="oo08-ctrl close" data-action="close" title="关闭">×</div>
+      </div>
+    </div>
+    <div class="oo08-login-banner"><img src="${ooAssets.desktopIcon}" width="48" height="48" alt=""><b>OO</b><span>2008</span></div>
+    ${
+      busy
+        ? `<div class="oo08-login-wait"><img src="${escape(avatar)}" alt=""><p>正在登录${'.'.repeat(1 + (dots % 3))}</p><button type="button" class="oo08-btn" data-action="close">取消</button></div>`
+        : `<div class="oo08-login-form">
+      <label><span>OO号码：</span><input value="9920081231" spellcheck="false" aria-label="OO号码"><a>申请号码</a></label>
+      <label><span>OO密码：</span><input type="password" aria-label="OO密码"><a>忘记密码？</a></label>
+      <div class="oo08-login-more"><span>状态：<i>✓</i> 在线 ▾</span><span><b class="xp-chk">✓</b>记住号码</span><span><b class="xp-chk"></b>自动登录</span></div>
+    </div>
+    <div class="oo08-login-foot"><button type="button" class="oo08-btn">设置</button><button type="button" class="oo08-btn send" data-action="sign-in">登录</button></div>`
+    }`;
+}
 
 export function renderOOMainPanel({ nickname, avatar, group, contacts }) {
   const online = contacts.filter((c) => !c.offline).length;
@@ -102,7 +126,7 @@ export function renderOOMainPanel({ nickname, avatar, group, contacts }) {
 
 const line = (m) =>
   m.note !== undefined
-    ? `<div class="oo08-sys-line">${message(m.note)}</div>`
+    ? `<div class="oo08-sys-line">${message(m.note)}${m.folder ? ' <a data-action="open-folder">打开所在文件夹</a>' : ''}</div>`
     : `
       <div class="oo08-msg">
         <div class="oo08-msg-head ${m.self ? 'self' : 'other'}">${escape(m.sender)}  ${m.time}</div>
@@ -157,7 +181,27 @@ function chatWindow({ kind, title, avatar, strip, messages, extra = '', placehol
   `;
 }
 
-export const renderOOSingleChat = ({ partner, me, messages }) =>
+/** 对方正在发来的文件，摆在右边一栏最上面 */
+const transferCard = ({ name, size, got }) => `
+        <div class="oo08-show-head">▾ 传送文件</div>
+        <div class="oo08-file-card">
+          <div class="oo08-file-name">${escape(name)}</div>
+          <div class="oo08-file-size">${got === undefined ? escape(size) : `已接收 ${Math.round(got * 100)}%`}</div>
+          <div class="oo08-file-bar"><i style="width:${Math.round((got ?? 0) * 100)}%"></i></div>
+          ${got === undefined ? '<div class="oo08-file-acts"><a data-action="file-take">接收</a><a data-action="file-refuse">拒绝</a></div>' : ''}
+        </div>`;
+/** 单聊右边一栏：传着文件时在最上面，下面是两个人的 OO 秀 */
+export const renderOOSide = ({ partner, me, transfer }) => `${transfer ? transferCard(transfer) : ''}
+        <div class="oo08-show-head">▾ 对方形象</div>
+        <div class="oo08-show-card">
+          ${showCard(partner)}
+        </div>
+        <div class="oo08-show-head">▾ 我的形象</div>
+        <div class="oo08-show-card mine">
+          ${showCard(me)}
+        </div>`;
+
+export const renderOOSingleChat = ({ partner, me, messages, transfer }) =>
   chatWindow({
     kind: 'single',
     title: `与 ${partner.name} 聊天中`,
@@ -167,16 +211,7 @@ export const renderOOSingleChat = ({ partner, me, messages }) =>
     extra:
       '<button type="button" class="oo08-mini-tool" data-action="shake" title="发送窗口抖动">抖动</button>',
     placeholder: '输入消息，按 Enter 发送...',
-    side: `<div class="oo08-chat-right">
-        <div class="oo08-show-head">▾ 对方形象</div>
-        <div class="oo08-show-card">
-          ${showCard(partner.female, partner.name)}
-        </div>
-        <div class="oo08-show-head">▾ 我的形象</div>
-        <div class="oo08-show-card mine">
-          ${showCard(false, me)}
-        </div>
-      </div>`,
+    side: `<div class="oo08-chat-right">${renderOOSide({ partner, me, transfer })}</div>`,
   });
 
 export const renderOOGroupChat = ({ group, members, messages }) =>
@@ -204,6 +239,28 @@ export const renderOOGroupChat = ({ group, members, messages }) =>
         </div>
       </div>`,
   });
+
+/** 好友申请：和上线提醒同一个位置、同一种窗口，要点「同意」或「拒绝」才收起 */
+export function renderOORequestPopup({ name, avatar }, text) {
+  return `
+    <div class="oo08-popup-head">
+      <div class="oo08-title-left">
+        <img src="${ooAssets.desktopIcon}" width="14" height="14" style="image-rendering:pixelated"/>
+        <span>好友申请</span>
+      </div>
+      <span class="oo08-popup-close">×</span>
+    </div>
+    <div class="oo08-popup-body oo08-request">
+      <img src="${escape(avatar)}" class="oo08-popup-ava"/>
+      <div class="oo08-popup-text">
+        <div class="oo08-popup-title"><b>${escape(name)}</b></div>
+        <div class="oo08-popup-sig">请求加您为好友</div>
+        ${text ? `<div class="oo08-request-note">${escape(text)}</div>` : ''}
+      </div>
+    </div>
+    <div class="oo08-request-foot"><button type="button" class="oo08-btn send" data-answer="yes">同意</button><button type="button" class="oo08-btn" data-answer="no">拒绝</button></div>
+  `;
+}
 
 export function renderOOOnlinePopup({ name, avatar, sig }) {
   return `

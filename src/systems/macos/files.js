@@ -1,7 +1,7 @@
 // 仿达：侧栏、图标和列表两种视图、搜索、路径栏。内容来自 world.files。
 import { world } from '../../world.js';
 import { FILE_MENU } from './shell.js';
-import { asset, at, esc, fileIcon, files, glyph, isFolder, kindOf, seedOf, sizeText } from './ui.js';
+import { asset, at, esc, fileIcon, files, glyph, isFolder, kindOf, locate, seedOf, sizeText } from './ui.js';
 
 const SIDE = { 最近使用: 'recent', 应用程序: 'apps', 桌面: 'desktop', 文稿: 'doc', 下载: 'download' };
 const MORE = { 图片: 'picture', 音乐: 'music', 影片: 'film' };
@@ -137,14 +137,6 @@ export default function manager(el, kit) {
   find.addEventListener('input', draw);
 
   const named = (name) => [...list.querySelectorAll('.mac-file')].find((f) => f.dataset.name === name);
-  /** 剧本里只写了文件名时，找到它在哪个文件夹 */
-  function locate(name, dir = files(), from = []) {
-    if (name in dir) return [...from, name];
-    for (const [key, node] of Object.entries(dir)) {
-      const found = isFolder(node) && locate(name, node, [...from, key]);
-      if (found) return found;
-    }
-  }
   const target = (text) => {
     const parts = text.replace(/^~?\/+/, '').split('/').map((p) => p.trim()).filter(Boolean);
     return at(parts) === undefined && parts.length === 1 && !(parts[0] in SIDE) ? locate(parts[0]) : parts;
@@ -154,7 +146,7 @@ export default function manager(el, kit) {
       async file({ text }, next, hand) {
         const to = target(text);
         if (!to || (at(to) === undefined && !(to[0] in SIDE))) throw Error('电脑里没有这个文件：' + text);
-        const look = kit.root.querySelector('[data-win=look]:not([hidden]) [data-look]');
+        const look = kit.root.querySelector('[data-win=look]:not([hidden]) [data-look], [data-win=film]:not([hidden]) [data-act=close]');
         if (look) {
           await hand.click(look);
           await hand.wait(300);
@@ -173,6 +165,7 @@ export default function manager(el, kit) {
           await hand.click(file.querySelector('.mac-icon'), true);
           await hand.wait(480);
         }
+        await kit.watch(hand);
       },
     },
     open(args) {

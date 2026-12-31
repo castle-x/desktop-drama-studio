@@ -19,7 +19,7 @@ export function desktopMenu(desk, menu, sound, user) {
     names = originals.map(label);
   const wallpaper = desk.style.backgroundImage;
   const icons = () => [...grid.children];
-  let current, sub, timer, clipboard, refreshTimer, dialog;
+  let current, custom, sub, timer, clipboard, refreshTimer, dialog;
   const defaults = { auto: true, snap: true, show: true, wall: true, color: '#004e98', sort: '' };
   let config;
   // from 是复制图标时照着画的那一个
@@ -291,9 +291,11 @@ export function desktopMenu(desk, menu, sound, user) {
     row('props', '属性(R)'),
   ];
   function run(action) {
-    const icon = current;
+    const icon = current,
+      own = custom;
     close();
     sound();
+    if (own) return own(action);
     switch (action) {
       case 'refresh':
         refresh();
@@ -349,6 +351,7 @@ export function desktopMenu(desk, menu, sound, user) {
     menu.style.display = 'none';
     menu.replaceChildren();
     current = null;
+    custom = null;
   }
   function render(parent, rows) {
     parent.setAttribute('role', 'menu');
@@ -435,27 +438,38 @@ export function desktopMenu(desk, menu, sound, user) {
     current = icon;
     select(icon);
     desk.focus({ preventScroll: true });
-    render(menu, icon ? iconRows() : desktopRows());
+    show(x, y, icon ? iconRows() : desktopRows());
+  }
+  function show(x, y, rows) {
+    render(menu, rows);
     menu.style.display = 'block';
     const w = menu.offsetWidth,
       h = menu.offsetHeight;
     menu.style.left = clamp(x + w > desk.clientWidth ? x - w : x, desk.clientWidth - w) + 'px';
     menu.style.top = clamp(y + h > desk.clientHeight ? y - h : y, desk.clientHeight - h) + 'px';
   }
+  const point = (e) => {
+    const r = desk.getBoundingClientRect();
+    return [
+      Math.round(((e.clientX - r.left) * desk.clientWidth) / r.width),
+      Math.round(((e.clientY - r.top) * desk.clientHeight) / r.height),
+    ];
+  };
+  /** 窗口里的右键菜单。rows 是 [{ id, name, … }]，null 是分隔线，选了哪条就叫 choose(id) */
+  function popup(e, rows, choose) {
+    close();
+    custom = choose;
+    show(...point(e), rows);
+  }
   desk.tabIndex = -1;
   desk.addEventListener('contextmenu', (e) => {
-    if (e.target.closest('[data-win],.xp-taskbar,.shell-panel,#start-menu,#boot,.xp-rename')) return;
+    if (e.target.closest('[data-win],.xp-dialog,.xp-taskbar,.shell-panel,#start-menu,#boot,.xp-rename')) return;
     if (menu.contains(e.target)) {
       e.preventDefault();
       return;
     }
     e.preventDefault();
-    const r = desk.getBoundingClientRect();
-    open(
-      Math.round(((e.clientX - r.left) * desk.clientWidth) / r.width),
-      Math.round(((e.clientY - r.top) * desk.clientHeight) / r.height),
-      e.target.closest('.desktop-icon'),
-    );
+    open(...point(e), e.target.closest('.desktop-icon'));
   });
   document.addEventListener(
     'pointerdown',
@@ -529,5 +543,5 @@ export function desktopMenu(desk, menu, sound, user) {
     };
   });
   reset();
-  return { reset };
+  return { reset, popup };
 }

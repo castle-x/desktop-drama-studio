@@ -19,7 +19,7 @@ export function createHand(root, cursor, held, touch) {
     token = 0;
   const fire = (el, type, more = {}) =>
     el.dispatchEvent(
-      new (type.startsWith('pointer') ? PointerEvent : MouseEvent)(type, {
+      new (type.startsWith('pointer') ? PointerEvent : type === 'wheel' ? WheelEvent : MouseEvent)(type, {
         bubbles: true,
         cancelable: true,
         clientX: at[0],
@@ -59,8 +59,8 @@ export function createHand(root, cursor, held, touch) {
         }
       }
     }
-    /** 走到一个点或一个元素的中间 */
-    async function walk(to, ms) {
+    /** 走到一个点或一个元素的中间。each 在每走一步以后叫一次，pace 是快慢怎么变 */
+    async function walk(to, ms, each, pace = ease) {
       if (!Array.isArray(to)) to = center(to);
       const from = at,
         far = Math.hypot(to[0] - from[0], to[1] - from[1]);
@@ -70,9 +70,10 @@ export function createHand(root, cursor, held, touch) {
         start = performance.now();
       for (;;) {
         const t = Math.min(1, (performance.now() - start) / ms),
-          k = ease(t),
+          k = pace(t),
           lift = Math.sin(Math.PI * k) * bow;
         put([from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k - lift], true);
+        each?.();
         if (t === 1) return;
         await frame();
         alive();
@@ -119,6 +120,49 @@ export function createHand(root, cursor, held, touch) {
       fire(el, 'pointerup');
       delete cursor.dataset.down;
     }
+    /** 指针停在 el 上拨一下滚轮，by 是滚多少像素，负数往回滚。一下是一段平滑的滚动，pace 是快慢怎么变 */
+    async function wheel(el, by, ms = 340, pace = ease) {
+      if (!over.has(el)) await walk(el);
+      const from = el.scrollTop,
+        start = performance.now();
+      for (let t = 0, told = 0; t < 1; ) {
+        await frame();
+        alive();
+        t = Math.min(1, (performance.now() - start) / ms);
+        const gone = by * pace(t);
+        el.scrollTop = from + gone;
+        fire(document.elementFromPoint(at[0], at[1]) ?? el, 'wheel', { deltaY: gone - told });
+        told = gone;
+        // 指针没动，下面的东西换了
+        put(at, true);
+      }
+    }
+    /** 横着的滑块上，某个值在屏幕的哪里 */
+    const notch = (el, value) => {
+      const b = box(el);
+      return [b.x + (b.w * (value - el.min)) / (el.max - el.min), b.y + b.h / 2];
+    };
+    /** 按住横着的滑块（input type=range）拖到 value。按下以后 60 毫秒开始动 */
+    async function slide(el, value, ms = 700) {
+      await walk(notch(el, el.value));
+      const b = box(el),
+        [low, high] = [+el.value, value].sort((x, y) => x - y);
+      cursor.dataset.down = '';
+      fire(el, 'pointerdown', { buttons: 1 });
+      fire(el, 'mousedown', { detail: 1 });
+      await wait(60);
+      const move = () => {
+        el.value = Math.min(high, Math.max(low, +el.min + ((at[0] - b.x) / b.w) * (el.max - el.min)));
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      // 一上来就动，到头慢慢停
+      await walk(notch(el, value), ms, move, (t) => 1 - (1 - t) ** 2);
+      await wait(90);
+      fire(el, 'pointerup');
+      fire(el, 'mouseup');
+      delete cursor.dataset.down;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     /** 往 input 或 textarea 里打字。固定的快慢变化，不用随机数：同一句每次打出来都一样 */
     async function type(el, text, pace = 1) {
       el.focus({ preventScroll: true });
@@ -136,7 +180,7 @@ export function createHand(root, cursor, held, touch) {
       );
     /** 指针直接到一个点。开机时屏幕上没有指针，放到画面外面 */
     const jump = (point) => put(point, true);
-    return { wait, walk, press, click, menu, drag, type, enter, jump };
+    return { wait, walk, press, click, menu, drag, wheel, notch, slide, type, enter, jump };
   }
   return {
     take,

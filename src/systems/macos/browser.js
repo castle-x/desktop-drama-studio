@@ -1,6 +1,8 @@
-// Bafari 浏览器：标签页、地址栏、起始页、打不开时的页面。网页内容只来自 world.pages。
-import { world } from '../../world.js';
-import { esc, glyph } from './ui.js';
+// Bafari 浏览器：标签页、地址栏、起始页、打不开时的页面。网页内容来自 world.pages，另有一个内置的网站：抖加创作者中心。
+import creator, { HOST } from '../../apps/doujia/creator.js';
+import { parts, world } from '../../world.js';
+import { createPicker } from './pick.js';
+import { at, esc, glyph, locate, shapeOf } from './ui.js';
 
 const TILES = [['邮箱', 'mail', '#2f9bff'], ['新闻', 'book', '#ff5a5f'], ['天气', 'sun', '#38b6f0'], ['地图', 'pin', '#35c46a'], ['视频', 'play', '#7a5cf0'], ['购物', 'cart', '#ff9a2e'], ['百科', 'globe', '#5c6675'], ['收藏', 'star', '#f5b80a']];
 const START = `<div class="mac-start"><section><h2>个人收藏</h2><div class="mac-tiles">${TILES.map(
@@ -35,12 +37,29 @@ export default function browser(el, kit) {
     progress = $('.mac-progress'),
     strip = $('.mac-tabs');
   let tabs, tab, loading;
+  const picker = createPicker(el.firstElementChild);
+  const isFilm = (name, node = '') => shapeOf(name, node) === 'video';
+  const site = creator({
+    ...kit,
+    glyph,
+    isFilm,
+    ask: picker.ask,
+    choose: picker.choose,
+    find(text) {
+      const names = parts(text);
+      return at(names) !== undefined ? names : names.length === 1 ? locate(names[0]) : undefined;
+    },
+  });
+  /** 内置的网站。剧本自己写了这个网址的页面，就用剧本的 */
+  const isSite = (url) => host(url) === HOST && !find(url);
+  const onSite = () => world.net && isSite(tab.url) && site.el.isConnected;
 
   const fresh = () => ({ past: [], next: [], url: '' });
-  const titleOf = ({ url }) => (url ? (find(url)?.title ?? host(url)) : '起始页');
+  const titleOf = ({ url }) => (url ? (isSite(url) ? site.title : (find(url)?.title ?? host(url))) : '起始页');
   function draw() {
     const page = tab.url && world.net && find(tab.url);
-    view.innerHTML = !tab.url ? START : page ? `<article class="mac-page">${page.html}</article>` : failed(tab.url);
+    if (world.net && isSite(tab.url)) view.replaceChildren(site.el);
+    else view.innerHTML = !tab.url ? START : page ? `<article class="mac-page">${page.html}</article>` : failed(tab.url);
     view.scrollTop = 0;
     chrome();
   }
@@ -77,6 +96,7 @@ export default function browser(el, kit) {
     if (loading !== mine) return;
     loading = null;
     progress.hidden = true;
+    if (isSite(url)) site.home();
     draw();
   }
   function go(url) {
@@ -96,6 +116,8 @@ export default function browser(el, kit) {
     const button = e.target.closest('button'),
       at = tabs[e.target.closest('.mac-tab')?.dataset.i];
     if (e.target.closest('a')) e.preventDefault();
+    // 网页和选文件窗口里的点击不归工具栏管。它们点完会重画，所以看点的那一刻经过了谁
+    if (e.composedPath().some((one) => one === view || one.className === 'mac-pick')) return;
     if (button?.dataset.go) {
       const back = button.dataset.go === '-1';
       (back ? tab.next : tab.past).push(tab.url);
@@ -129,6 +151,15 @@ export default function browser(el, kit) {
 
   return {
     acts: {
+      ...Object.fromEntries(
+        Object.entries(site.acts).map(([name, act]) => [
+          name,
+          (line, next, hand) => {
+            if (!onSite()) throw Error('浏览器里先访问 ' + HOST);
+            return act(line, next, hand);
+          },
+        ]),
+      ),
       async browse({ text }, next, hand) {
         await hand.click(input);
         await hand.wait(260);
@@ -141,11 +172,13 @@ export default function browser(el, kit) {
       },
     },
     reset() {
+      picker.reset();
+      site.reset();
       tabs = [fresh()];
       show(tabs[0]);
     },
     enter: draw,
-    spot: () => bar,
-    describe: () => ({ url: tab.url, title: titleOf(tab), tabs: tabs.map(titleOf), text: view.innerText.slice(0, 400) }),
+    spot: (line) => (line.do !== 'browse' && onSite() ? site.spot(line) : null) ?? bar,
+    describe: () => ({ url: tab.url, title: titleOf(tab), tabs: tabs.map(titleOf), ...(onSite() ? { site: site.describe() } : { text: view.innerText.slice(0, 400) }) }),
   };
 }

@@ -35,7 +35,25 @@ export function createDisk(user, ids) {
       },
     },
   });
+  const ready = (name) => Object.entries(world.later).find(([path]) => path.split(/[\\/]/).at(-1) === name)?.[1];
   return {
+    /** 收到或解压出来的东西放进「我的文档」里的一处 */
+    put(path, item) {
+      const names = path.slice(home().length + 1);
+      if (!names.length || path[home().length] !== 'My Documents') return;
+      const dir = names.slice(0, -1).reduce((at, name) => (at[name] ??= {}), (world.files ??= documents()));
+      dir[names.at(-1)] = structuredClone(item);
+    },
+    /** 别人发来的文件，内容用 world.later 里准备好的。压缩包收下来只是一个文件 */
+    incoming(name) {
+      const item = ready(name) ?? '';
+      return isFolder(item) ? '' : item;
+    },
+    /** 压缩包里有什么 */
+    inside(name) {
+      const item = ready(name);
+      return isFolder(item) ? item : {};
+    },
     home,
     docs: () => [...home(), 'My Documents'],
     /** 路径上的文件夹或文件，没有就是 undefined。空路径是「我的电脑」 */

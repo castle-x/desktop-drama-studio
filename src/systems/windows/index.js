@@ -12,6 +12,8 @@ export default function (root, { system, project }) {
   const $ = (selector) => root.querySelector(selector);
   const icon = (app, more = '') => $(`.desktop-icon[data-app="${app}"]${more}`);
   const row = (id) => $(`#win-ooPanel [data-contact-id="${CSS.escape(id ?? '')}"]`);
+  const fileRow = (name) => $(`#win-explorer .exp-row[data-row="${CSS.escape(name ?? '')}"]`);
+  const agree = () => $('#oo-popup [data-answer="yes"]');
   const drawer = () => $('#win-ooPanel [data-action="open-group"]');
   const chatWin = (to) => (desk.isGroup(to) ? 'ooGroup' : 'ooSingle');
   const chatOpen = (to) => windows[chatWin(to)].open && (desk.isGroup(to) || desk.talking() === to);
@@ -40,26 +42,41 @@ export default function (root, { system, project }) {
     if (line.do === 'out') return winEls.cmd;
     if (line.do === 'write') return first(winEls.notepad, icon('notepad'));
     if (line.do === 'file') return first(winEls.explorer, icon('explorer'));
+    if (line.do === 'sendfile' || line.do === 'receive') return first($('#win-ooSingle .oo08-file-card'), winEls.ooSingle, $('#tray-oo'));
+    if (line.do === 'unzip') return first(fileRow(line.text), winEls.explorer, icon('explorer'));
+    if (line.do === 'full') return first(winEls.ie, icon('ie'));
     if (line.do === 'browse') return first($('#win-ie .ie-address input'), icon('ie'));
     if (line.do === 'dial') return first($('#win-dialup [data-action="dial-connect"]'), icon('dialup'));
     if (line.do === 'say' && desk.isGroup(to)) return first($('#win-ooGroup .oo08-chat-log'), drawer());
     if (line.do === 'say' || line.do === 'shake') return first(winEls.ooSingle, $('#tray-oo'));
     if (line.do === 'online') return row(line.who);
+    if (line.do === 'befriend') return first($('#oo-popup'), $('#tray-oo'));
+    if (line.do === 'accept') return first(agree(), $('#oo-popup'), $('#tray-oo'));
     if (line.do === 'net') return line.off ? first($('#tray-net')) : first(winEls.dialup, icon('dialup'));
+    if (line.do === 'song') return first($('#win-player ol'), icon('player'));
+    if (line.do === 'volume') return first($('#win-player .vol'), icon('player'));
     if (line.do === 'change') return first(winEls.explorer, icon('explorer'));
     return null;
   }
 
+  /** 按一下 F11。网页铺满时别的窗口都看不见 */
+  async function press11(on, hand) {
+    if (desk.isFull() === on) return;
+    desk.fullscreen(on);
+    await hand.wait(500);
+  }
   /** 让一个窗口到最前面：没开就双击图标，被挡住或最小化就点任务栏。OO 主面板不在任务栏，点托盘 */
   async function show(key, hand) {
     const el = winEls[key];
+    if (key !== 'ie') await press11(false, hand);
     if (key === 'ooPanel' && windows[key].open && opened()[0] === key && shown(el)) return el;
     if (key === 'ooPanel' && shown($('#tray-oo')) && !$('#tray-oo').dataset.unread) {
       await hand.click($('#tray-oo'));
       await hand.wait(300);
     } else if (key === 'ooPanel' || !windows[key].open) {
-      await hand.click(icon(key), true);
+      if (key !== 'ooPanel' || !shown(winEls.ooLogin)) await hand.click(icon(key), true);
       await hand.wait(300);
+      if (key === 'ooPanel' && shown(winEls.ooLogin)) await signIn(hand);
     } else {
       const task = $(`[data-task="${key}"]`);
       if (!task.classList.contains('active')) {
@@ -69,6 +86,20 @@ export default function (root, { system, project }) {
     }
     if (!shown(el)) throw Error('窗口没有打开');
     return el;
+  }
+  /** 还没登录的 OO：输密码，点「登录」，等主面板出来 */
+  async function signIn(hand) {
+    const field = winEls.ooLogin.querySelector('[type=password]');
+    if (field) {
+      await hand.click(field);
+      await hand.wait(120);
+      field.value = '';
+      await hand.type(field, 'xuxuxuxu', 0.8);
+      await hand.wait(160);
+      await hand.click(winEls.ooLogin.querySelector('[data-action="sign-in"]'));
+    }
+    while (shown(winEls.ooLogin)) await hand.wait(40);
+    await hand.wait(300);
   }
   async function showChat(to, hand) {
     if (chatOpen(to)) return show(chatWin(to), hand);
@@ -92,23 +123,37 @@ export default function (root, { system, project }) {
     }
   }
 
+  /** 播放器到最前面，要用的那一块（歌单、音量）被收起来了就先点开 */
+  async function showPlayer(part, hand) {
+    const el = await show('player', hand);
+    for (const button of ['.main [data-key=mini]', '.main [data-key=list]']) {
+      if (shown(el.querySelector(part))) break;
+      if (button.includes('mini') !== el.classList.contains('mini')) continue;
+      await hand.click(el.querySelector(button));
+      await hand.wait(260);
+    }
+    return el.querySelector(part);
+  }
+
   // 不用手的事，直接发生。数字是演的时候停多久
   const outside = {
     say: [desk.say, 1100],
     online: [(line) => desk.online(line.who), 1300],
+    befriend: [desk.befriend, 1900], // 留出看清名字和附言的时间
     shake: [(line) => desk.shake(line.who), 900],
+    sendfile: [desk.offer, 1600],
     change: [(line) => (changeFile(line.file, line.add), desk.changed()), 700],
   };
   const acts = {
     async boot(line, next, hand) {
       if (desk.phase() !== 'off') throw Error('已经开着机');
       hand.jump([-40, -40]);
-      await hand.wait(700);
+      await hand.wait(400);
       desk.boot();
       while (desk.phase() !== 'on') await hand.wait(40);
       const { w, h } = box($('#xp-desktop'));
       hand.jump([Math.round(w * 0.5), Math.round(h * 0.5)]);
-      return hand.wait(900);
+      return hand.wait(600);
     },
     /** 在桌面空白处按右键，选「刷新」 */
     async refresh(line, next, hand) {
@@ -134,6 +179,47 @@ export default function (root, { system, project }) {
     async chat(line, next, hand) {
       await showChat(line.app === 'group' ? 'group' : line.with, hand);
       return hand.wait(300);
+    },
+    async accept(line, next, hand) {
+      if (!shown(agree())) throw Error('没有收到好友申请');
+      await hand.click(agree());
+      return hand.wait(700);
+    },
+    /** 接收，存进我的文档，等它走完 */
+    async receive(line, next, hand) {
+      const file = desk.transfer();
+      if (!file) throw Error('没有人发来文件');
+      await showChat(file.from, hand);
+      await hand.click($('#win-ooSingle [data-action="file-take"]'));
+      await hand.wait(800);
+      await hand.click($('.xp-dialog [data-save="yes"]'));
+      while (desk.transfer()) await hand.wait(60);
+      return hand.wait(700);
+    },
+    /** 在我的文档里找到压缩包，右键解压到同名的文件夹 */
+    async unzip(line, next, hand) {
+      const link = [...root.querySelectorAll('#win-ooSingle [data-action="open-folder"]')].at(-1);
+      if (!windows.explorer.open && shown(link) && clear(link)) await hand.click(link);
+      else await show('explorer', hand);
+      await hand.wait(500);
+      if (!fileRow(line.text)) {
+        await hand.click($('#win-explorer [data-nav="docs"]'));
+        await hand.wait(300);
+      }
+      if (!fileRow(line.text)) throw Error('我的文档里没有这个文件：' + line.text);
+      fileRow(line.text).scrollIntoView({ block: 'nearest' });
+      await hand.menu(fileRow(line.text).querySelector('.exp-col-name'));
+      await hand.wait(600);
+      const item = $('#xp-ctx [data-ctx="into"]');
+      if (!shown(item)) throw Error('这不是压缩包：' + line.text);
+      await hand.click(item);
+      while (desk.busy()) await hand.wait(60);
+      return hand.wait(600);
+    },
+    async full(line, next, hand) {
+      if (!line.off) await show('ie', hand);
+      await press11(!line.off, hand);
+      return hand.wait(400);
     },
     async reply(line, next, hand) {
       const el = (await showChat(line.to, hand)).querySelector('.oo08-real-input');
@@ -187,12 +273,59 @@ export default function (root, { system, project }) {
       input.form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       return hand.wait(1200);
     },
+    /** 滚着歌单找到这首歌，双击它，从头放 */
+    async song(line, next, hand) {
+      const { music } = desk,
+        i = music.find(line.text);
+      if (i < 0) throw Error('歌单里没有这首歌：' + line.text);
+      const ready = music.ready(i);
+      ready.catch(() => {}); // 读不出来等到要放的时候再说
+      const ol = await showPlayer('ol', hand),
+        b = box(ol);
+      await hand.walk([b.x + b.w * 0.44, b.y + b.h * 0.62]);
+      await hand.wait(260);
+      // 一口气翻过去，到它露出来的地方慢慢停
+      const row = music.row(i),
+        max = ol.scrollHeight - ol.clientHeight,
+        way = Math.min(max, Math.max(0, row.offsetTop - ol.clientHeight * 0.4)) - ol.scrollTop;
+      if (Math.abs(way) > 1) await hand.wheel(ol, way, 700 + Math.abs(way) * 5, (t) => (1 - Math.cos(Math.PI * t)) / 2);
+      await hand.wait(300);
+      await hand.walk(music.row(i).firstChild);
+      await hand.wait(300);
+      await ready;
+      await hand.press(music.row(i).firstChild, true);
+      for (let n = 0; !music.position(); n++) {
+        if (n > 100) throw Error('这首歌放不出来：' + line.text);
+        await hand.wait(30);
+      }
+      return hand.wait(260);
+    },
+    /** 拖音量。写了第几秒，手就停着听，歌放到那里才去拖 */
+    async volume(line, next, hand) {
+      const { music } = desk,
+        song = music.playing();
+      if (line.at !== undefined && !song) throw Error('没有在放歌，等不到第 ' + line.at + ' 秒');
+      if (line.at >= music.duration()) throw Error(`这首歌只有 ${Math.floor(music.duration())} 秒`);
+      for (let last = -1, still = 0; line.at !== undefined && music.position() < line.at; ) {
+        if (music.playing() !== song) throw Error('歌停了，等不到第 ' + line.at + ' 秒');
+        still = music.position() === last ? still + 1 : 0;
+        if (still > 300) throw Error('歌没有往下放');
+        last = music.position();
+        await hand.wait(1);
+      }
+      const bar = await showPlayer('.vol', hand);
+      await hand.walk(hand.notch(bar, bar.value));
+      await hand.wait(60);
+      await hand.slide(bar, line.level, 200 + Math.abs(bar.value - line.level) * 5);
+      return hand.wait(200);
+    },
     async dial(line, next, hand) {
       await show('dialup', hand);
       const el = $('#win-dialup [data-action="dial-connect"]');
       if (!shown(el)) throw Error('已经连上网了');
       await hand.click(el);
-      return hand.wait(3300);
+      while (!shown($('#tray-net'))) await hand.wait(40);
+      return hand.wait(800);
     },
     /** 从「我的文档」一层层双击进去。写了「我的电脑」就从那里开始 */
     async file(line, next, hand) {
@@ -255,13 +388,23 @@ export default function (root, { system, project }) {
       ...(open('ooGroup') && { group: talk('group') }),
       ...(open('cmd') && { cmd: winEls.cmd.querySelector('.terminal span').textContent.slice(-3000) }),
       ...(open('notepad') && { notepad: winEls.notepad.querySelector('textarea').value }),
-      ...(open('ie') && { ie: winEls.ie.querySelector('.ie-address input').value }),
+      ...(open('player') && {
+        player: {
+          playing: desk.music.playing(),
+          second: +desk.music.position().toFixed(1),
+          volume: +winEls.player.querySelector('.vol').value,
+          songs: desk.music.list(),
+        },
+      }),
+      ...(open('ie') && { ie: winEls.ie.querySelector('.ie-address input').value, ...(desk.isFull() && { fullscreen: true }) }),
+      ...(desk.transfer() && { file_offer: desk.transfer().name }),
       ...(open('explorer') && {
         folder: {
           path: desk.explorer.path().join('\\') || '我的电脑',
           items: [...winEls.explorer.querySelectorAll('.exp-row')].map((one) => one.title),
         },
       }),
+      ...(shown(agree()) && { friend_request: $('#oo-popup .oo08-popup-text').innerText }),
       ...(ids.includes('ooPanel') && {
         friends: desk.known().map((c) => c.name + (c.offline ? '（离线）' : '')),
       }),

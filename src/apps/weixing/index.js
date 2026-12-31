@@ -1,7 +1,7 @@
 // 卫星：电脑版和手机版是同一份数据、同一套动作，只是版面不同。版面由系统清单里的 touch 决定。
 import { playData } from '../../audio.js';
 import { icon } from './icons.js';
-import { cells, deskBook, entry, escape, face, hash, person, phoneBook, plain, row, talk as talkRows } from './rows.js';
+import { cells, deskBook, entry, escape, face, hash, person, phoneBook, plain, progress, row, talk as talkRows } from './rows.js';
 
 const url = (name) => new URL(`../../../assets/weixing/${name}`, import.meta.url).href;
 const plus = `<button class="wx-tool" title="更多">${icon('add')}</button>`;
@@ -180,9 +180,34 @@ export default function weixing(el, kit) {
     log.querySelector('h2').textContent = `“${kit.person(state.chat).name}”的聊天记录`;
     for (const b of log.querySelectorAll('nav button')) b.classList.toggle('wx-on', b.dataset.id === state.log);
     log.style.translate = state.aside ? state.aside.map((n) => n + 'px').join(' ') : '';
-    const list = chats.record(app, state.chat).filter((m) => fits(m) && (!words || m.text?.toLowerCase().includes(words)));
+    const list = chats.record(app, state.chat).filter((m) => fits(m) && (!words || (m.text ?? m.file)?.toLowerCase().includes(words)));
     paint(box, [...(list.length ? list.map((m) => entry(kit, m)) : ['<p class="wx-none">没有内容</p>']), ...(state.loading ? ['<p class="wx-loading"><i></i></p>'] : [])]);
+    drawFiles(box);
     if (stick || words) box.scrollTop = box.scrollHeight;
+  }
+  /** 文件卡片上收到多少了 */
+  function drawFiles(box) {
+    for (const el of box.querySelectorAll('.wx-file')) {
+      const m = chats.get(app, state.chat).messages.find((one) => String(one.id) === el.dataset.id);
+      if (m) progress(kit, el, m);
+    }
+  }
+  /** 收文件：大的边收边走进度，收完放进「下载」。换了一场就不收了 */
+  function take(m) {
+    const mine = round,
+      ms = /[GT]B|[3-9]\d MB|\d{3}(\.\d+)? MB/.test(kit.fileSize(m.file)) ? 2800 : 500,
+      start = performance.now();
+    return new Promise((done) => {
+      const tick = () => {
+        if (mine !== round) return done();
+        m.got = Math.min(1, (performance.now() - start) / ms);
+        if (m.got === 1) kit.receive(m.file);
+        for (const box of [says, log?.querySelector('.wx-scroll')]) if (box && state.chat) drawFiles(box);
+        if (m.got === 1) done();
+        else setTimeout(tick, 60);
+      };
+      tick();
+    });
   }
   function drawTalk() {
     const chat = chats.get(app, state.chat),
@@ -193,6 +218,7 @@ export default function weixing(el, kit) {
       before = body.offsetHeight;
     paint(talk.querySelector('h2'), [`<span>${escape(kit.person(chat.id).name)}</span>`, ...(group ? [`<i>(${kit.crowd(chat.id)})</i>`] : [])]);
     paint(body, talkRows(kit, chat, group, touch));
+    drawFiles(body);
     if (says.last !== last || says.of !== chat.id) says.scrollTop = 0;
     Object.assign(says, { last, of: chat.id });
     const more = Math.min(body.offsetHeight - before, body.offsetHeight - says.clientHeight);
@@ -289,6 +315,10 @@ export default function weixing(el, kit) {
       draw();
       find.focus({ preventScroll: true });
     },
+    file(id) {
+      const m = chats.get(app, state.chat).messages.find((one) => String(one.id) === id);
+      if ((m?.got ?? 1) === 1) kit.openFile?.(m.file, says.querySelector(`.wx-file[data-id="${id}"] .wx-icon`));
+    },
     back() {
       if (state.chat) {
         leave();
@@ -312,6 +342,7 @@ export default function weixing(el, kit) {
 
   let grab = null;
   let hush = null;
+  let round = 0; // 第几遍，回到开头就加一
   /** 点聊天里的图片看大图，再点一下收起 */
   function zoom(img) {
     hush?.();
@@ -507,6 +538,17 @@ export default function weixing(el, kit) {
         if (!seen) kit.banner({ app, title: kit.person(id).name, text: id === line.who ? '[视频]' : `${kit.person(line.who).name}: [视频]`, open: () => kit.launch(app, { with: id }) });
         await hand.wait(1100);
       },
+      /** 发来一个文件，收完放进「下载」。内容用 world.later['下载/名字'] 准备好的 */
+      async sendfile(line, next, hand) {
+        if (!kit.receive) throw Error('这台设备收不了文件');
+        const id = line.to ?? line.who,
+          seen = watching(id),
+          said = chats.add(app, id, { who: line.who, file: line.text, got: 0 }, seen).messages.at(-1);
+        kit.sound('weixingMessage', seen ? 0.2 : 0.7);
+        if (!seen) kit.banner({ app, title: kit.person(id).name, text: id === line.who ? plain(said) : `${kit.person(line.who).name}: ${plain(said)}`, open: () => kit.launch(app, { with: id }) });
+        await Promise.race([take(said), hand.wait(3300)]);
+        await hand.wait(700);
+      },
       /** 点开最新的一段视频，看完，停在最后一帧 */
       async watch(line, next, hand) {
         await shut(hand);
@@ -670,7 +712,7 @@ export default function weixing(el, kit) {
         await hand.wait(900);
       },
     },
-    outside: ['say', 'recall', 'pic', 'video', 'ghost', 'garble', 'ahead'],
+    outside: ['say', 'recall', 'pic', 'video', 'sendfile', 'ghost', 'garble', 'ahead'],
     open(args) {
       if (args?.with) openChat(args.with);
       else if (!touch && state.chat) input.focus({ preventScroll: true });
@@ -680,6 +722,7 @@ export default function weixing(el, kit) {
     cast: draw,
     reset() {
       zoom(null);
+      round++;
       drafts.clear();
       input.value = find.value = '';
       if (seek) seek.value = '';

@@ -1296,6 +1296,45 @@
 .oo08-popup-title { color: #0c3d75; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oo08-popup-sig { color: #666; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* 好友申请：附言要看得全，比上线提醒大一号 */
+.oo08-online-popup:has(.oo08-request) { width: 246px; }
+.oo08-request { align-items: flex-start; padding: 10px 10px 8px; gap: 10px; }
+.oo08-request .oo08-popup-ava { width: 52px; height: 52px; }
+.oo08-request .oo08-popup-text { flex: 1; gap: 4px; }
+.oo08-request .oo08-popup-title { font-size: 13px; }
+.oo08-request .oo08-popup-sig { font-size: 11.5px; }
+.oo08-request-note { margin-top: 2px; padding: 4px 6px; border: 1px solid #b5d4f0; background: #fff; color: #000; font-size: 12px; line-height: 17px; overflow-wrap: anywhere; }
+.oo08-request-foot { display: flex; justify-content: flex-end; gap: 6px; padding: 0 10px 9px; }
+
+/* 传送文件：摆在单聊右边一栏最上面。有文件时这一栏放宽，文件名才放得下 */
+.oo08-chat-right:has(.oo08-file-card) { width: 168px; }
+.oo08-file-card { flex-shrink: 0; padding: 7px 8px 8px; border: 1px solid #7ab3e6; background: #fff; color: #0c3d75; font-size: 11.5px; line-height: 16px; }
+.oo08-file-name { overflow-wrap: anywhere; color: #000; }
+.oo08-file-size { margin-top: 2px; color: #666; }
+.oo08-file-bar { height: 9px; margin: 5px 0; border: 1px solid #8db8de; background: #eef7ff; }
+.oo08-file-bar i { display: block; height: 100%; background: linear-gradient(#c9f28d, #6fbf1f); }
+.oo08-file-acts { display: flex; justify-content: flex-end; gap: 12px; }
+.oo08-chat-right a, .oo08-sys-line a { color: #0033cc; text-decoration: underline; cursor: pointer; }
+.oo08-show-img[data-own] { max-height: none; object-fit: cover; object-position: top; }
+
+/* 另存为、解压进度 */
+.xp-dialog { z-index: 100000; top: 190px; left: calc(50% - 215px); width: 430px; color: #000; font: 12px/1.5 Tahoma, SimSun, 'Songti SC', sans-serif; }
+.save-body, .unzip-body { padding: 10px; background: #ece9d8; }
+.save-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.save-row:first-child { margin-top: 0; }
+.save-row label { flex: none; width: 78px; }
+.save-field { display: flex; flex: 1; align-items: center; gap: 5px; min-width: 0; height: 21px; padding: 0 5px; overflow: hidden; border: 1px solid #7f9db9; background: #fff; white-space: nowrap; }
+.save-row .xp-btn { flex: none; width: 72px; }
+.save-body ul { height: 128px; margin: 8px 0 0; padding: 4px; overflow: hidden; border: 1px solid #7f9db9; background: #fff; list-style: none; columns: 2; column-fill: auto; }
+.save-body li { display: flex; align-items: center; gap: 4px; height: 19px; break-inside: avoid; }
+.save-body li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unzip-body p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unzip-file { height: 18px; }
+.unzip-to { color: #555; }
+.unzip-bar { height: 16px; margin: 8px 0; padding: 2px; border: 1px solid #7f9db9; border-radius: 3px; background: #fff; }
+.unzip-bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, #45c83c 0 8px, #fff 8px 10px); }
+.unzip-body footer { display: flex; justify-content: flex-end; margin-top: 6px; }
+
 /* ===== Interactive Mode Overrides (shared UI, real pointer/keyboard) ===== */
 .interactive-mode [data-drag-handle="1"] { cursor: move; }
 .interactive-mode .desktop-icon,
@@ -1395,3 +1434,20 @@
 .desktop-icon > * {pointer-events:none}
 .desktop-icon.selected .icon-wrap img {filter:brightness(.78) sepia(.8) hue-rotate(172deg) saturate(3)}
 .desktop-icon:focus-visible {outline:1px dotted #fff}
+
+/* OO 登录 */
+.oo08-login-banner { display: flex; align-items: center; gap: 8px; height: 76px; padding: 0 22px; border-block: 1px solid #5aa3e4; background: linear-gradient(#e9f7ff, #8fd0ff 55%, #5bb2f4); color: #fff; font: italic 700 32px/1 Tahoma, sans-serif; text-shadow: 0 1px 2px #1b5c9c; }
+.oo08-login-banner img { image-rendering: pixelated; }
+.oo08-login-banner span { font-size: 20px; }
+.oo08-login-form { display: grid; gap: 10px; padding: 16px 18px 12px; }
+.oo08-login-form label { display: grid; grid-template-columns: 62px 1fr 66px; align-items: center; gap: 6px; }
+.oo08-login-form input { min-width: 0; height: 21px; padding: 0 5px; border: 1px solid #6ca6dc; background: #fff; color: #000; font: 12px Tahoma, sans-serif; outline: 0; }
+.oo08-login-form a { color: #0033cc; }
+.oo08-login-more { display: flex; justify-content: space-between; margin-top: 2px; }
+.oo08-login-more span { display: flex; align-items: center; gap: 4px; }
+.oo08-login-more i { color: #3f9f14; font-style: normal; font-weight: 700; }
+.oo08-login-foot { display: flex; justify-content: space-between; padding: 8px 18px 10px; border-top: 1px solid #8fc2ee; }
+.oo08-login-foot .oo08-btn, .oo08-login-wait .oo08-btn { min-width: 68px; height: 23px; }
+.oo08-login-wait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 151px; }
+.oo08-login-wait img { width: 48px; height: 48px; border: 1px solid #7ab3e6; object-fit: cover; }
+.oo08-login-wait p { width: 72px; margin: 0; }

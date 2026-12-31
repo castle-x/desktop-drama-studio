@@ -1,4 +1,4 @@
-import { world } from '../world.js';
+import { clean, world } from '../world.js';
 // Standalone period pages. Address entry and search never contact external sites.
 import { titleBar } from './console.js';
 import { escape } from './show.js';
@@ -35,7 +35,7 @@ const sites = directory
 const names = (tag) => sites.filter((s) => s.tag === tag).map((s) => s.name);
 const href = (label, url) => '<a href="#" data-page="' + escape(url) + '">' + escape(label) + '</a>';
 const link = (name) => href(name, sites.find((s) => s.name === name)?.url || 'category/' + name);
-const address = (url) => 'http://' + (/^(category|thread)\//.test(url) ? home + '/' : '') + url;
+const address = (url) => /^[A-Z]:\\/.test(url) ? url : 'http://' + (/^(category|thread)\//.test(url) ? home + '/' : '') + url;
 const posters = ['热心网友', '新手上路', '潜水员', '过路人', '楼主'];
 // 摆渡的标志：一只小船
 const ferry =
@@ -85,7 +85,8 @@ const menus = [
   ['Internet 选项'],
   ['关于 Internet Explorer'],
 ];
-export function mountIE(el, launch, connected) {
+/** full(开不开) 按 F11 时叫一次 */
+export function mountIE(el, launch, connected, full) {
   const tool = (body) =>
     '<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" style="filter:drop-shadow(0 1px 1px #0003)">' +
     body +
@@ -138,7 +139,8 @@ export function mountIE(el, launch, connected) {
     homepage,
     bookmarks,
     timer;
-  const page = (url) => world.pages[url] ?? world.pages[url + '/'];
+  const local = new Map(); // 从硬盘上打开的网页：路径 -> { title, html }
+  const page = (url) => local.get(url) ?? world.pages[url] ?? world.pages[url + '/'];
   function nameFor(url) {
     if (page(url)) return page(url).title;
     return url === home
@@ -159,9 +161,10 @@ export function mountIE(el, launch, connected) {
     $('[data-ie=back]').disabled = pos <= 0;
     $('[data-ie=forward]').disabled = pos >= stack.length - 1;
     $('.xp-win-title-left span').textContent =
-      (connected() ? name : '无法显示网页') + ' - Microsoft Internet Explorer';
+      (connected() || local.has(url) ? name : '无法显示网页') + ' - Microsoft Internet Explorer';
     let html = '';
-    if (!connected())
+    view.classList.toggle('local', local.has(url));
+    if (!connected() && !local.has(url))
       html =
         '<div class="ie-error"><h2>无法显示网页</h2><p>您要访问的网页当前不可用。请检查网络连接，然后单击刷新按钮。</p><hr>' +
         href('连接到 Internet', 'dial') +
@@ -477,6 +480,10 @@ export function mountIE(el, launch, connected) {
   };
   el.onkeydown = (e) => {
     if (e.key === 'Escape') fly.hidden = true;
+    if (e.key === 'F11') {
+      e.preventDefault();
+      full();
+    }
     if (e.key === 'F5') {
       e.preventDefault();
       render();
@@ -486,6 +493,15 @@ export function mountIE(el, launch, connected) {
       $(e.key === 'ArrowLeft' ? '[data-ie=back]' : '[data-ie=forward]').click();
     }
   };
+  /** 打开硬盘上的网页，不联网也行 */
+  function file(path, html) {
+    const box = document.createElement('template');
+    box.innerHTML = html;
+    const title = box.content.querySelector('title');
+    title?.remove();
+    local.set(path, { title: title?.textContent.trim() || path.split('\\').at(-1), html: clean(box.innerHTML) });
+    go(path);
+  }
   /** 关掉窗口：历史清空，下次从主页开始 */
   function reset() {
     side.hidden = true;
@@ -495,6 +511,7 @@ export function mountIE(el, launch, connected) {
   }
   /** 回到一场的开头：主页和收藏夹也还原 */
   function fresh() {
+    local.clear();
     homepage = home;
     bookmarks = [home, searchHome, 'www.ookongjian.com'];
     side.replaceChildren();
@@ -502,5 +519,5 @@ export function mountIE(el, launch, connected) {
     reset();
   }
   fresh();
-  return { reset, fresh, render };
+  return { reset, fresh, render, file };
 }

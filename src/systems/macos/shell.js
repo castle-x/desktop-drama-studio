@@ -1,14 +1,17 @@
 // 水果电脑的外壳：壁纸、菜单栏、程序坞、桌面上的文件、右上角的横幅。窗口的开合在 windows.js。
-import { dropFile, parts } from '../../world.js';
+import { dropFile, filmOf, parts, receiveFile } from '../../world.js';
 import { createBoot } from '../boot.js';
+import { createFilm } from './film.js';
 import { createIme } from './ime.js';
 import { createLogin } from './login.js';
 import { drawLook } from './look.js';
 import { createMenuBar } from './menubar.js';
-import { asset, at, closeMenu, esc, fileIcon, FROST, glyph, isFolder, make, popMenu } from './ui.js';
+import { asset, at, closeMenu, esc, fileIcon, FROST, glyph, isFolder, make, popMenu, shapeOf, sizeText } from './ui.js';
 import { createWindows } from './windows.js';
 
-const LOOK = 'look'; // 快速查看的窗口，算仿达的
+const LOOK = 'look', // 快速查看的窗口
+  FILM = 'film', // 放影片的窗口
+  OWN = [LOOK, FILM]; // 这两个算仿达的
 const WINDOWS = {
   files: { w: 940, h: 560, r: 26, at: [19, 19], dy: -8 },
   weixing: { w: 880, h: 600, r: 20, at: [12, 12], dx: 40 },
@@ -43,12 +46,14 @@ export default function shell(root, kit) {
     )
     .join('');
   const tile = (id) => dock.querySelector(`[data-app="${id}"]`);
+  let film = null,
+    filming = false;
   let source = null; // 快速查看是从哪个图标打开的
-  const wins = createWindows(layer, { from: (id) => (id === LOOK ? source : tile(id)?.firstElementChild), changed });
+  const wins = createWindows(layer, { from: (id) => (OWN.includes(id) ? source : tile(id)?.firstElementChild), changed });
   const bar = createMenuBar(mac, kit, {
     close(id, quit) {
       if (quit && id !== 'files') running.delete(id);
-      wins.close(id === 'files' && wins.top() === LOOK ? LOOK : id);
+      wins.close(id === 'files' && OWN.includes(wins.top()) ? wins.top() : id);
       changed();
     },
     hide: (id) => wins.isOpen(id) && wins.minimize(id),
@@ -56,14 +61,17 @@ export default function shell(root, kit) {
 
   function changed() {
     const id = wins.top();
-    for (const open of wins.open()) if (open !== LOOK) running.add(open);
+    for (const open of wins.open()) if (!OWN.includes(open)) running.add(open);
     for (const el of dock.querySelectorAll('.mac-tile')) el.classList.toggle('mac-running', running.has(el.dataset.app));
-    bar.show(id && id !== LOOK ? id : 'files');
+    bar.show(id && !OWN.includes(id) ? id : 'files');
+    // 窗口关了就不放了
+    if (filming && !wins.isOpen(FILM)) film.stop();
+    filming = wins.isOpen(FILM);
   }
   const login = createLogin(mac, kit);
   const boot = createBoot(mac, { kind: 'fruit', bar: true, seconds: 2.2, start: () => kit.sound('startup', 0.5), ready: login.show });
   const front = () => {
-    const id = wins.top() === LOOK ? 'files' : wins.top();
+    const id = OWN.includes(wins.top()) ? 'files' : wins.top();
     return id && wins.isOpen(id) ? id : null;
   };
 
@@ -149,11 +157,25 @@ export default function shell(root, kit) {
   kit.trash = (path) => {
     dropFile(path);
     kit.changed(path);
-    if (looking === path.join('/')) wins.close(LOOK);
+    if (looking === path.join('/')) for (const id of OWN) wins.close(id);
   };
-  let looking = '';
+  let looking = '',
+    rolling = null; // 影片开始放了没有
   kit.look = (name, node, icon, path = [name]) => {
     looking = path.join('/');
+    for (const id of OWN) wins.close(id);
+    const reel = shapeOf(name, node) === 'video' && filmOf(name);
+    if (reel) {
+      source = icon;
+      rolling = film.open(reel, (w, h) => {
+        const { width, height } = mac.getBoundingClientRect(),
+          k = Math.min(860 / w, 510 / h, (width - 40) / w, (height - 112) / h);
+        Object.assign(screen.look, { w: Math.round(w * k), h: Math.round(h * k) });
+        wins.raise(FILM);
+        root.dispatchEvent(new CustomEvent('app-open', { detail: screen.el }));
+      });
+      return;
+    }
     drawLook(look.body, name, node);
     source = icon;
     Object.assign(look.look, look.body.querySelector('.mac-look-info') ? { w: 520, h: 250 } : { w: 640, h: 470 });
@@ -161,6 +183,26 @@ export default function shell(root, kit) {
     root.dispatchEvent(new CustomEvent('app-open', { detail: look.el }));
   };
   const look = wins.add(LOOK, { part: '快速查看窗口', r: 26, bare: true, dx: 60, dy: -10 });
+  const screen = wins.add(FILM, { part: '影片窗口', r: 16, at: [12, 12], dy: -21 });
+  film = createFilm(screen.body);
+  /** 正放着影片就看到画面放完，指针挪到窗口外面不挡着 */
+  kit.watch = async (hand) => {
+    if (!rolling) return;
+    await rolling;
+    rolling = null;
+    if (!film.moving()) return;
+    const { right, bottom } = screen.el.getBoundingClientRect(),
+      all = mac.getBoundingClientRect();
+    await hand.walk([Math.round(Math.min(right + 34, all.right - 24)), Math.round(bottom - 30)]);
+    while (film.moving()) await hand.wait(60);
+    await hand.wait(300);
+  };
+  kit.fileIcon = (name) => fileIcon(name, '');
+  kit.fileSize = (name) => sizeText(name, at(['下载', name]) ?? '');
+  /** 收下一个文件，放进「下载」 */
+  kit.receive = (name) => kit.changed(receiveFile(name));
+  /** 打开「下载」里的文件，窗口从 icon 长出来 */
+  kit.openFile = (name, icon) => at(['下载', name]) !== undefined && kit.look(name, at(['下载', name]), icon, ['下载', name]);
   look.el.addEventListener('click', (e) => e.target.closest('[data-look]') && wins.close(LOOK));
   const press = async (hand, el) => {
     await hand.click(el);
@@ -181,6 +223,7 @@ export default function shell(root, kit) {
     show,
     async leave(id, hand) {
       if (id === 'files' && wins.isOpen(LOOK)) await press(hand, look.el.querySelector('[data-look]'));
+      if (id === 'files' && wins.isOpen(FILM)) await press(hand, screen.el.querySelector('[data-act=close]'));
       if (!wins.isOpen(id)) return;
       await show(id, hand);
       await press(hand, wins.get(id).el.querySelector('[data-act=close]'));
@@ -234,6 +277,8 @@ export default function shell(root, kit) {
       running.add('files');
       wins.reset();
       looking = '';
+      rolling = null;
+      film.stop();
       drawDesk();
       login.hide();
       if (kit.world.off) boot.off();
@@ -243,7 +288,7 @@ export default function shell(root, kit) {
     size: wins.size,
     describe: () => ({
       front: front() && kit.system.apps[front()].name,
-      windows: wins.open().map((id) => (id === LOOK ? '快速查看：' + look.body.querySelector('b').textContent : kit.system.apps[id].name)),
+      windows: wins.open().map((id) => (id === LOOK ? '快速查看：' + look.body.querySelector('b').textContent : id === FILM ? '影片：' + looking.split('/').at(-1) : kit.system.apps[id].name)),
       desktop: Object.keys(at(['桌面'])),
       notices: [...banners.children].map((el) => el.innerText),
     }),

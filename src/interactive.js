@@ -8,17 +8,21 @@ import { mountConsole, cmdIcon, titleBar } from './apps/console.js';
 import { mountPlayer } from './apps/player.js';
 import { updateLog } from './apps/chatTools.js';
 import { createDisk, isImage } from './apps/disk.js';
-import { mountExplorer } from './apps/explorer.js';
+import { kindOf, mountExplorer } from './apps/explorer.js';
+import { isZip, mountZip, stem } from './apps/zip.js';
 import { escape } from './apps/show.js';
 import { soundBank } from './audio.js';
 import { now, setWorld, world } from './world.js';
 import {
   defaultAvatar,
   ooAssets,
+  renderOOLogin,
   renderOOMainPanel,
+  renderOOSide,
   renderOOSingleChat,
   renderOOGroupChat,
   renderOOOnlinePopup,
+  renderOORequestPopup,
 } from './apps/oo2008.js';
 import { renderDialupDialogHTML } from './apps/dialup.js';
 
@@ -37,6 +41,7 @@ const WIN_FLAG_SVG = `<svg width="14" height="14" viewBox="0 0 16 16" xmlns="htt
 const SFX = {
   ooDidi: sfx('qq/qq_msg_didi'),
   ooKnock: sfx('qq/qq_online_knock'),
+  ooCough: sfx('qq/qq_cough'),
   ooSystem: sfx('qq/qq_system'),
   click: sfx('mouse/mouse_single_click'),
   dblclick: sfx('mouse/mouse_double_click'),
@@ -59,13 +64,14 @@ const POSITIONS = {
   notepad: { x: 210, y: 150, z: 17 },
   picture: { x: 190, y: 60, z: 18 },
   ooPanel: { x: 536, y: 12, z: 25 },
+  ooLogin: { x: 340, y: 240, z: 26 },
   ooGroup: { x: 72, y: 38, z: 30 },
   ooSingle: { x: 82, y: 42, z: 32 },
   explorer: { x: 110, y: 66, z: 34 },
   dialup: { x: 210, y: 120, z: 35 },
 };
 // 一个应用有几个窗口时，主窗口写在最后
-export const WINDOWS = { ooPanel: ['ooSingle', 'ooGroup', 'ooPanel'], explorer: ['picture', 'explorer'] };
+export const WINDOWS = { ooPanel: ['ooLogin', 'ooSingle', 'ooGroup', 'ooPanel'], explorer: ['picture', 'explorer'] };
 
 /** 一台 XP。people 是项目的角色，ids 是选用的应用 */
 export function mountInteractiveDesktop(root, { people, ids }) {
@@ -82,6 +88,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     talks = new Map(),
     drafts = new Map();
   let talking = null, // 单聊窗口里是谁
+    transfer = null, // 对方正发来的文件：{ from, name, size, got }，got 有了就是在收
     recent = [];
   function contact(id) {
     const p = person(id),
@@ -93,6 +100,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
       sig: p?.say ?? '',
       avatar: p?.avatar || own.avatar,
       female: !p?.avatar && own.female,
+      show: p?.show,
       offline: away.has(id),
     };
   }
@@ -100,7 +108,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     people
       .filter((p) => p.id !== 'me' && p.kind !== 'group' && !p.screen && !world.hide.includes(p.id))
       .map((p) => contact(p.id));
-  const mine = () => ({ name: user(), avatar: person('me')?.avatar || ooAssets.avatarMe });
+  const mine = () => ({ name: user(), show: person('me')?.show, avatar: person('me')?.avatar || ooAssets.avatarMe });
   function group() {
     const g = people.find((p) => p.kind === 'group');
     return {
@@ -143,6 +151,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
   // 每个窗口在任务栏上的名字和图标。OO 主面板只在托盘里
   const ooIcon = img(ooAssets.desktopIcon, 14);
   const tasks = {
+    ooLogin: () => ['OO2008', ooIcon],
     ooSingle: () => [`与 ${contact(talking).name} 聊天中`, ooIcon],
     ooGroup: () => [group().name, ooIcon],
     dialup: () => ['宽带连接', img(asset('xp/broadband-real.png'), 14)],
@@ -171,10 +180,11 @@ export function mountInteractiveDesktop(root, { people, ids }) {
         ${desktopGrid(ids)}
 
         <div class="oo08-win" id="win-ooPanel" data-win="ooPanel" data-part="OO 面板" style="width:236px;height:570px;"></div>
+        <div class="oo08-win" id="win-ooLogin" data-win="ooLogin" data-part="OO 登录窗口" style="width:330px;"></div>
         <div class="oo08-win" id="win-ooSingle" data-win="ooSingle" data-part="OO 聊天窗口" style="width:684px;height:480px;"></div>
         <div class="oo08-win" id="win-ooGroup" data-win="ooGroup" data-part="OO 群窗口" style="width:712px;height:484px;"></div>
         <div class="xp-win" id="win-dialup" data-win="dialup" data-part="宽带连接窗口" style="width:340px;"></div>
-        <div class="xp-win" id="win-explorer" data-win="explorer" data-part="文件夹窗口" style="width:530px;height:390px;flex-direction:column;"></div>
+        <div class="xp-win" id="win-explorer" data-win="explorer" data-part="文件夹窗口" style="width:620px;height:390px;flex-direction:column;"></div>
         <div class="xp-win" id="win-picture" data-win="picture" data-part="图片查看窗口">${titleBar(tasks.picture()[1], '')}<div class="picture-body"><img alt=""></div></div>
 
         <div class="xp-win" data-win="ie" data-part="IE 窗口" id="win-ie"></div>
@@ -187,7 +197,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
            .join('')}
          <footer><button id="xp-turn-off"><b>⏻</b> 关闭计算机(U)</button></footer>
         </div>
-        <div class="oo08-online-popup" id="oo-popup" data-part="好友上线提醒" style="display:none;"></div>
+        <div class="oo08-online-popup" id="oo-popup" data-part="OO 提醒" style="display:none;"></div>
         <div class="xp-balloon" id="xp-balloon" data-part="托盘气泡" style="display:none;"></div>
         <div class="xp-context-menu" id="xp-ctx" data-part="右键菜单" style="display:none;"></div>
 
@@ -237,7 +247,8 @@ export function mountInteractiveDesktop(root, { people, ids }) {
         .trim() || 'Administrator',
     ids,
   );
-  const ie = mountIE(winEls.ie, launch, () => !offline);
+  const ie = mountIE(winEls.ie, launch, () => !offline, () => fullscreen());
+  const zip = mountZip(desktopEl, disk, (name, item) => kindOf(name, item)[1]);
   const explorer = mountExplorer(winEls.explorer, disk, openFile, () => renderTaskbar());
   const tray = mountTray(desktopEl, {
     oo: trayOO,
@@ -281,9 +292,13 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     winEls.notepad.querySelector('.xp-win-title-left span').textContent = tasks.notepad()[0];
   }
   // 系统总带着记事本和看图的窗口，项目没选记事本也能打开文字文件
-  function openFile(name, item) {
+  function openFile(name, item, path) {
     if (item === null) return;
-    if (isImage(item)) {
+    if (isZip(name)) return unpack(name, true);
+    if (/\.html?$/i.test(name) && has('ie')) {
+      openWin('ie');
+      ie.file(path.join('\\'), item);
+    } else if (isImage(item)) {
       pictureName = name;
       winEls.picture.querySelector('.xp-win-title-left span').textContent = tasks.picture()[0];
       winEls.picture.querySelector('.picture-body img').src = item;
@@ -293,26 +308,41 @@ export function mountInteractiveDesktop(root, { people, ids }) {
       openWin('notepad');
     }
   }
+  /** 解压正看着的文件夹里的一个压缩包 */
+  const unpack = (name, into) => zip.unpack(explorer.path(), name, into, () => explorer.render());
+  /** 浏览器全屏，只剩网页。再按一次回来 */
+  function fullscreen(on = !winEls.ie.classList.contains('kiosk')) {
+    if (on === winEls.ie.classList.contains('kiosk')) return;
+    winEls.ie.classList.toggle('kiosk', on);
+    play('key');
+  }
   function launch(key, at) {
     if (has(key)) openWin(key, at);
   }
   function openWin(key, at) {
     if (!power.on() || (key === 'ooSingle' && !talking)) return;
+    // 托盘里没有 OO 就是还没登录
+    if (key === 'ooPanel' && trayOO.hidden && $('#tray-oo')) key = 'ooLogin';
     if (key === 'ie' && !windows.ie.open) ie.reset();
+    if (key === 'player' && !windows.player.open) player.opened();
     if (key === 'explorer') explorer.go(at === 'computer' ? [] : disk.docs());
     if (key === 'dialup') balloonEl.style.display = 'none';
     if (key === 'dialup' && connectedAt) dialog.phase = 'connected';
     focusWin(key);
     renderAll();
-    winEls[key].querySelector('textarea')?.focus();
+    winEls[key].querySelector(key === 'ooLogin' ? '[type=password]' : 'textarea')?.focus();
     root.dispatchEvent(new CustomEvent('app-open', { detail: winEls[key] }));
   }
   // 关掉窗口时，里面的内容也回到刚打开的样子
   const cleanup = {
-    ie: () => ie.reset(),
+    ie: () => {
+      winEls.ie.classList.remove('kiosk');
+      ie.reset();
+    },
     cmd: () => resetConsole(),
     player: () => player && player.stop(),
     dialup: cancelDial,
+    ooLogin: cancelLogin,
     notepad: () => openNote(),
     explorer: () => explorer.reset(),
   };
@@ -322,6 +352,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     winEls.ooGroup.style.width = (w === 1024 ? 676 : 712) + 'px';
     const layout = {
       ooPanel: [w - 254, 24],
+      ooLogin: [Math.round((w - 330) / 2), Math.round((h - 270) / 2)],
       ooSingle: [w === 1024 ? 78 : Math.round((w - 940) * 0.58) + 65, Math.round((h - 500) / 2)],
       ooGroup: [w === 1024 ? 86 : Math.round((w - 940) * 0.58) + 78, Math.round((h - 500) / 2) + 22],
     };
@@ -333,7 +364,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
       player: winEls.player.classList.contains('player-dark')
         ? [313, winEls.player.offsetHeight || 526]
         : [536, 330],
-      explorer: [530, 390],
+      explorer: [620, 390],
       dialup: [340, 340],
     };
     for (const [key, win] of Object.entries(windows)) {
@@ -345,7 +376,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     renderAll();
   }
   function maximize(key) {
-    if (['player', 'dialup'].includes(key)) return;
+    if (['player', 'dialup', 'ooLogin'].includes(key)) return;
     const el = winEls[key];
     const max = el.classList.toggle('maximized');
     el.querySelector('[data-action=max]').title = max ? '还原' : '最大化';
@@ -368,6 +399,32 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     popupEl.style.display = 'none';
     tray.offline();
     renderAll();
+  }
+  /** OO 登录：号码是记住的，点「登录」以后等一会儿出主面板 */
+  let loginTimer;
+  function renderLogin(dots) {
+    const el = winEls.ooLogin;
+    if (!place('ooLogin')) return;
+    if (dots === undefined && el.childElementCount) return;
+    el.innerHTML = renderOOLogin({ ...mine(), dots });
+  }
+  function cancelLogin() {
+    clearInterval(loginTimer);
+    winEls.ooLogin.replaceChildren();
+  }
+  function signIn() {
+    let step = 0;
+    clearInterval(loginTimer);
+    renderLogin(0);
+    loginTimer = setInterval(() => {
+      if (++step < 6) return renderLogin(step);
+      actions.close('ooLogin');
+      launchPanel();
+    }, 220);
+  }
+  function launchPanel() {
+    trayOO.hidden = false;
+    openWin('ooPanel');
   }
   function cancelDial() {
     clearInterval(dialTimer);
@@ -432,7 +489,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
       showBalloon('宽带连接 现在已经连接', '速度: 100.0 Mbps', true);
     }
     step();
-    dialTimer = setInterval(step, 95);
+    dialTimer = setInterval(step, 60);
   }
   function closeAll() {
     drag = null;
@@ -444,6 +501,8 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     net.hidden = true;
     offline = true;
     for (const clean of Object.values(cleanup)) clean();
+    zip.reset();
+    transfer = null;
     clearTimeout(balloonTimer);
     balloonEl.style.display = 'none';
     start.hidden = true;
@@ -462,7 +521,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     },
   });
   function focusWin(key) {
-    if (key.startsWith('oo')) trayOO.hidden = false;
+    if (key.startsWith('oo') && key !== 'ooLogin') trayOO.hidden = false;
     desktopActive = false;
     desktopEl.querySelector('.shell-panel')?.classList.add('inactive');
     Object.assign(windows[key], { z: ++zTop, open: true, min: false });
@@ -527,8 +586,12 @@ export function mountInteractiveDesktop(root, { people, ids }) {
   function renderSingle() {
     if (!place('ooSingle')) return;
     readTray();
-    const html = renderOOSingleChat({ partner: contact(talking), me: user(), messages: lines(talking) });
-    renderChat('ooSingle', talking, html);
+    const chat = { partner: contact(talking), me: mine(), transfer: transfer?.from === talking ? transfer : null };
+    renderChat('ooSingle', talking, renderOOSingleChat({ ...chat, messages: lines(talking) }));
+    // 聊天框不整个重画，右边一栏自己换
+    const side = winEls.ooSingle.querySelector('.oo08-chat-right'),
+      html = renderOOSide(chat);
+    if (side.drawn !== html) side.innerHTML = side.drawn = html;
   }
   function renderGroup() {
     if (!place('ooGroup')) return;
@@ -594,6 +657,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
   function renderAll() {
     for (const key of ['ie', 'cmd', 'player', 'notepad', 'picture', 'explorer']) place(key);
     renderPanel();
+    renderLogin();
     renderSingle();
     renderGroup();
     renderDialup();
@@ -672,6 +736,23 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     clearTimeout(popupTimer);
     popupTimer = setTimeout(() => (popupEl.style.display = 'none'), 3500);
   }
+  /** 有人申请加好友。同意以后才进好友列表，不回答就一直在 */
+  function befriend({ who: id, text }) {
+    trayOO.hidden = false;
+    play('ooCough');
+    clearTimeout(popupTimer);
+    popupEl.style.display = 'block';
+    popupEl.innerHTML = renderOORequestPopup(contact(id), text);
+    popupEl.onclick = (e) => {
+      const answer = e.target.closest('[data-answer]')?.dataset.answer;
+      if (!answer && !e.target.closest('.oo08-popup-close')) return;
+      popupEl.style.display = 'none';
+      if (answer !== 'yes') return;
+      world.hide = world.hide.filter((one) => one !== id);
+      away.delete(id);
+      renderAll();
+    };
+  }
   function say({ who, to, name, text }) {
     trayOO.hidden = false;
     play('ooDidi');
@@ -683,6 +764,43 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     add(who, { who, text });
     renderSingle();
     renderTaskbar();
+    blink();
+  }
+  /** 对方发来文件，等着接收 */
+  function offer({ who, to, text }) {
+    if (isGroup(to)) throw Error('OO 群里收不了文件');
+    trayOO.hidden = false;
+    play('ooSystem');
+    talkTo(who);
+    transfer = { from: who, name: text, size: world.sizes[text] ?? '1 KB' };
+    add(who, { note: `${contact(who).name} 给您发送文件“${text}”(${transfer.size})，等待您接收。` });
+    renderSingle();
+    renderTaskbar();
+    blink();
+  }
+  /** 收文件，走完进度放进「我的文档」 */
+  function takeFile() {
+    const one = transfer,
+      ms = 2200,
+      from = performance.now();
+    if (!one || one.got !== undefined) return;
+    const step = () => {
+      if (transfer !== one) return;
+      one.got = Math.min(1, (performance.now() - from) / ms);
+      if (one.got < 1) setTimeout(step, 70);
+      else {
+        transfer = null;
+        disk.put([...disk.docs(), one.name], disk.incoming(one.name));
+        add(one.from, { note: `文件“${one.name}”已经成功保存到“我的文档”。`, folder: true });
+        play('ooSystem');
+        explorer.render();
+      }
+      renderSingle();
+    };
+    step();
+  }
+  /** 没看着聊天框，托盘的企鹅就闪 */
+  function blink() {
     if (windows.ooSingle.open && !windows.ooSingle.min) return;
     let blinks = 0;
     clearInterval(trayTimer);
@@ -783,7 +901,7 @@ export function mountInteractiveDesktop(root, { people, ids }) {
   desktopEl.addEventListener('pointerdown', (e) => {
     if (
       !e.target.closest(
-        '[data-win],.xp-taskbar,.shell-panel,#start-menu,#oo-popup,#xp-balloon,#xp-tray-popup,#power-screen',
+        '[data-win],.xp-dialog,.xp-taskbar,.shell-panel,#start-menu,#oo-popup,#xp-balloon,#xp-tray-popup,#power-screen',
       )
     ) {
       desktopActive = true;
@@ -827,7 +945,15 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     },
     send: sendChatMessage,
     shake: () => shake(),
+    'file-take': () => transfer && zip.save(transfer.name, takeFile),
+    'file-refuse'() {
+      add(transfer.from, { note: `您拒绝接收文件“${transfer.name}”。` });
+      transfer = null;
+      renderSingle();
+    },
+    'open-folder': () => openWin('explorer'),
     'dial-connect': dial,
+    'sign-in': signIn,
     disconnect,
   };
   function sortPanel(order, title = 'OO 好友') {
@@ -911,10 +1037,40 @@ export function mountInteractiveDesktop(root, { people, ids }) {
       renderTaskbar();
   }).observe(desktopEl, { childList: true });
   const shell = desktopMenu(desktopEl, ctxEl, () => play('xpMenu'), user);
+  winEls.explorer.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const name = e.target.closest('.exp-row')?.dataset.row;
+    if (name === undefined) return;
+    for (const one of winEls.explorer.querySelectorAll('.exp-row')) one.classList.toggle('selected', one.dataset.row === name);
+    const packed = isZip(name) && explorer.path().length > 0,
+      gray = (id, text) => ({ id, name: text, disabled: true });
+    shell.popup(
+      e,
+      [
+        { id: 'open', name: '打开(O)', bold: true },
+        ...(packed ? [null, { id: 'here', name: '解压到当前文件夹(X)' }, { id: 'into', name: `解压到 ${stem(name)}\\(E)` }] : []),
+        null,
+        gray('cut', '剪切(T)'),
+        gray('copy', '复制(C)'),
+        null,
+        gray('delete', '删除(D)'),
+        gray('rename', '重命名(M)'),
+        null,
+        gray('props', '属性(R)'),
+      ],
+      (id) => {
+        if (id === 'open') winEls.explorer.querySelector(`.exp-row[data-row="${CSS.escape(name)}"]`)?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+        else unpack(name, id === 'into');
+      },
+    );
+  });
 
   desktopEl.addEventListener('input', (e) => {
     if (e.target.matches('.oo08-real-input'))
       drafts.set(e.target.closest('[data-win]').dataset.conversation, e.target.value);
+  });
+  winEls.ooLogin.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('input')) signIn();
   });
   desktopEl.addEventListener('keydown', (e) => {
     if (e.isComposing || e.keyCode === 229 || !e.target.matches('.oo08-real-input')) return;
@@ -954,6 +1110,13 @@ export function mountInteractiveDesktop(root, { people, ids }) {
     disk,
     say,
     online,
+    befriend,
+    offer,
+    transfer: () => transfer,
+    /** 另存为或解压的小窗口开着 */
+    busy: zip.busy,
+    fullscreen,
+    isFull: () => winEls.ie.classList.contains('kiosk'),
     shake(id) {
       talkTo(id);
       shake(contact(id).name);
@@ -1008,6 +1171,8 @@ export function mountInteractiveDesktop(root, { people, ids }) {
       tick();
       resize(width, height);
       repaint();
+      // 这一场开头 OO 就开着，是早就登录了的
+      if (open.includes('ooPanel')) trayOO.hidden = false;
       if (next?.off) power.off();
       else for (const key of open) launch(key);
     },

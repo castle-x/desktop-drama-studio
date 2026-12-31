@@ -1,5 +1,5 @@
 // 外壳和自带应用共用的小东西：线条图标、文件图标、弹出菜单、取文件。
-import { world } from '../../world.js';
+import { filmOf, world } from '../../world.js';
 import { FRUIT } from '../boot.js';
 
 export const asset = (name) => new URL(`../../../assets/macos/${name}`, import.meta.url).href;
@@ -116,6 +116,8 @@ export const seedOf = (name) => [...name].reduce((sum, c) => (sum * 31 + c.codeP
 // 文字文件按真的字数算大小，别的按种类给一个像样的数
 const WEIGHT = { image: 2.6e6, video: 4.2e8, audio: 7e6, zip: 6e7, pdf: 9e5, word: 6e4, sheet: 4e4, slides: 5e6 };
 export function sizeText(name, node) {
+  const told = filmOf(name)?.size;
+  if (told) return told;
   const weight = WEIGHT[shapeOf(name, node)],
     bytes = weight ? weight * (0.4 + (seedOf(name) % 100) / 80) : new Blob([node]).size;
   return !bytes ? '零字节' : bytes < 1000 ? `${bytes} 字节` : bytes < 1e6 ? `${Math.round(bytes / 1000)} KB` : bytes < 1e9 ? `${(bytes / 1e6).toFixed(1)} MB` : `${(bytes / 1e9).toFixed(2)} GB`;
@@ -125,6 +127,15 @@ const HOME = { 桌面: {}, 文稿: { 工作: {}, 个人: {} }, 下载: {}, 图�
 /** 这台电脑里的文件。常用的几个文件夹总在，剧本给了就用剧本的 */
 export const files = () => (world.files ? { 桌面: {}, 文稿: {}, 下载: {}, ...world.files } : HOME);
 export const at = (path) => path.reduce((dir, name) => (isFolder(dir) ? dir?.[name] : undefined), files());
+
+/** 剧本里只写了文件名时，找到它在哪个文件夹 */
+export function locate(name, dir = files(), from = []) {
+  if (name in dir) return [...from, name];
+  for (const [key, node] of Object.entries(dir)) {
+    const found = isFolder(node) && locate(name, node, [...from, key]);
+    if (found) return found;
+  }
+}
 
 /** 弹出菜单。items：'名称|快捷键|图标'，~ 开头是灰的，- 是分隔线。点了就收起，再把名称交给 pick */
 export function popMenu(host, items, [x, y], pick = () => {}) {
