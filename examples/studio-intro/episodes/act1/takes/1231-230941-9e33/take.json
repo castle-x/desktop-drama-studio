@@ -1,0 +1,73 @@
+{
+  "id": "1231-230941-9e33",
+  "scene": "s4",
+  "by": "导出",
+  "at": "2026-12-31T23:09:41",
+  "width": 1024,
+  "height": 768,
+  "frames": 1422,
+  "clips": [
+    [
+      0,
+      1422,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 0,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 0,
+        "b": 216,
+        "x": 420,
+        "y": 373,
+        "z": 1.4,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 340,
+        "b": 561,
+        "x": 552,
+        "y": 391,
+        "z": 1.4,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 702,
+        "b": 781,
+        "x": 514,
+        "y": 360,
+        "z": 1.5,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 828,
+        "b": 1019,
+        "x": 420,
+        "y": 373,
+        "z": 1.4,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 1042,
+        "b": 1240,
+        "x": 422,
+        "y": 260,
+        "z": 1.6,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "of": "tipjzy1efnd3m",
+  "scale": 1,
+  "system": "windows",
+  "rendered": 1798729796,
+  "effects": []
+}

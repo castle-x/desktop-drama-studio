@@ -130,7 +130,7 @@ class LibraryTest(unittest.TestCase):
         examples = self.root / "shipped"
         write(examples / "projects.json", {"order": ["a", "b"]})
         for name in "ab":
-            write(examples / name / "project.json", {"name": name, "year": 2026, "system": "macos", "apps": None, "rev": 1, "episodes": []})
+            write(examples / name / "project.json", {"name": name, "year": 2026, "system": "macos", "apps": None, "example": True, "rev": 1, "episodes": []})
         works = self.root / "fresh"
         library = Library(works, self.root, examples)
         self.assertEqual([p["name"] for p in library.everything()["projects"]], ["a", "b"])
@@ -138,6 +138,8 @@ class LibraryTest(unittest.TestCase):
         library = Library(works, self.root, examples)
         self.assertEqual([p["name"] for p in library.everything()["projects"]], ["b"])
         self.assertEqual(library.project("guide")["name"], "a")
+        library.save_project("b", {"name": "改过名", "year": 2026, "system": "macos", "characters": [{"id": "me", "name": "我"}]}, 1)
+        self.assertTrue(library.project("b")["example"])
         self.assertEqual(self.call("/api/projects/guide/delete", {})[0], 400)
 
     def test_only_local_pages(self):

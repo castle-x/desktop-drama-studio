@@ -215,6 +215,7 @@ class Library:
             new = {"name": text("name", 60) or "未命名", "year": year, "system": data["system"], "apps": apps,
                    "story": text("story", 40000), "rules": text("rules", 40000), "rev": base + 1,
                    **({"ratio": ratio} if ratio else {}), **({"quality": quality} if quality else {}),
+                   **({"example": True} if old.get("example") else {}),  # came with the workbench, stays so after edits
                    "episodes": [named(e) for e in data.get("episodes", old["episodes"])]}
             write(home / "characters.json", people)
             write(home / "project.json", new)

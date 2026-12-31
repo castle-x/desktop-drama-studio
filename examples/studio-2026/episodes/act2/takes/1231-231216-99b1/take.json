@@ -1,0 +1,27 @@
+{
+  "id": "1231-231216-99b1",
+  "scene": "s3",
+  "by": "导出",
+  "at": "2026-12-31T23:12:16",
+  "width": 960,
+  "height": 720,
+  "frames": 680,
+  "clips": [
+    [
+      0,
+      680,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 0,
+    "pulse": true,
+    "shots": []
+  },
+  "state": "ready",
+  "of": "v47uxb1on809l",
+  "scale": 1.5,
+  "system": "macos",
+  "rendered": 1798729953,
+  "effects": []
+}

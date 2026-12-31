@@ -20,6 +20,7 @@ body { min-width: 1120px; }
 .wk-text b em { margin-right: 8px; color: var(--color-muted); font-style: normal; }
 .wk-text .sd-meta { display: flex; align-items: center; gap: 10px; margin-top: 2px; overflow: visible; }
 .sd-meta .history-pill { flex: none; }
+.wk-text b .history-pill { margin-left: 8px; font-weight: 400; vertical-align: 2px; }
 .sd-meta .history-pill[data-done] { background: var(--color-success-soft); color: var(--color-success); }
 .sd-page { position: absolute; inset: 0; display: grid; align-content: center; justify-items: start; gap: 10px; padding: 20px 24px; background: var(--color-control); color: var(--color-ink); font-size: 14px; line-height: 1.5; }
 .sd-page > span { display: grid; grid-template-columns: 52px minmax(0, 1fr); width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

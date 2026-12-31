@@ -1,0 +1,37 @@
+{
+  "id": "1231-230941-ba78",
+  "scene": "s1",
+  "by": "导出",
+  "at": "2026-12-31T23:09:41",
+  "width": 1024,
+  "height": 768,
+  "frames": 551,
+  "clips": [
+    [
+      0,
+      551,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 0,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 327,
+        "b": 551,
+        "x": 262,
+        "y": 307,
+        "z": 1.4,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "of": "jap8xhoukma1",
+  "scale": 1,
+  "system": "windows",
+  "rendered": 1798729784,
+  "effects": []
+}

@@ -1,0 +1,46 @@
+{
+  "id": "1231-231216-f5b6",
+  "scene": "s2",
+  "by": "导出",
+  "at": "2026-12-31T23:12:16",
+  "width": 960,
+  "height": 720,
+  "frames": 413,
+  "clips": [
+    [
+      0,
+      413,
+      1
+    ]
+  ],
+  "motion": {
+    "smooth": 0,
+    "pulse": true,
+    "shots": [
+      {
+        "a": 0,
+        "b": 10,
+        "x": 650,
+        "y": 402,
+        "z": 1.55,
+        "ramp": 11,
+        "follow": false
+      },
+      {
+        "a": 77,
+        "b": 302,
+        "x": 600,
+        "y": 290,
+        "z": 1.4,
+        "ramp": 11,
+        "follow": false
+      }
+    ]
+  },
+  "state": "ready",
+  "of": "1bqz3vrm4u5ob",
+  "scale": 1.5,
+  "system": "macos",
+  "rendered": 1798729945,
+  "effects": []
+}
