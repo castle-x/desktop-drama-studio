@@ -24,8 +24,8 @@ def size(data):
     """Logical size of a take and how many film pixels one of its pixels becomes."""
     width, height, scale = data["width"], data["height"], data.get("scale", 1)
     if (type(width) is not int or type(height) is not int or type(scale) not in (int, float)
-            or not 320 <= width <= 1440 or not 320 <= height <= 1440 or not 1 <= scale <= 3
-            or any(v % 2 or v != int(v) for v in (width * scale, height * scale))):
+            or not 320 <= width <= 1440 or not 320 <= height <= 1440 or not 1 <= scale <= 5
+            or any(abs(v - round(v)) > 1e-6 or round(v) % 2 or v > 4096 for v in (width * scale, height * scale))):
         raise ValueError("画面尺寸不对")
     return width, height, scale
 

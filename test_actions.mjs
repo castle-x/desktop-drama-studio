@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import { grammar } from './src/actions.js'
 import { agents, connectPrompt } from './src/connect.js'
-import { chosen, systems } from './src/systems/index.js'
+import { chosen, QUALITY, scaleOf, systems } from './src/systems/index.js'
 
 const people = [{ id: 'me', name: '甲' }, { id: 'yi', name: '乙' }, { id: 'bing', name: '~丙~' }, { id: 'ban', name: '一班', kind: 'group' }, { id: 'bot', name: '助手', screen: true }]
 const xp = grammar({ system: 'windows', apps: null, people }), phone = grammar({ system: 'android', apps: null, people })
@@ -245,4 +245,12 @@ test('收到的文件放进下载，影片按名字对上画面', async () => {
 test('每个预置的 Agent 都拿得到自己的接法和地址', () => {
   const url = 'http://127.0.0.1:4188/mcp/key'
   for (const { id, add } of agents) { const text = connectPrompt(id, url); assert.ok(add(url).includes(url), id); assert.ok(text.includes(add(url)), id); assert.ok(!/undefined|\[object/.test(text), id) }
+})
+test('每种画面都有三档清晰度，尺寸是偶数，越来越大', () => {
+  for (const system of Object.values(systems)) for (const size of system.sizes) {
+    const wide = Object.keys(QUALITY).map(q => [size.w, size.h].map(v => v * scaleOf(size, q)))
+    for (const [w, h] of wide) for (const v of [w, h]) { assert.ok(Math.abs(v - Math.round(v)) < 1e-6 && Math.round(v) % 2 === 0 && v <= 4096, `${system.id} ${size.name} ${v}`) }
+    assert.ok(wide[0][0] < wide[1][0] && wide[1][0] < wide[2][0], system.id + size.name)
+    assert.equal(scaleOf(size), scaleOf(size, 'high'))
+  }
 })

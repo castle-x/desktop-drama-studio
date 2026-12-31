@@ -7,8 +7,8 @@ export default {
   icon: 'assets/ios/system.svg',
   touch: true,
   sizes: [
-    { w: 432, h: 768, scale: 2.5, name: '9:16' },
-    { w: 402, h: 874, scale: 2, name: '整屏' },
+    { w: 432, h: 768, scales: [2.5, 10 / 3, 5], name: '9:16' },
+    { w: 402, h: 874, scales: [2, 3, 4], name: '整屏' },
   ],
   styles: ['systems/ios/ios', 'systems/boot', 'apps/weixing/weixing'],
   does: ['notify', 'unlock', 'boot', 'net'],

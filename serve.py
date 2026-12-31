@@ -378,7 +378,10 @@ class Preview(BaseHTTPRequestHandler):
             _, project, episode, take, action = parts
             if action == "edit":
                 return library.edit_take(project, episode, take, data["clips"], data["motion"], client, data.get("effects"))
-            {"delete": library.delete_take, "restore": library.restore_take, "render": library.redo}[action](project, episode, take)
+            if action == "render":
+                library.redo(project, episode, take, data.get("scale"))
+            else:
+                {"delete": library.delete_take, "restore": library.restore_take}[action](project, episode, take)
             return library.tell({"type": "episode", "project": project, "episode": episode},
                                 but=client if action != "render" else None)
         if parts == ["agents"]:

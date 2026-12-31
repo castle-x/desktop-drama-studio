@@ -7,8 +7,8 @@ export default {
   icon: 'assets/android/system.svg',
   touch: true,
   sizes: [
-    { w: 432, h: 768, scale: 2.5, name: '9:16' },
-    { w: 412, h: 892, scale: 2, name: '整屏' },
+    { w: 432, h: 768, scales: [2.5, 10 / 3, 5], name: '9:16' },
+    { w: 412, h: 892, scales: [2, 3, 4], name: '整屏' },
   ],
   styles: ['systems/android/android', 'systems/boot', 'apps/weixing/weixing'],
   does: ['notify', 'unlock', 'boot', 'net', 'change'],

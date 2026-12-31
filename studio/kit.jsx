@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import HighlightGroup from './ui/HighlightGroup'
 import { Pop, PopLayer } from './ui/Pop'
 import { within } from './ui/popFloat'
-import { DotsThree } from './ui/icons'
+import { Check, DotsThree } from './ui/icons'
 import { FullScreenIcon, NextIcon, PreviousIcon, SearchAddIcon, SearchMinusIcon, UserGroupIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 export { MotionConfig, Reorder, useDragControls } from 'framer-motion'
@@ -41,6 +41,10 @@ export function MoreMenu({ label, items, icon: Icon = DotsThree, text, size = te
     <Pop>{open && <PopLayer float as={HighlightGroup} role="menu" aria-label={label} className="menu-panel sd-menu" data-placement={placement}>
       {items.filter(Boolean).map((item, i) => {
         if (item === '-') return <span key={i} className="menu-divider" aria-hidden="true" />
+        if (item.heading) return <p key={i} className="menu-heading" aria-hidden="true">{item.heading}</p>
+        // 选一档：点了只换选择，菜单不关
+        if ('on' in item) return <button key={item.label} type="button" role="menuitemradio" aria-checked={item.on} className="menu-item" onClick={item.run}>
+          <span className="menu-item-label">{item.label}</span><span className="tabular-nums sd-fill">{item.note}</span><Check size={14} aria-hidden="true" className={`menu-item-check ${item.on ? '' : 'invisible'}`} /></button>
         const row = <button key={item.label} type="button" role="menuitem" className={`menu-item${item.danger ? ' library-menu-danger' : ''}`} aria-disabled={item.off ? true : undefined} data-hint={item.off || undefined} onClick={() => { if (item.off) return; setOpen(false); item.run() }}>
           <item.icon size={16} aria-hidden="true" className="menu-item-icon" /><span className="menu-item-label">{item.label}</span>{item.note && <span className="tabular-nums sd-fill">{item.note}</span>}</button>
         return item.side ? <div key={item.label} className="menu-row sd-side-row">{row}<span className="menu-row-acts"><button type="button" className="menu-row-action" aria-label={item.side.label} onClick={item.side.run}><item.side.icon size={14} weight="fill" aria-hidden="true" /></button></span></div> : row

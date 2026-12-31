@@ -194,6 +194,9 @@ class Library:
         ratio = data.get("ratio")
         if ratio is not None and (not isinstance(ratio, str) or not re.fullmatch(r"[\w:]{1,10}", ratio)):
             raise ValueError("画面比例不对")
+        quality = data.get("quality")
+        if quality not in (None, "standard", "high", "ultra"):
+            raise ValueError("清晰度不对")
         if apps is not None and any(not isinstance(a, str) or not re.fullmatch(r"\w{1,30}", a) for a in apps):
             raise ValueError("应用不对")
         ids = [p["id"] for p in people]
@@ -211,7 +214,7 @@ class Library:
                 raise Conflict()
             new = {"name": text("name", 60) or "未命名", "year": year, "system": data["system"], "apps": apps,
                    "story": text("story", 40000), "rules": text("rules", 40000), "rev": base + 1,
-                   **({"ratio": ratio} if ratio else {}),
+                   **({"ratio": ratio} if ratio else {}), **({"quality": quality} if quality else {}),
                    "episodes": [named(e) for e in data.get("episodes", old["episodes"])]}
             write(home / "characters.json", people)
             write(home / "project.json", new)
@@ -411,10 +414,13 @@ class Library:
         track = folder / "track.json"
         return {**load(folder / "take.json"), **(load(track) if track.is_file() else {})}
 
-    def redo(self, project, episode, take):
+    def redo(self, project, episode, take, scale=None):
+        """Draw a take again from its record. `scale` makes it larger or smaller than last time."""
         if not (self.take_folder(project, episode, take) / "raw.json.gz").is_file():
             raise ValueError("这条没有原始记录，不能重新合成")
-        self.update_take(project, episode, take, state="rendering", error=None, announce="")
+        if scale is not None:
+            recording.size({**load(self.take_folder(project, episode, take) / "take.json"), "scale": scale})
+        self.update_take(project, episode, take, state="rendering", scaling=scale, error=None, announce="")
         self.jobs.put(("render", project, episode, take))
 
     # Work queue
@@ -440,10 +446,12 @@ class Library:
         folder = self.take_folder(project, episode, take)
         if not folder.is_dir():
             return
+        info = load(folder / "take.json")
+        scale = info.get("scaling") or info.get("scale", 1)
         try:
             film = folder / "original.mp4"
             if (folder / "raw.json.gz").is_file():
-                data = load_raw(folder / "raw.json.gz")
+                data = {**load_raw(folder / "raw.json.gz"), "scale": scale}
                 with tempfile.TemporaryDirectory(prefix="studio-take-") as tmp:
                     tmp = Path(tmp)
                     sound = folder / "sound.raw"
@@ -455,7 +463,8 @@ class Library:
                 (folder / "sound.raw").unlink(missing_ok=True)
             frames = load(folder / "take.json")["frames"]
             recording.pictures(film, frames, folder)
-            done = self.update_take(project, episode, take, state="ready", rendered=int(time.time()), error=None, announce="")
+            done = self.update_take(project, episode, take, state="ready", scale=scale, scaling=None,
+                                    rendered=int(time.time()), error=None, announce="")
             if done.get("of"):
                 # Recorded for an export. The one it replaces can always be made again.
                 with self.lock:
@@ -464,7 +473,10 @@ class Library:
                             shutil.rmtree(self.take_folder(project, episode, old["id"]), ignore_errors=True)
         except Exception as error:
             print("合成失败", take, repr(error), flush=True)
-            if folder.is_dir():
+            if folder.is_dir() and info.get("scaling") and (folder / "original.mp4").is_file():
+                # The film of the old size is still there and still good.
+                self.update_take(project, episode, take, state="ready", scaling=None, announce="")
+            elif folder.is_dir():
                 self.update_take(project, episode, take, state="failed", announce="",
                                  error=str(error) if isinstance(error, (ValueError, RuntimeError)) else "本机合成失败")
 

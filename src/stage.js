@@ -24,7 +24,7 @@ let device = null,
   [size] = system.sizes;
 const hand = createHand(root, cursor, () => recording?.paused, system.touch);
 const START = () => [Math.round(size.w * 0.48), Math.round(size.h * 0.46)];
-const screen = () => ({ width: size.w, height: size.h, scale: size.scale ?? 1, touch: Boolean(system.touch), styles: system.styles, system: system.id });
+const screen = () => ({ width: size.w, height: size.h, scale: size.scales[0], touch: Boolean(system.touch), styles: system.styles, system: system.id });
 
 /** 演一句。演完返回 true，被停下返回 false，演不了就报错。 */
 async function perform(line, next) {

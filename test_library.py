@@ -8,6 +8,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
@@ -90,7 +91,9 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(self.make("p2", 0, year="2008")[0], 400)
         self.assertEqual(self.make("p2", 0, system="../x")[0], 400)
         self.assertEqual(self.make("p2", 0, ratio="../x")[0], 400)
-        self.make("p2", 0, ratio="16:9")
+        self.assertEqual(self.make("p2", 0, quality="8k")[0], 400)
+        self.make("p2", 0, ratio="16:9", quality="ultra")
+        self.assertEqual(self.call("/api/projects/p2")[1]["quality"], "ultra")
         self.assertEqual([(p["id"], p.get("ratio")) for p in self.call("/api/projects")[1]["projects"]], [("p2", "16:9"), ("p1", None)])
         self.call("/api/projects", {"order": ["p1", "p2"]})
         first = self.call("/api/projects")[1]["projects"][0]
@@ -230,6 +233,32 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(self.call("/api/episodes/p1/e1")[1]["scenes"][0]["takes"], [])
         self.call(f"/api/takes/p1/e1/{take}/restore", {})
         self.assertEqual(self.call(f"/api/takes/p1/e1/{take}")[1]["clips"], part["clips"])
+
+    def test_redraw_at_another_size(self):
+        take = self.film()
+        folder = self.library.take_folder("p1", "e1", take)
+        film, look = folder / "original.mp4", lambda: self.call(f"/api/takes/p1/e1/{take}")[1]
+        redo = lambda scale: self.call(f"/api/takes/p1/e1/{take}/render", {"scale": scale})[0]
+        self.assertEqual(redo(2), 400, "nothing to draw it from")
+        save_raw(folder / "raw.json.gz", {"width": 1280, "height": 720, "frames": 30, "rate": 48000, "states": [[0, [0, 0], [0, 0, "x"]]]})
+        self.assertEqual(redo(9), 400)
+        before, asked = film.read_bytes(), []
+
+        def draw(server, data, pcm, tmp):
+            asked.append(data["scale"])
+            if data["scale"] == 3:
+                raise RuntimeError("画面重建失败")
+            shutil.copyfile(film, tmp / "result.mp4")
+            return tmp / "result.mp4"
+        with mock.patch("recording.capture", draw):
+            self.assertEqual(redo(2), 200)
+            self.wait(lambda: look()["state"] == "ready")
+            self.assertEqual(look()["scale"], 2)
+            # Failing leaves the last good film in use.
+            self.assertEqual(redo(3), 200)
+            self.wait(lambda: look()["state"] == "ready")
+        self.assertEqual((asked, look()["scale"], film.read_bytes() == before), ([2, 3], 2, True))
+        self.assertNotIn("scaling", look())
 
 
 if __name__ == "__main__":

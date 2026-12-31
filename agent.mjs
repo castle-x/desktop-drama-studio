@@ -4,7 +4,7 @@ import { createInterface } from 'node:readline';
 import { grammar } from './src/actions.js';
 import { agents, connectPrompt } from './src/connect.js';
 import { effectOf, effects, VOLUME } from './src/effects.js';
-import { chosen, systems } from './src/systems/index.js';
+import { chosen, QUALITY, systems } from './src/systems/index.js';
 import { clip } from './clip.mjs';
 
 let base = process.env.STUDIO_URL ?? 'http://127.0.0.1:4188';
@@ -42,8 +42,8 @@ const saveEpisode = (p, e, patch = {}) => {
   return call(`episodes/${p.id}/${e.id}`, { base: e.rev ?? 0, episode: { name, about, post, took, scenes: scenes.map(({ takes, ...s }) => s) } });
 };
 const saveProject = (p, patch) => {
-  const { name, year, system, ratio, apps, story, rules, characters, episodes } = { ...p, ...patch };
-  return call('projects/' + p.id, { base: p.rev ?? 0, project: { name, year, system, ratio, apps, story, rules, characters, episodes: episodes.map((e) => e.id) } });
+  const { name, year, system, ratio, quality, apps, story, rules, characters, episodes } = { ...p, ...patch };
+  return call('projects/' + p.id, { base: p.rev ?? 0, project: { name, year, system, ratio, quality, apps, story, rules, characters, episodes: episodes.map((e) => e.id) } });
 };
 function parse(words, texts) {
   const lines = [];
@@ -105,7 +105,7 @@ const tools = {
     return { id: made.id, number: p.episodes.length + 1 };
   }],
   read_script: ['读一集的剧本和已有录制', E, ['project', 'episode'], async (a) => { const { e, words } = await find(a); return { id: e.id, name: e.name, about: e.about, scenes: whole(words, e.scenes) }; }],
-  write_scene: ['改写一场的剧本，整场替换。scene 不填就在末尾加一场。写法见 read_outline 的 how_to_write', { ...S, name: str('场名'), clock: str('这一场屏幕上的时间，如 2026-05-12T21:58'), open: many('开场时已经打开的应用（名字）'), lines: many('一行一句'), world: { type: 'object', description: '这一场的外部条件，会并进原来的：chats 之前的聊天记录 [{ to, who, text, time }]；ahead 聊天记录里多出来、还没发生的（写法同 chats）；files 电脑里的文件（文件夹是对象，文件是文字）；pages 网址打开是什么 { "a.com": { title, html } }；notes 备忘录里已有的几条；net 有没有网，默认有。现在的电脑和手机开机就自己连上，只有剧情要断网时才写 false、才演「连接网络」；wifi 无线网叫什么；lock 从锁屏开始；off 从关机开始，剧本第一句写「开机」；later 这一场里才冒出来的文件 { "桌面/a.txt": 内容 }，用「文件变化 桌面/a.txt」放出来；pics 聊天里会发的图片 { 名字: data:image }；videos 聊天里会发的视频、影片文件放出来的画面，用 add_video 加；works 抖加创作者中心里以前的作品，新的在前 [{ title, time, long 秒数, cover: pics 里的名字, plays, likes, comments, shares }]；crowd 群标题上写几个人 { 群编号: 人数 }；hide 不出现的角色编号；offline 不在线的角色编号；wall 只有 XP：桌面壁纸，不写是蓝天草地，"vora" 是彩蛋；games 只有 XP：桌面上摆的 2008 年游戏图标，true 是全部，或写一组名字；tools 只有 XP：同样写法，摆程序员当年装的软件；account 只有 XP：登录账户，如 "Administrator"，不写就和主角同名' } }, ['project', 'episode', 'lines'], async (a) => {
+  write_scene: ['改写一场的剧本，整场替换。scene 不填就在末尾加一场。写法见 read_outline 的 how_to_write', { ...S, name: str('场名'), clock: str('这一场屏幕上的时间，如 2026-05-12T21:58'), open: many('开场时已经打开的应用（名字）'), lines: many('一行一句'), world: { type: 'object', description: '这一场的外部条件，会并进原来的：chats 之前的聊天记录 [{ to, who, text, time }]；ahead 聊天记录里多出来、还没发生的（写法同 chats）；files 电脑里的文件（文件夹是对象，文件是文字）；pages 网址打开是什么 { "a.com": { title, html } }；notes 备忘录里已有的几条；net 有没有网，默认有。现在的电脑和手机开机就自己连上，只有剧情要断网时才写 false、才演「连接网络」；wifi 无线网叫什么；lock 从锁屏开始；off 从关机开始，剧本第一句写「开机」；later 这一场里才冒出来的文件 { "桌面/a.txt": 内容 }，用「文件变化 桌面/a.txt」放出来；pics 聊天里会发的图片 { 名字: data:image }；videos 聊天里会发的视频、影片文件放出来的画面，用 add_video 加；works 抖加创作者中心里以前的作品，新的在前 [{ title, time, long 秒数, cover: pics 里的名字, plays, likes, comments, shares }]；asks Cloude 侧栏里以前的任务标题，新的在前 ["…"]；crowd 群标题上写几个人 { 群编号: 人数 }；hide 不出现的角色编号；offline 不在线的角色编号；wall 只有 XP：桌面壁纸，不写是蓝天草地，"vora" 是彩蛋；games 只有 XP：桌面上摆的 2008 年游戏图标，true 是全部，或写一组名字；tools 只有 XP：同样写法，摆程序员当年装的软件；account 只有 XP：登录账户，如 "Administrator"，不写就和主角同名' } }, ['project', 'episode', 'lines'], async (a) => {
     const { p, e, s, words } = await find(a), lines = parse(words, a.lines), last = e.scenes.at(-1);
     const old = s ?? { id: uid('s'), takes: [], open: last?.open ?? words.system.open.filter((id) => words.apps.includes(id)), world: { clock: last?.world?.clock ?? `${p.year}-07-18T20:00` } };
     const open = a.open?.map((name) => words.read('打开 ' + name)).map((l, i) => { if (l.do !== 'open' || !words.apps.includes(l.app)) throw Error('没有选用这个应用：' + a.open[i]); return l.app; });
@@ -147,7 +147,7 @@ const tools = {
     await saveEpisode(p, e, { post });
     return postOf({ post });
   }],
-  export_episode: ['照剧本录下来，加上后期，导出成 MP4，存进 renders 文件夹。片子多长就要录多久，剧本没改过的场用上次录的。不填 scene 就导出整集', S, ['project', 'episode'], async (a) => { const { p, e, s } = await find(a); return desk('export', { project: p.id, episode: e.id, scene: s?.id }, 3600); }],
+  export_episode: ['照剧本录下来，加上后期，导出成 MP4，存进 renders 文件夹。片子多长就要录多久，剧本没改过的场用上次录的。不填 scene 就导出整集', { ...S, quality: { type: 'string', enum: Object.keys(QUALITY), description: '清晰度：standard 标准、high 高清、ultra 超清。不填就用项目里选的' } }, ['project', 'episode'], async (a) => { const { p, e, s } = await find(a); return desk('export', { project: p.id, episode: e.id, scene: s?.id, quality: a.quality }, 3600); }],
 };
 const postOf = ({ post }) => post ? {
   zooms: post.shots.map((s) => ({ line: s.line, after: s.off, seconds: s.sec, zoom: s.z, ...(!s.follow && { x: s.x, y: s.y }) })),

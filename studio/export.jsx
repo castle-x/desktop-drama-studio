@@ -2,7 +2,7 @@
 // 剧本没变就用上次录的，只重新合成。手动录的场直接用那条录像。
 import { useEffect, useRef } from 'react'
 import { motionPlan, sourceMap } from '../src/motion.js'
-import { sizeOf, systems } from '../src/systems/index.js'
+import { QUALITY, scaleOf, sizeOf, systems } from '../src/systems/index.js'
 import { get, post as send, wait } from './api'
 import { lang } from './lang'
 import { aimOf, handOf, shotsOf, soundsOf } from './post'
@@ -18,9 +18,9 @@ function versions(project, scenes, size) {
 }
 const played = l => !['sfx', 'zoom'].includes(l.do), after = (lines, k) => lines.slice(k + 1).find(played)
 
-/** job: { project, episode, line, post, scene: 只要这一场, save, name, flush } */
+/** job: { project, episode, line, post, scene: 只要这一场, quality, save, name, flush } */
 export function Exporter({ job, onStep, onDone }) {
-  const frame = useRef(null), { project, episode } = job, system = systems[project.system], size = sizeOf(project.system, project.ratio)
+  const frame = useRef(null), { project, episode } = job, system = systems[project.system], size = sizeOf(project.system, project.ratio), scale = scaleOf(size, job.quality)
   useEffect(() => {
     let live = true, session = null
     const words = lang(project), address = project.id + '/' + episode.id, wanted = episode.scenes.filter(s => (!job.scene || s.id === job.scene) && (s.lines.length || handOf(s)))
@@ -69,7 +69,7 @@ export function Exporter({ job, onStep, onDone }) {
         }
       } finally { clearInterval(clock); session = null }
       // 都录完再存：合成很占机器，边录边合成会掉帧
-      for (const { s, film, lines } of parts) { alive(); onStep({ text: '保存录制' }); await upload(project.id, episode.id, s.id, '导出', film, { lines, of: of.get(s.id) }) }
+      for (const { s, film, lines } of parts) { alive(); onStep({ text: '保存录制' }); await upload(project.id, episode.id, s.id, '导出', film, { lines, of: of.get(s.id), scale }) }
     }
     const run = async () => {
       if (!wanted.length) throw Error('还没有剧本')
@@ -79,11 +79,16 @@ export function Exporter({ job, onStep, onDone }) {
       const todo = wanted.filter(s => !handOf(s) && !kept(now, s))
       if (todo.length) await shoot(todo, of)
       const use = s => handOf(s) ? now.scenes.find(o => o.id === s.id)?.takes.find(t => t.id === handOf(s).id) : now.scenes.find(o => o.id === s.id)?.takes.find(t => t.of === of.get(s.id))
+      const redone = new Set()
       for (;;) {
         alive(); now = await get('episodes/' + address)
         const list = wanted.map(use), bad = list.find(t => !t || t.state === 'failed'), done = list.filter(t => t?.state === 'ready').length
         if (bad) throw Error('有一场没有合成好：' + bad.error)
         if (list.includes(undefined)) throw Error('有一场的录制不在了，再导出一次')
+        // 换了清晰度，录过的不用重录，照原来的记录再画一遍。只有成片、没有记录的（film）就直接放大
+        const other = list.filter(t => t.state === 'ready' && !t.film && (t.scale ?? 1) !== scale)
+        if (other.some(t => redone.has(t.id))) throw Error(`有一场换不成${QUALITY[job.quality ?? 'high']}，换一档再试`)
+        if (other.length) { for (const t of other) { redone.add(t.id); await send(`takes/${address}/${t.id}/render`, { scale }) } continue }
         if (done === list.length) break
         onStep({ text: `合成画面 ${done + 1}/${list.length}` }); await wait(1000)
       }
@@ -112,7 +117,7 @@ export function Exporter({ job, onStep, onDone }) {
       const plan = motionPlan({ ...look, frames: sum, clips: [[0, sum, 1]], path, clicks, launches, motion: { smooth: 0, pulse: job.post.pulse, shots } })[2]
       const out = []
       for (const { full, map, from, n } of items) {
-        const same = full.width === w && full.height === h, look = full.scale > 1 || full.touch ? [{ scale: full.scale, touch: full.touch }] : []
+        const same = full.width === w && full.height === h, look = [{ scale, touch: Boolean(full.touch) }]
         const rows = plan.slice(from, from + n).map(([, z, x, y, mx, my, pulse], i) => same ? [map[i], z, x, y, mx, my, pulse] : [map[i], 1, 0, 0, mx, my, pulse])
         const effects = sounds.filter(e => e.at >= from && e.at < from + n).map(e => ({ ...e, at: e.at - from }))
         // 「看成片」放的就是这几条，把镜头和音效也记上

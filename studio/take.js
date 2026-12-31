@@ -14,9 +14,9 @@ function peaks(pcm, rate, frames) {
   }
   return result
 }
-/** of 是导出时自动录的，写着照哪一版剧本录的；没有就是手动录的 */
-export function upload(project, episode, scene, by, { pcm, meta }, { lines = [], of } = {}) {
+/** of 是导出时自动录的，写着照哪一版剧本录的；没有就是手动录的。scale 是合成时一点画成几个像素 */
+export function upload(project, episode, scene, by, { pcm, meta }, { lines = [], of, scale = meta.scale } = {}) {
   const clips = [[0, meta.frames, 1]], path = meta.states.map(([at, [x, y]]) => [at, x, y])
   const extra = { clips, motion: { ...initialMotion({ ...meta, clips, path }), smooth: 0, ...(of && { shots: [] }) }, peaks: pack(peaks(pcm, meta.rate, meta.frames)), ...(of && { of }) }
-  return send({ project, episode, scene, by, kind: 'raw' }, { ...meta, ...extra, lines: lines.filter(l => l.at < meta.frames) }, pcm)
+  return send({ project, episode, scene, by, kind: 'raw' }, { ...meta, ...extra, scale, lines: lines.filter(l => l.at < meta.frames) }, pcm)
 }

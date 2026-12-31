@@ -1,6 +1,6 @@
 // 一集的工作台：剧本写发生什么，后期加缩放和音效。照剧本和 AI 都是一句一句交给舞台去演，场也可以手动录。
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { chosen, sizeOf, systems } from '../src/systems/index.js'
+import { chosen, QUALITY, scaleOf, sizeOf, systems } from '../src/systems/index.js'
 import { seat } from './agent'
 import { effectOf } from '../src/effects.js'
 import { total } from '../src/motion.js'
@@ -418,7 +418,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
     },
     async start() { visit(); if (tape.current) throw Error('已经在录了'); stage().actor(AI); await start(AI); return { recording: true } },
     async stop() { visit(); if (!tape.current) throw Error('没有在录'); const t = await finish(); if (!t) throw Error('没有录到内容'); return { take: t.id, scene: t.scene, seconds: t.frames / 30 } },
-    async export({ scene: want }) { if (tape.current) throw Error('正在录制，先停止'); return { file: await send(!want, true, want && find(want)) } },
+    async export({ scene: want, quality }) { if (tape.current) throw Error('正在录制，先停止'); return { file: await send(!want, true, want ? find(want) : undefined, quality ?? undefined) } },
   }
   const abilities = useRef(can)
   abilities.current = can
@@ -552,11 +552,11 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
   const poster = take && media(address, take, 'cover.jpg')
   if (run?.line) last.current = run.line
   // 导出：剧本变过就先在后台照着录一遍，再把缩放和音效铺上去
-  const send = async (whole, save, s = scene) => {
+  const send = async (whole, save, s = scene, quality = project.quality) => {
     if (project.id === GUIDE) return say('示例里不能导出，新建一个项目再试')
     if (exporting) throw Error('正在导出，等它做完')
     const now = live.current.episode
-    return film_({ project, episode: now, line, scene: whole ? undefined : s.id, save, name: whole ? now.name : `${now.name} ${s.name}`, flush: tools.flush,
+    return film_({ project, episode: now, line, scene: whole ? undefined : s.id, quality, save, name: whole ? now.name : `${now.name} ${s.name}`, flush: tools.flush,
       post: now.post ?? { shots: system.touch ? [] : autoZoom(line), effects: [], pulse: true } })
   }
   const out = (whole, save) => send(whole, save).catch(tell), empty = line.all ? '' : '还没有剧本', blank_ = scene.lines.length || handOf(scene) ? '' : '这一场还没有剧本'
@@ -576,7 +576,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
         <button type="button" className="bar-item bar-icon" aria-label="只看画面" data-shortcut="F" onClick={() => setPure(true)}><Expand size={18} /></button>
         <Tools help={() => { if (rec) return say('先停止录制'); halt(); return help() }} settings={settings} className="bar-item bar-icon" />
         {mode === 'post' && (exporting ? <button type="button" className="sd-primary sd-export tabular-nums" aria-label={exporting.stop ? '停止导出' : undefined} data-hint={exporting.stop ? '点一下停止导出' : undefined} disabled={!exporting.stop} onClick={exporting.stop}>{exporting.text}</button>
-          : <span data-help="export"><MoreMenu label="导出" text="导出" icon={DownloadSimple} className="sd-primary sd-export" items={[{ label: '下载整集', icon: DownloadSimple, off: empty, run: () => out(true, false) }, { label: '下载这一场', icon: DownloadSimple, off: blank_, run: () => out(false, false) }, '-', { label: '整集存到项目', icon: FolderSimple, off: empty, run: () => out(true, true) }, { label: '这一场存到项目', icon: FolderSimple, off: blank_, run: () => out(false, true) }]} /></span>)}
+          : <span data-help="export"><MoreMenu label="导出" text="导出" icon={DownloadSimple} className="sd-primary sd-export" items={[{ label: '下载整集', icon: DownloadSimple, off: empty, run: () => out(true, false) }, { label: '下载这一场', icon: DownloadSimple, off: blank_, run: () => out(false, false) }, '-', { label: '整集存到项目', icon: FolderSimple, off: empty, run: () => out(true, true) }, { label: '这一场存到项目', icon: FolderSimple, off: blank_, run: () => out(false, true) }, '-', { heading: '清晰度' }, ...Object.entries(QUALITY).map(([q, label]) => { const z = scaleOf(sized.current, q); return { label, note: `${Math.round(w * z)}×${Math.round(h * z)}`, on: (project.quality ?? 'high') === q, run: () => tools.set({ quality: q }) } })]} /></span>)}
       </div>}
     </div>
 

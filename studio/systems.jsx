@@ -19,7 +19,7 @@ export function AppRows({ system, picked, onChange, onShow }) {
 }
 
 /** 能选的画面比例，写上导出来多大 */
-export const ratios = system => systems[system].sizes.map(s => ({ value: s.name, label: `${s.name} ${s.w * (s.scale ?? 1)}×${s.h * (s.scale ?? 1)}` }))
+export const ratios = system => systems[system].sizes.map(s => ({ value: s.name, label: s.name }))
 
 /** 真的那台设备，缩小了看。show 是刚选上的应用，打开给人看一眼 */
 export function Preview({ system, ratio, year, apps, show }) {
