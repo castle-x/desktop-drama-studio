@@ -62,10 +62,10 @@
 
 ### 让 Agent 帮你装
 
-有自己的 Agent（Claude Code、Codex、Cursor 都行），就把下面这段话整段发给它。拉代码、装依赖、启动，它会从头做到打开网页。
+有自己的 Agent（Claude Code、Codex、Cursor 都行），就把下面这段话整段发给它。拉代码、装依赖、启动，再把自己接上，它会从头做到能直接拍。
 
 ```text
-帮我在这台电脑上装好并启动「桌面短剧工作台」：
+帮我在这台电脑上装好并启动「桌面短剧工作台」，再把它接入你自己：
 https://github.com/castle-x/desktop-drama-studio
 
 1. 看清这台电脑是 macOS、Windows 还是 Linux，检查这些工具：
@@ -82,6 +82,10 @@ https://github.com/castle-x/desktop-drama-studio
    默认端口是 4188，被占用就加 --port 换一个，不要关掉别的程序。
 5. 确认网页能打开，首页有四个示例项目。有报错就查明原因并修好，不要跳过。
 6. 用浏览器替我打开网页，再告诉我地址、怎么停止、下次怎么启动。
+   换过端口的话，下次也要用同一个，不然接好的地址会失效。
+7. 在仓库根目录运行 node agent.mjs connect，看你是列表里的哪一个，
+   再运行 node agent.mjs connect <编号>，照它打印的步骤把自己接上。
+   换过端口就在后面加 --port 端口。
 
 能自己做的直接做，不用每一步都问我。只有需要管理员密码或系统弹窗确认时才叫我。
 ```
@@ -153,9 +157,19 @@ python3 serve.py
 
 ## 接入 Agent
 
+用上面那段话安装的，Agent 已经把自己接上了。要接别的 Agent，或者是自己动手装的：
+
 1. 在工作台打开「设置 → Agent」，点「连接」，把复制的内容发给你的 Agent。
 2. 让工作台在浏览器里开着，并点一下页面，浏览器才允许放声音。
 3. 直接说要拍什么。想改哪里，点「批注」指给它看，再把提示词复制给它。
+
+| Agent | 怎么接上 |
+| --- | --- |
+| Claude Code、ChatGPT / Codex、Antigravity、Cursor、VS Code | 收到那段话后自己加 |
+| WorkBuddy 国内版、WorkBuddy AI 海外版、豆包 | 它会告诉你在设置里点哪里，粘贴一次地址 |
+| 其他支持远程 MCP 的 Agent | 选「其他 Agent」 |
+
+工作台只在你自己的电脑上，网页版和云端的 Agent 连不上。
 
 在本仓库里用 Claude Code 时，[.mcp.json](.mcp.json) 已经配好，不用再连。
 

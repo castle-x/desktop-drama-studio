@@ -3,12 +3,12 @@ import { get, post } from './api'
 import { Mark } from './brand'
 import { HighlightGroup, Moon, Segments, SelectMenu, Sun } from './kit'
 import { lang } from './lang'
-import { prompts, useNotes } from './notes'
+import { useNotes } from './notes'
 import { Modal } from './parts'
 import { AppRows, Preview, ratios, SystemRows, usual } from './systems'
+import { agents as known, connectPrompt } from '../src/connect.js'
 import { sizeOf, systems } from '../src/systems/index.js'
 
-const AGENTS = [['claudeCode', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['vscode', 'VS Code'], ['agent', '其他 Agent']]
 const ago = at => { const s = Date.now() / 1000 - at; return s < 90 ? '刚刚' : s < 3600 ? `${Math.round(s / 60)} 分钟前` : new Date(at * 1000).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }
 /** 每个应用一行，按「连接」就把接入的话交给它自己去做。每次连接是一把新钥匙，断开后旧地址失效 */
 function Agents({ say, changed }) {
@@ -17,11 +17,11 @@ function Agents({ say, changed }) {
   const toggle = async (id, name) => {
     try {
       if (id in linked) { await post('agents', { app: id, drop: true }); setLinked(({ [id]: _, ...rest }) => rest); return say(`已断开 ${name}`) }
-      const { url } = await post('agents', { app: id }); setLinked(old => ({ ...old, [id]: 0 })); return give(prompts.connect(url))
+      const { url } = await post('agents', { app: id }); setLinked(old => ({ ...old, [id]: 0 })); return give(connectPrompt(id, url))
     } catch (error) { return say(error.message) }
   }
   return <><div className="set-title"><h3>通过 MCP 连接</h3></div><p className="set-note">连接后，Agent 能写剧本、改批注、操作模拟的电脑和手机、录制。</p>
-    <div className="set-agents">{linked && AGENTS.map(([id, name]) => <div key={id} className="set-line"><Mark client={id} size={22} /><div><b>{name}</b>{id in linked && <small className="set-state" data-wait={!linked[id] || undefined}>{linked[id] ? `上次使用 ${ago(linked[id])}` : '等它第一次用'}</small>}</div>
+    <div className="set-agents">{linked && known.map(({ id, name }) => <div key={id} className="set-line"><Mark client={id} size={22} /><div><b>{name}</b>{id in linked && <small className="set-state" data-wait={!linked[id] || undefined}>{linked[id] ? `上次使用 ${ago(linked[id])}` : '等它第一次用'}</small>}</div>
       <button type="button" className="set-action" onClick={() => toggle(id, name)}>{id in linked ? '断开' : '连接'}</button></div>)}</div></>
 }
 

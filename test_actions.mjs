@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import { grammar } from './src/actions.js'
+import { agents, connectPrompt } from './src/connect.js'
 import { chosen, systems } from './src/systems/index.js'
 
 const people = [{ id: 'me', name: '甲' }, { id: 'yi', name: '乙' }, { id: 'bing', name: '~丙~' }, { id: 'ban', name: '一班', kind: 'group' }, { id: 'bot', name: '助手', screen: true }]
@@ -160,4 +161,8 @@ test('特写、放大图片、发视频写得出也认得回来', () => {
   for (const [text, line] of Object.entries(lines)) { assert.deepEqual(mac.read(text), line, text); assert.equal(mac.write(line), text) }
   assert.deepEqual(mac.read('特写 时间'), { do: 'zoom', on: 'clock', z: 2.5, sec: 2 })
   assert.equal(mac.read('特写 屏幕时间 9 倍').do, 'free')
+})
+test('每个预置的 Agent 都拿得到自己的接法和地址', () => {
+  const url = 'http://127.0.0.1:4188/mcp/key'
+  for (const { id, add } of agents) { const text = connectPrompt(id, url); assert.ok(add(url).includes(url), id); assert.ok(text.includes(add(url)), id); assert.ok(!/undefined|\[object/.test(text), id) }
 })

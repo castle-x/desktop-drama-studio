@@ -1,6 +1,7 @@
 """Episodes and takes through the real HTTP interface, in a temporary folder."""
 import gzip
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -15,6 +16,7 @@ from library import Library, load_raw, save_raw, write
 from serve import make_server
 
 LOCAL = {"X-XP-Studio": "1"}
+ROOT = Path(__file__).resolve().parent
 
 
 class LibraryTest(unittest.TestCase):
@@ -152,6 +154,14 @@ class LibraryTest(unittest.TestCase):
         self.assertGreater(self.call("/api/agents")[1]["agents"]["codex"], 0)
         self.call("/api/agents", {"app": "codex", "drop": True})
         self.assertEqual(self.call(url, ping, {})[0], 401)
+
+    def test_agent_connects_itself(self):
+        run = lambda *more: subprocess.run(["node", "agent.mjs", "connect", *more], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        self.assertIn("workbuddyAi", run().stdout)
+        self.assertEqual(run("nobody").returncode, 1)
+        made = run("codex", "--port", self.base.rpartition(":")[2])
+        url = re.search(r"http://\S+/mcp/[\w-]+", made.stdout)[0].removeprefix(self.base)
+        self.assertEqual(self.call(url, {"jsonrpc": "2.0", "id": 1, "method": "ping"}, {})[0], 200)
 
     def test_delete_and_undo(self):
         self.save("e2", 0, "第二集")

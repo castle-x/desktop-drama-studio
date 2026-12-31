@@ -2,12 +2,13 @@
 // 演和录由打开着的工作台页面来做，人能看见，也能随时接管。
 import { createInterface } from 'node:readline';
 import { grammar } from './src/actions.js';
+import { agents, connectPrompt } from './src/connect.js';
 import { effectOf, effects, VOLUME } from './src/effects.js';
 import { motionPlan, retime, retimeEffects } from './src/motion.js';
 import { chosen, systems } from './src/systems/index.js';
 import { clip } from './clip.mjs';
 
-const base = process.env.STUDIO_URL ?? 'http://127.0.0.1:4188';
+let base = process.env.STUDIO_URL ?? 'http://127.0.0.1:4188';
 async function call(path, body) {
   let answer;
   try {
@@ -192,6 +193,18 @@ function check(rule, value, at = '') {
     if (!Object.hasOwn(rule.properties, key)) throw Error(`不认识 ${into(key)}，能用的有 ${Object.keys(rule.properties).join('、')}`);
     if (v !== undefined) check(rule.properties[key], v, into(key));
   }
+}
+
+// node agent.mjs connect <编号> [--port 端口]：给这个 Agent 开一个地址，打印接入的步骤。它不用打开网页也能把自己接上
+if (process.argv[2] === 'connect') {
+  const [id, flag, port] = process.argv.slice(3);
+  if (!agents.some((a) => a.id === id)) {
+    console.log('选你是哪一个，再运行 node agent.mjs connect <编号>\n' + agents.map((a) => `${a.id}\t${a.name}`).join('\n'));
+    process.exit(id ? 1 : 0);
+  }
+  if (flag === '--port') base = 'http://127.0.0.1:' + port;
+  try { console.log(connectPrompt(id, (await call('agents', { app: id })).url)); } catch (error) { console.error(error.message); process.exit(1); }
+  process.exit();
 }
 
 const reply = (message) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n');

@@ -41,7 +41,6 @@ export const prompts = {
   scenes: (p, e) => `用 studio 工具，写「${p.name}」（项目编号 ${p.id}）第 ${p.episodes.indexOf(e) + 1} 集「${e.name}」的场次。\n${setup}\n\n先读大纲和前几集。这一集讲的是：${e.about || '还没定，先问我'}\n一场一场写，写完告诉我分了几场、每场多长。`,
   outline: p => `用 studio 工具，把「${p.name}」（项目编号 ${p.id}）拆成几集。\n${setup}\n\n故事：${p.story}\n设定：${p.rules || '没有特别的限制'}\n每集写名字和一两句梗概，先不写场次。`,
   shoot: (p, e, where, text) => `用 studio 工具，拍「${p.name}」（项目编号 ${p.id}）第 ${p.episodes.indexOf(e) + 1} 集「${e.name}」${where}。\n${setup}\n\n${text || '照剧本演'}。演完停止录制。`,
-  connect: url => `把这个工作台接入你自己，它能写剧本、操作模拟的电脑和手机、录制和剪辑。MCP 地址是 ${url}\n1. 先看有没有 studio 工具，有就把它的地址换成上面这个。\n2. 没有就自己加上。Claude Code：claude mcp add --transport http studio ${url}\n   Codex：codex mcp add studio --url ${url}\n   其他应用在 MCP 设置里填上面的地址。\n3. 接好后用 list_projects 列出所有项目，等我安排。`,
 }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true } catch { const box = document.createElement('textarea'); box.value = text; document.body.append(box); box.select(); const ok = document.execCommand('copy'); box.remove(); return ok }
