@@ -213,7 +213,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
   useEffect(() => { if (ready) stage().theme(theme) }, [ready, theme])
   // 交还给人的时候把焦点也拿回来，不然按键会打进设备里
   const human = useCallback(() => { stage()?.actor(null); if (document.activeElement === frame.current) frame.current.blur() }, [])
-  const set = useCallback(s => { stage()?.reset(s); human() }, [human])
+  const set = useCallback(s => { last.current = null; stage()?.reset(s); human() }, [human])
   useEffect(() => { if (ready && live.current.mode !== 'post' && !chain.current && !tape.current) set(live.current.scene) }, [ready, sceneId, set])
   useEffect(() => { if (!rec) return undefined; const timer = setInterval(() => setTime(rec.session.seconds()), 100); return () => clearInterval(timer) }, [rec])
   useEffect(() => { if (!rec && !saving) return undefined; const guard = event => event.preventDefault(); addEventListener('beforeunload', guard); return () => removeEventListener('beforeunload', guard) }, [rec, saving])

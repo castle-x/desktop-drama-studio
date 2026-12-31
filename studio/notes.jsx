@@ -134,8 +134,10 @@ const Badge = ({ note, no, ...rest }) => { const { start, focus, setFocus } = us
   useEffect(() => { if (focus !== note.id) return undefined; const t = setTimeout(() => { el.current?.scrollIntoView({ block: 'center', behavior: 'instant' }); setFocus(''); go() }, 420); return () => clearTimeout(t) }, [focus, note.id, setFocus, go])
   return <button ref={el} type="button" className="nt-pin tabular-nums" data-done={note.done || undefined} data-hint={note.text} aria-label={`批注 ${no}`} onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); go() }} {...rest}>{note.done ? <Check size={12} aria-hidden="true" /> : no}</button> }
 /** 落在这个东西上的批注，跟着它一起滚动 */
+/** 写在画面上的，剧本里标在当时那一句上；开场时写的标在那一场上 */
+const host = at => at.kind === 'desk' ? (at.line ? 'line:' + at.line : 'scene:' + at.scene) : at.kind === 'film' ? '' : keyOf(at)
 export function Pins({ at }) {
-  const { list } = useNotes(), key = keyOf(at), mine = list.filter(n => !n.at.box && !['desk', 'film'].includes(n.at.kind) && keyOf(n.at) === key)
+  const { list } = useNotes(), key = keyOf(at), mine = list.filter(n => host(n.at) === key && (!at.scene || n.at.scene === at.scene))
   return mine.length > 0 && <span className="nt-pins">{mine.map(n => <Badge key={n.id} note={n} no={list.indexOf(n) + 1} />)}</span>
 }
 
@@ -145,7 +147,17 @@ const PARTS = '[data-part], [data-win]'
 /** direct：画面停住了，不用先进批注，点哪里就写哪里 */
 export function Marks({ at, size: [w, h], frame, onStart, direct }) {
   const { on: noting, list, start, edit } = useNotes(), on = noting || direct, [tip, setTip] = useState(null), root = useRef(null), pen = useRef(null), [hot, setHot] = useState(null), [box, setBox] = useState(null)
-  const mine = list.filter(n => n.at.kind === at.kind && n.at.scene === at.scene && (at.kind === 'desk' || (n.at.take === at.take && Math.abs(n.at.frame - at.frame) < 15)))
+  // 只在写的那一刻显示：画面上的跟着当时那一句，指着某个窗口写的，要等那个窗口在屏幕上
+  const near = list.filter(n => n.at.kind === at.kind && n.at.scene === at.scene && (at.kind === 'desk' ? (n.at.line ?? null) === (at.line ?? null) : n.at.take === at.take && Math.abs(n.at.frame - at.frame) < 15))
+  const named = [...new Set(near.map(n => n.at.on).filter(o => o && o !== '窗口'))].join('\n'), [seen, setSeen] = useState('')
+  useEffect(() => {
+    if (!named) return undefined
+    const look = () => setSeen(named.split('\n').filter(o => [...frame?.contentDocument?.querySelectorAll('[data-part]') ?? []].some(el => el.dataset.part === o && el.offsetWidth && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))).join('\n'))
+    look()
+    const timer = setInterval(look, 120)
+    return () => clearInterval(timer)
+  }, [named, frame])
+  const mine = near.filter(n => !n.at.on || n.at.on === '窗口' || seen.split('\n').includes(n.at.on))
   const xy = event => { const r = root.current.getBoundingClientRect(), k = w / r.width; return [Math.max(0, Math.min(w, (event.clientX - r.left) * k)), Math.max(0, Math.min(h, (event.clientY - r.top) * k))].map(Math.round) }
   const part = ([x, y]) => { const el = frame?.contentDocument?.elementFromPoint(x, y)?.closest(PARTS); if (!el) return null; const r = el.getBoundingClientRect(); return { on: el.dataset.part || '窗口', box: [r.left, r.top, r.width, r.height].map(Math.round) } }
   const begin = target => {
