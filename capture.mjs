@@ -4,7 +4,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { availableParallelism, homedir } from 'node:os';
 import { once } from 'node:events';
 
-const { width, height, frames, states, base, scale = 1, touch = false, styles = ['styles', 'desktop', 'classic'] } = JSON.parse(readFileSync(0, 'utf8'));
+const { width, height, frames, states, pictures = [], base, scale = 1, touch = false, styles = ['styles', 'desktop', 'classic'] } = JSON.parse(readFileSync(0, 'utf8'));
 const cache = homedir() + '/Library/Caches/ms-playwright';
 const shell =
   existsSync(cache) &&
@@ -160,7 +160,7 @@ async function work() {
     const [, pointer, patch] = states[i];
     if (patch) html = html.slice(0, patch[0]) + patch[2] + html.slice(html.length - patch[1]);
     if (html.length > 12000000) throw Error('Oversized snapshot');
-    done.set(i, await paint(html, pointer));
+    done.set(i, await paint(html.replace(/\x01(\d+)\x01/g, (_, n) => pictures[n]), pointer));
     await (writing = writing.then(flush));
     while (i - written > 60) await new Promise((resolve) => setTimeout(resolve, 20));
   }

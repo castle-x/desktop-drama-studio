@@ -3,6 +3,17 @@ import { world } from './world.js';
 let moduleReady;
 const FPS = 30,
   LIMIT = 9000;
+// 同一张大图在画面里待多久都只记一份，画面里留它的号码。HTML 里不会有 \x01，拿它做记号不会撞上
+const PICTURE = /data:image\/[\w.+-]+;base64,[A-Za-z0-9+/=]{2000,}/g;
+export function lift(html, part) {
+  return html.replace(PICTURE, (url) => {
+    if (!part.known.has(url)) {
+      part.known.set(url, part.known.size);
+      part.bytes += url.length;
+    }
+    return `\x01${part.known.get(url)}\x01`;
+  });
+}
 const clamp = (x, max) => Math.min(max, Math.max(0, x));
 const tick = () => Math.round(context.currentTime * context.sampleRate);
 
@@ -91,6 +102,7 @@ export async function record(root, { hover, onLimit, screen }) {
     clicks: [],
     launches: [],
     html: '',
+    known: new Map(),
     last: -1,
     bytes: 0,
   });
@@ -176,7 +188,7 @@ export async function record(root, { hover, onLimit, screen }) {
     if (paused) return;
     const f = frame();
     if (f >= LIMIT || part.bytes > 115000000) {
-      onLimit();
+      onLimit(f >= LIMIT ? '超过 5 分钟' : '画面变化太多');
       return;
     }
     if (f === part.last) return;
@@ -187,7 +199,7 @@ export async function record(root, { hover, onLimit, screen }) {
       root.querySelector('canvas')?.offsetWidth ||
       root.getAnimations({ subtree: true }).length
     ) {
-      const next = snapshot(root, pressed, world.scripted ? hover() : null);
+      const next = lift(snapshot(root, pressed, world.scripted ? hover() : null), part);
       patch = delta(part.html, next);
       part.html = next;
       dirty = false;
@@ -209,7 +221,7 @@ export async function record(root, { hover, onLimit, screen }) {
       tap.port.postMessage('flush');
       setTimeout(resolve, 300);
     });
-    const { segments, total, states, marks, clicks, launches, last } = done;
+    const { segments, total, states, marks, clicks, launches, last, known } = done;
     const pcm = new Int16Array(total * 2);
     for (const [a, b, offset] of segments)
       for (const { start, samples } of chunks) {
@@ -227,6 +239,7 @@ export async function record(root, { hover, onLimit, screen }) {
         clicks: clicks.filter(([at]) => at < frames),
         launches,
         states,
+        pictures: [...known.keys()],
         marks,
         frames,
         rate,

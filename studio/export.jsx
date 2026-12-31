@@ -54,7 +54,7 @@ export function Exporter({ job, onStep, onDone }) {
       }
       const long = job.line.scenes.slice(first, last + 1).reduce((sum, o) => sum + o.b - o.a, 0), began = performance.now()
       let full = false
-      session = await it.record(() => { full = true; it.stop() })
+      session = await it.record(why => { full = why; it.stop() })
       if (document.hidden) watch()
       const clock = setInterval(() => onStep({ text: `录制中 ${mmss(Math.min(long, (performance.now() - began) / 1000))} / ${mmss(long)}` }), 500)
       try {
@@ -62,7 +62,7 @@ export function Exporter({ job, onStep, onDone }) {
           const s = all[i], tape = []
           if (i > first) it.enter(s)
           if (!handOf(s)) await act(it, s, tape)
-          if (full) throw Error(`「${s.name}」超过 5 分钟，录不下，拆成两场再导出`)
+          if (full) throw Error(`「${s.name}」${full}，录不下，拆成两场再导出`)
           alive()
           const film = await (i === last ? it.stopRecord() : session.cut())
           if (list.includes(s) && film) parts.push({ s, film, lines: tape })

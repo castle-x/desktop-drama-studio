@@ -1,4 +1,5 @@
 """Verify the local export contract with a tiny, synthetic recording."""
+import base64
 import json
 import shutil
 import subprocess
@@ -78,17 +79,20 @@ class RecordingTest(unittest.TestCase):
                 worker = threading.Thread(target=server.serve_forever, args=(0.03,))
                 worker.start()
 
-                def still(picture):
-                    html = ('<img style="position:fixed;inset:0;width:100%;height:100%" '
-                            f'src="http://127.0.0.1:9/__preview/0123456789abcdef/assets/{picture}">')
-                    return capture(server, {"width": 1280, "height": 720, "frames": 1, "rate": 48000,
+                def still(picture, **more):
+                    src = picture if more else f"http://127.0.0.1:9/__preview/0123456789abcdef/assets/{picture}"
+                    html = f'<img style="position:fixed;inset:0;width:100%;height:100%" src="{src}">'
+                    return capture(server, {**more, "width": 1280, "height": 720, "frames": 1, "rate": 48000,
                                             "build": "0123456789abcdef", "states": [[0, [-40, -40], [0, 0, html]]]},
                                    None, root, still=True)
                 try:
-                    pixel = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-vf", "scale=1:1", "-f", "rawvideo",
-                                            "-pix_fmt", "rgb24", "-"], input=still("red.png"), capture_output=True)
-                    self.assertGreater(pixel.stdout[0], 240)
-                    self.assertLess(pixel.stdout[1], 15)
+                    # 画面里的大图只记一份，states 里留的是 \x01 夹着的号码
+                    inline = "data:image/png;base64," + base64.b64encode((root / "assets/red.png").read_bytes()).decode()
+                    for image in (still("red.png"), still("\x011\x01", pictures=["data:image/png;base64,", inline])):
+                        pixel = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-vf", "scale=1:1", "-f", "rawvideo",
+                                                "-pix_fmt", "rgb24", "-"], input=image, capture_output=True)
+                        self.assertGreater(pixel.stdout[0], 240)
+                        self.assertLess(pixel.stdout[1], 15)
                     with self.assertRaises(RuntimeError):
                         still("gone.png")
                 finally:

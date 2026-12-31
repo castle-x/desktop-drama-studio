@@ -36,6 +36,8 @@ def check(data):
     size(data)
     if any(not isinstance(s, str) or not STYLE.match(s) for s in data.get("styles", [])):
         raise ValueError("画面样式不对")
+    if any(not isinstance(p, str) or not p.startswith("data:image/") for p in data.get("pictures", [])):
+        raise ValueError("画面里的图片不对")
     if type(frames) is not int or not 1 <= frames <= 9000:
         raise ValueError("录制时长不对")
     last = -1

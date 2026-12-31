@@ -319,7 +319,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
     return true
   }
   const start = async by => {
-    const session = await stage().record(() => finish().then(made => made && say('录满 5 分钟，已自动停止'), tell))
+    const session = await stage().record(why => finish().then(made => made && say(why + '，已自动停止'), tell))
     tape.current = { session, by, scene: live.current.scene.id }
     setTime(0); setRec(tape.current)
   }
