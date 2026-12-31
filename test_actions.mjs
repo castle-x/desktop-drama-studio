@@ -49,7 +49,7 @@ test('手机上短信和卫星分得开', () => {
 test('剧本里写原来的名字也认得，存下来是新名字', () => {
   const names = {
     windows: { ooPanel: ['OO', 'OO2008', 'QQ', '腾讯QQ', 'QQ2008'], player: ['芊芊静听', '千千静听', 'TTPlayer'], ie: ['IE', 'Internet Explorer'] },
-    macos: { files: ['仿达', '访达', 'Finder'], weixing: ['卫星', '微信', 'WeChat'], browser: ['Bafari', 'Safari', 'Safari 浏览器'] },
+    macos: { files: ['仿达', '访达', 'Finder'], weixing: ['卫星', '微信', 'WeChat'], oo: ['OO', 'QQ', '腾讯QQ'], browser: ['Bafari', 'Safari', 'Safari 浏览器'] },
     ios: { weixing: ['卫星', '微信'], browser: ['Bafari', 'Safari'] },
     android: { weixing: ['卫星', '微信'], files: ['文件', '文件管理'] },
   }
@@ -65,6 +65,17 @@ test('剧本里写原来的名字也认得，存下来是新名字', () => {
   assert.deepEqual(phone.read('打开文件 管理/名单.txt'), { who: 'me', do: 'file', text: '管理/名单.txt' })
   assert.equal(phone.read('打开文件夹 旧照片').text, '旧照片')
   assert.equal(phone.read('打开文件夹').do, 'free')
+})
+test('水果电脑上卫星和 OO 都在时，写明是哪个', () => {
+  const mac = grammar({ system: 'macos', apps: null, people }), only = grammar({ system: 'macos', apps: ['oo'], people })
+  const open = mac.read('打开QQ里和乙的聊天')
+  assert.deepEqual(open, { who: 'me', do: 'open', app: 'chat', in: 'oo', with: 'yi' })
+  assert.deepEqual(mac.read(mac.write(open)), open)
+  assert.deepEqual(mac.read('甲：在', [open]), { who: 'me', do: 'reply', in: 'oo', to: 'yi', text: '在' })
+  assert.deepEqual(mac.read('OO里乙：在吗'), { who: 'yi', do: 'say', in: 'oo', text: '在吗' })
+  assert.deepEqual(mac.read('打开和乙的聊天'), { who: 'me', do: 'open', app: 'chat', with: 'yi' })
+  assert.deepEqual(mac.read('乙抖动'), { who: 'yi', do: 'shake' })
+  assert.deepEqual(only.read('乙：在吗'), { who: 'yi', do: 'say', text: '在吗' })
 })
 test('开机、联网和自己冒出来的东西', () => {
   const mac = grammar({ system: 'macos', apps: null, people }), chat = [mac.read('打开和乙的聊天')]
