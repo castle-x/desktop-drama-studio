@@ -9,6 +9,7 @@
 - `src/systems/<系统>/` 是四种设备的清单和外壳，`src/apps/weixing/` 是水果电脑、水果手机、绿色机器人手机共用的卫星，`src/apps/doujia/` 是水果电脑浏览器里的抖加创作者中心，`src/interactive.js`、`src/os/` 和 `src/apps/` 里其余的是 XP。加系统、加应用先读 `src/systems/README.md`，有哪些应用、会哪些动作都写在清单里。
 - `src/actions.js` 登记剧本能写的动作：怎么认、怎么演。剧本、照剧本、场控和 Agent 用的是同一份。人名、台词、命令输出和网页写在项目文件里，不写进代码。
 - `library.py` 读写项目文件夹（默认 `works/`）并排队合成，`agent.mjs` 是给 Agent 用的 MCP 服务，`examples/` 是随工程附带的两个示例。示例里只用原创人物和剧情。
+- `studio/home.jsx` 是首页：第一屏是屏幕墙（`studio/wall.jsx`），放每个项目自己的录像，往下是项目列表。
 - `src/recorder.js`、`capture.mjs`、`recording.py` 负责采集与视频合成。检查录制重建时是否包含新样式、表单状态、指针和混音。
 - `studio/post.jsx` 是后期的时间线和实时镜头，`studio/export.jsx` 在后台另开一台设备（`src/backstage.js`）照剧本录制再合成，`studio/film.jsx` 只管看成片。实时画面和导出共用 `src/motion.js` 的 `camera()`，`camera.py` 按它算好的结果合成，改动后检查两边是否一致。
 - 场次顺序、每句内容和时长只存在剧本里；后期的缩放和音效（`episode.post`）挂在句子编号上，不另存一份时间线。

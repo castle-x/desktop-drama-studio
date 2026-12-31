@@ -44,7 +44,9 @@ python3 -m venv .venv
 python3 serve.py
 ```
 
-打开 <http://127.0.0.1:4188/>。第一次启动会自动打包界面，并放进四个示例项目。
+打开 <http://127.0.0.1:4188/>。第一次启动会自动打包界面，并放进六个示例项目，标着「示例」。首页第一屏放的是每个项目录好的画面，往下滚是项目列表。
+
+![首页：上面是点阵大字「桌面短剧工作台」，下面一排弧形的屏幕各自放着项目的录像](docs/images/home.webp)
 
 Windows 上把 `python3` 换成 `python`，把 `.venv/bin/python` 换成 `.venv\Scripts\python`。Windows 还没有实机验证过。
 

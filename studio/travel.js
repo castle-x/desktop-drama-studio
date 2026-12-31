@@ -1,7 +1,8 @@
 // 进出项目和分集：点的那张封面直接变成下一页的画面，标题跟着飞过去。返回时原路缩回
 import { flushSync } from 'react-dom'
 const level = r => r[1] ? 2 : r[0] ? 1 : 0
-const card = id => document.querySelector(`[data-card="${id}"]`)
+// 首页的墙上和列表里各有一张，用正指着的那张，没有就用屏幕上看得到的
+const card = id => { const all = [...document.querySelectorAll(`[data-card="${id}"]`)]; return all.find(el => el.matches(':hover, :focus-within')) ?? all.find(el => { const r = el.getBoundingClientRect(); return r.bottom > 80 && r.top < innerHeight - 80 }) ?? all[0] }
 const parts = (route, other) => {
   const n = level(route)
   if (n === 2) return [[...document.querySelectorAll('.sd-stage')].find(el => el.style.visibility !== 'hidden'), document.querySelector('.project-bar .select-trigger-crumb')]

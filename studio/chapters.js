@@ -52,7 +52,7 @@ export const CHAPTERS = [
 /** 第一次进某一页时讲的。一页最多三处，一处一行字；屏幕上已经写着的不再讲。第一处没出现（比如还没有剧本）就等到有了再讲 */
 export const PAGES = {
   home: [
-    { target: '.wk-card', title: '在屏幕里拍短剧', body: '写剧本，演出来，导出成片。先看个示例。', draw: 'play', click: true },
+    { target: '.hw-screen', title: '在屏幕里拍短剧', body: '写剧本，演出来，导出成片。先看个示例。', draw: 'play', click: true },
     { target: '[data-help=new-project]', title: '新建项目', body: '选一台设备，写自己的故事。', draw: 'make', click: true },
   ],
   episodes: [

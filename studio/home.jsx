@@ -1,4 +1,4 @@
-// 首页：全部项目。一个项目讲一个完整的故事。
+// 首页：第一屏是屏幕墙，往下是全部项目的列表。一个项目讲一个完整的故事。
 import { useEffect, useRef, useState } from 'react'
 import { useCardGlow } from './ui/glow'
 import { FilterToolbar, MagnifyingGlass, MoreMenu, PencilSimple, Play, Plus, RenameField, ToolbarSearch, Trash } from './kit'
@@ -6,10 +6,11 @@ import { media } from './api'
 import { systems } from '../src/systems/index.js'
 import { Moving, Tools } from './parts'
 import { reel } from './watch'
+import { Wall } from './wall'
 
 const first = p => { for (const e of p.episodes) for (const s of e.scenes) { const take = s.takes.find(t => t.id === s.pick); if (take) return [p.id + '/' + e.id, take] } return null }
 export const cover = p => first(p) && media(...first(p), 'cover.jpg')
-export function Home({ list, home, open, say, make, setPlace, help, settings, watch }) {
+export function Home({ list, home, open, say, make, setPlace, help, settings, watch, theme }) {
   const [query, setQuery] = useState(''), [naming, setNaming] = useState('')
   useEffect(() => setPlace('home'), [setPlace])
   const grid = useRef(null)
@@ -21,6 +22,7 @@ export function Home({ list, home, open, say, make, setPlace, help, settings, wa
       <div className="shell-top-tools"><FilterToolbar label="筛选"><ToolbarSearch value={query} onChange={setQuery} label="搜索项目" clearLabel="清除" /></FilterToolbar><Tools help={help} settings={settings} className="sd-round" />
         <button type="button" className="sd-primary" data-help="new-project" onClick={make}><Plus size={16} aria-hidden="true" />新建项目</button></div>
     </header>
+    {!query && list.length > 0 && <Wall list={list} theme={theme} open={open} />}
     <main className="sd-main ls" ref={grid}>{found.length ? <div className="ls-rows">{found.map(p => <Moving as="article" key={p.id} className="wk-card pj-card" data-card={p.id} data-help="project" clip={first(p) && media(...first(p))}>{film => <>
       <div className="wk-cover" data-loaded="" data-tall={systems[p.system].touch || undefined}>{film}{cover(p) ? <img src={cover(p)} alt="" draggable={false} /> : <span className="sd-page"><PencilSimple size={24} aria-hidden="true" /></span>}<button type="button" className="wk-open" data-no-tip="" aria-label={`打开 ${p.name}`} onClick={() => open(p.id)} /></div>
       <div className="wk-info">

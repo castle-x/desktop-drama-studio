@@ -569,3 +569,45 @@ button.sd-clock-at:disabled { opacity: 1; cursor: inherit; }
 .dw-reel > div:last-child { display: flex; gap: 3px; }
 .dw-reel span { height: 4px; border-radius: 2px; background: var(--dot-lit); }
 .dw-reel span i { display: block; height: 100%; border-radius: inherit; background: var(--color-ink); }
+
+/* 首页第一屏的屏幕墙。里面按 1160×640 画，--k 是放大多少 */
+.hw { --k: 1; position: relative; height: calc(100dvh - 72px - 76px); min-height: 420px; overflow: clip; overflow-clip-margin: 80px; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.hw[data-drag] { cursor: grabbing; }
+.hw-room { position: absolute; left: 50%; top: 50%; width: 1160px; height: 640px; margin: -320px 0 0 -580px; transform: scale(var(--k)); }
+.hw-title { position: absolute; left: 50%; top: 18px; width: 820px; margin: 0 0 0 -410px; color: var(--color-ink); pointer-events: none; }
+.hw-title canvas { display: block; width: 100%; }
+.hw-ring { position: absolute; left: 50%; top: 344px; }
+:is(.hw-cell, .hw-glow) { position: absolute; left: calc(var(--w) / -2); top: calc(var(--h) / -2); width: var(--w); height: var(--h); }
+.hw-cell { transform-style: preserve-3d; --r: 12px; --lit: 0; }
+.hw-cell[data-on] { z-index: 1; }
+.hw-cell[data-tall] { --r: 24px; }
+.hw-glow { pointer-events: none; }
+.hw-glow::before { content: ""; position: absolute; inset: -8% -10%; border-radius: 60px; background: var(--cover) center / cover; filter: blur(38px) saturate(1.7); opacity: .4; }
+.hw-screen { position: absolute; inset: 0; min-height: 0; padding: 0; border: 0; border-radius: var(--r); background: var(--color-control); cursor: pointer; transition: opacity var(--duration-overlay); -webkit-box-reflect: below 14px linear-gradient(transparent 62%, rgb(0 0 0 / .3)); }
+.hw[data-drag] .hw-screen { cursor: grabbing; }
+.hw-screen:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+.hw-face { position: absolute; inset: 0; width: auto; aspect-ratio: auto; border-radius: inherit; overflow: hidden; background: none; box-shadow: none; pointer-events: none; }
+.hw-face > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 260ms ease; }
+.hw-face[data-ready] > img, .hw-face > video[data-on] { opacity: 1; }
+.hw-face:not([data-ready]) { animation: hw-wait 1.2s ease-in-out infinite alternate; background: var(--color-overlay); }
+@keyframes hw-wait { to { opacity: .4; } }
+/* 边框光：朝着指针的那一段亮 */
+.hw-screen::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: radial-gradient(240px at var(--x, 50%) var(--y, 50%), rgb(255 255 255 / calc(.16 + var(--lit) * .84)), rgb(255 255 255 / .16) 75%); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+.hw[data-hot] .hw-cell:not([data-on]) .hw-screen { opacity: .5; }
+.hw-now { position: absolute; left: 50%; bottom: 14px; display: flex; align-items: center; gap: 12px; transform: translateX(-50%); cursor: default; }
+.hw-name { display: grid; justify-items: center; width: 300px; animation: hw-name var(--duration-overlay) var(--ease-enter); }
+.hw-name b { max-width: 100%; overflow: hidden; font-size: 20px; font-weight: 600; line-height: 28px; text-overflow: ellipsis; white-space: nowrap; }
+.hw-name .history-pill { margin-left: 8px; font-style: normal; }
+.hw-name span { color: var(--color-muted); font-size: 13px; line-height: 20px; white-space: nowrap; }
+@keyframes hw-name { from { opacity: 0; } }
+/* 开场：两边的转进来，正中那块由碎块拼成 */
+.hw[data-stage="wait"] :is(.hw-cell, .hw-glow, .hw-now) { opacity: 0; }
+.hw[data-stage="play"] :is(.hw-cell, .hw-glow) { animation: hw-in 500ms ease calc(var(--i) * 60ms) backwards; }
+.hw[data-stage="play"] .hw-now { animation: hw-in 500ms ease 900ms backwards; }
+@keyframes hw-in { from { opacity: 0; } }
+.hw-screen[data-born] { background: var(--glass-thin); box-shadow: inset 0 0 0 1px var(--glass-line); }
+.hw-screen[data-born] .hw-face { animation: hw-in 200ms ease 1750ms backwards; }
+.hw-tiles { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+.hw-tiles i { position: absolute; width: calc(100% / 12 + .5px); height: calc(100% / 9 + .5px); background: var(--cover) 0 0 / 1200% 900%; animation: hw-tile 720ms cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes hw-tile { from { opacity: 0; transform: var(--from); filter: brightness(2.8); } 40% { opacity: 1; } to { opacity: 1; transform: none; filter: none; } }
+.hw + .ls { min-height: 0; padding-top: 0; }
