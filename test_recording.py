@@ -8,7 +8,7 @@ import threading
 import unittest
 from pathlib import Path
 
-from recording import capture, edit, join
+from recording import capture, edit, join, loudness, master
 from serve import make_server
 
 HERE = Path(__file__).resolve().parent
@@ -62,6 +62,28 @@ class RecordingTest(unittest.TestCase):
                 (folder / "wrong").mkdir(exist_ok=True)
                 with self.assertRaises(ValueError):
                     edit({**item, "effects": [wrong]}, source, folder / "wrong")
+
+    def test_film_reaches_the_suggested_loudness(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp).resolve()
+
+            def film(name, sound):
+                subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x320:r=30:d=6", "-f", "lavfi", "-i",
+                                sound, "-shortest", "-c:v", "libx264", "-c:a", "pcm_s16le", name], cwd=folder, check=True)
+                return folder / name
+            # A quiet tone with a loud knock every two seconds: raised, and the knocks held back.
+            knocks = film("knocks.mov", "aevalsrc='(.05+.35*lt(mod(t,2),.1))*sin(2*PI*500*t)':s=48000:d=6")
+            out, loud = master(knocks, folder, -16)
+            self.assertLess(abs(loud["lufs"] + 16), 1)
+            self.assertLessEqual(loud["peak"], -1)
+            self.assertEqual(round(loudness(out)[0], 1), loud["lufs"])
+            hot = film("hot.mov", "sine=f=500:d=6:r=48000,volume=16dB")
+            self.assertLess(abs(master(hot, folder, -16)[1]["lufs"] + 16), .5)
+            self.assertLess(abs(master(knocks, folder, 0)[1]["lufs"] - loudness(knocks)[0]), .3)
+            # Next to nothing on the track is not blown up into hiss, and silence stays silence.
+            faint = film("faint.mov", "sine=f=500:d=6:r=48000,volume=-40dB")
+            self.assertLess(master(faint, folder, -16)[1]["lufs"], loudness(faint)[0] + 14.5)
+            self.assertIsNone(master(film("mute.mov", "anullsrc=r=48000:cl=stereo:d=6"), folder, -16)[1])
 
     @unittest.skipUnless((HERE / "node_modules/playwright-core").exists(), "Playwright required")
     def test_old_recordings_find_their_pictures(self):

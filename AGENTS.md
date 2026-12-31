@@ -12,6 +12,8 @@
 - `studio/home.jsx` 是首页：第一屏是屏幕墙（`studio/wall.jsx`），放每个项目自己的录像，往下是项目列表。
 - `src/recorder.js`、`capture.mjs`、`recording.py` 负责采集与视频合成。检查录制重建时是否包含新样式、表单状态、指针和混音。
 - `studio/post.jsx` 是后期的时间线和实时镜头，`studio/export.jsx` 在后台另开一台设备（`src/backstage.js`）照剧本录制再合成，`studio/film.jsx` 只管看成片。实时画面和导出共用 `src/motion.js` 的 `camera()`，`camera.py` 按它算好的结果合成，改动后检查两边是否一致。
+- `src/loudness.js` 定每类声音该多响，设备、试听和导出共用。整片响度由 `recording.py` 的 `master()` 在最后一步调。改这里的数值会让录过的场重录，改完导出短片量一遍。
+- `studio/mix.jsx` 是后期的「声音」面板，用到了哪些声音是在后台快进演一遍听出来的，调过的分贝存在 `episode.post.mix`。
 - 场次顺序、每句内容和时长只存在剧本里；后期的缩放和音效（`episode.post`）挂在句子编号上，不另存一份时间线。
 - `serve.py` 提供本地版本快照。使用 `python3 serve.py`，默认地址为 `http://127.0.0.1:4188/`。已有服务时先检查版本，独立测试可用 `--port 4189`，不要关闭用户的服务。
 

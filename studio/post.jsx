@@ -1,11 +1,12 @@
 // 后期：整集连成一条时间线。最下面是剧本，缩放和音效挂在句子上，句子挪到哪里就跟到哪里。
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { effectOf, effects as library, VOLUME } from '../src/effects.js'
+import { effectOf, effects as library, usual } from '../src/effects.js'
 import { camera, sourceMap, total } from '../src/motion.js'
 import { get, media } from './api'
 import { useLang } from './lang'
 import { noted, NoteTool, useNotes } from './notes'
 import { early, mmss, useColumns } from './script'
+import { Mixer } from './mix'
 import { hush, load, playEffect } from './sound'
 import { ArrowClockwise, CaretLeft, CaretRight, Crosshair, HighlightGroup, LightLap, MagicWand, MoreMenu, Pause, PencilSimple, Play, Plus, Redo, Reorder, Segments, SelectMenu, SpeakerHigh, Stop, SwitchTrack, Trash, Undo, useDragControls, ZoomIn, ZoomOut } from './kit'
 
@@ -182,7 +183,7 @@ export function Timeline({ episode, line, shots, sounds, time, run, ready, pick,
   useEffect(() => { const el = box.current, on = event => { if (!event.ctrlKey && !event.metaKey) return; event.preventDefault(); zoomer.current(old => old * Math.exp(-clamp(event.deltaY, -40, 40) * .012), event.clientX - el.getBoundingClientRect().left) }; el.addEventListener('wheel', on, { passive: false }); return () => el.removeEventListener('wheel', on) }, [])
   const tick = [.5, 1, 2, 5, 10, 20, 30, 60].find(n => n * k >= 56) ?? 120
   const trial = id => { tried.current = id; setTrying(id) }
-  const audition = id => { onToggle(false); hush(); if (tried.current === id) return trial(''); trial(id); return playEffect(id, VOLUME, 0, () => { if (tried.current === id) trial('') }).catch(error => { trial(''); say(error.message) }) }
+  const audition = id => { onToggle(false); hush(); if (tried.current === id) return trial(''); trial(id); return playEffect(id, usual(id), 0, () => { if (tried.current === id) trial('') }).catch(error => { trial(''); say(error.message) }) }
   const where = event => (event.clientX - box.current.getBoundingClientRect().left + box.current.scrollLeft) / k
   /** 拖播放头：在标尺、空白处按下，或者直接抓住竖线。拖到两头时间线自己往那边走 */
   const pullHead = event => {
@@ -203,7 +204,7 @@ export function Timeline({ episode, line, shots, sounds, time, run, ready, pick,
     const one = { id: uid(), ...hang(line, x), sec: Math.min(2, hi - x), z: 1.65, ramp: 11, follow: true }
     put(p => ({ ...p, shots: [...p.shots, one] })); return setPick({ kind: 'shot', id: one.id })
   }
-  const insert = fx => { const one = { id: uid(), fx, volume: VOLUME, ...hang(line, time.current) }; put(p => ({ ...p, effects: [...p.effects, one] })); setPick({ kind: 'effect', id: one.id }); trial(''); hush(); playEffect(fx, VOLUME).catch(error => say(error.message)) }
+  const insert = fx => { const one = { id: uid(), fx, volume: usual(fx), ...hang(line, time.current) }; put(p => ({ ...p, effects: [...p.effects, one] })); setPick({ kind: 'effect', id: one.id }); trial(''); hush(); playEffect(fx, usual(fx)).catch(error => say(error.message)) }
   /** 拖一样东西：move 收到拖了几秒，第一下动之前先记一步撤销 */
   const drag = (event, tap, move) => {
     if (event.button) return
@@ -262,14 +263,15 @@ export function Timeline({ episode, line, shots, sounds, time, run, ready, pick,
 
 const Row = ({ name, children }) => <div className="sd-set"><span>{name}</span>{children}</div>
 const Flip = ({ name, on, run }) => <button type="button" role="switch" aria-checked={on} className="sd-set sd-flip" data-highlight-row="" onClick={run}><span>{name}</span><SwitchTrack on={on} /></button>
-export function Side({ post, line, pick, setPick, put, drop, onFrame, onWait, onScript, onToggle, onLine }) {
+export function Side({ post, line, pick, setPick, put, drop, onFrame, onWait, onScript, onToggle, onLine, sound }) {
   const { main, who } = useColumns(), shot = pick?.kind === 'shot' && [...post.shots, ...line.own.shots].find(o => o.id === pick.id), effect = pick?.kind === 'effect' && [...post.effects, ...line.own.effects].find(o => o.id === pick.id), host = line.by[pick?.kind === 'line' ? pick.id : ''], wait = host?.l.do === 'wait'
   const own = (shot || effect)?.own, set = patch => own ? onLine(own, patch) : put(p => ({ ...p, shots: p.shots.map(o => o.id === shot.id ? { ...o, ...patch } : o) }))
   const hear = e => { onToggle(false); hush(); playEffect(e.fx, e.volume).catch(() => {}) }
   const tune = patch => { const next = { ...effect, ...patch }; if (own) onLine(own, { fx: next.fx, vol: next.volume }); else put(p => ({ ...p, effects: p.effects.map(o => o.id === effect.id ? next : o) })); hear(next) }
+  const light = <Flip name="点击光圈" on={post.pulse} run={() => put(p => ({ ...p, pulse: !p.pulse }))} />
   const near = (list, v) => list.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a)
   return <aside className="canvas-panel sd-side pt-side" aria-label="设置">
-    <div className="canvas-panel-head"><h2>{shot ? '缩放' : effect ? '音效' : wait ? '停顿' : host ? '这一句' : '整集'}</h2>{(shot || effect) && <button type="button" className="canvas-panel-icon" aria-label={shot ? '删除缩放' : '删除音效'} data-shortcut="X" onClick={drop}><Trash size={16} /></button>}</div>
+    {!(shot || effect || host) ? <Mixer {...sound} post={post} line={line} put={put}>{light}</Mixer> : <><div className="canvas-panel-head"><h2>{shot ? '缩放' : effect ? '音效' : wait ? '停顿' : '这一句'}</h2>{(shot || effect) && <button type="button" className="canvas-panel-icon" aria-label={shot ? '删除缩放' : '删除音效'} data-shortcut="X" onClick={drop}><Trash size={16} /></button>}</div>
     <HighlightGroup className="sd-sets" key={(pick?.kind ?? '') + (pick?.id ?? '')}>
       {shot ? <>
         <Row name="倍率"><Segments fold label="倍率" value={shot.z} onChange={z => set({ z })} options={[1.2, 1.4, 1.65, 2, 2.5, 3].map(value => ({ value, label: value + '×' }))} /></Row>
@@ -280,13 +282,14 @@ export function Side({ post, line, pick, setPick, put, drop, onFrame, onWait, on
         <Row name="声音"><SelectMenu label="声音" value={effect.fx} options={library.map(e => ({ value: e.id, label: e.name }))} onChange={fx => tune({ fx })} /></Row>
         <Row name="音量"><Segments fold label="音量" value={near([.35, .7, 1], effect.volume)} onChange={volume => tune({ volume })} options={[[.35, '轻'], [.7, '中'], [1, '响']].map(([value, label]) => ({ value, label }))} /></Row>
         <button type="button" className="sd-set sd-flip" data-highlight-row="" onClick={() => hear(effect)}><span>试听</span><Play size={16} /></button>
-      </> : host && <>
+      </> : <>
         {wait ? <Row name={`时长，现在 ${host.l.sec} 秒`}><Segments fold label="时长" value={host.l.sec} onChange={sec => onWait(host, sec)} options={[.4, .8, 1.2, 2, 3].map(value => ({ value, label: String(value) }))} /></Row>
           : <div className="sd-set pt-words"><span>{host.l.do === 'manual' ? host.s.name : who(host.l)}</span><p>{host.l.do === 'manual' ? '手动录的画面' : main(host.l)}</p></div>}
       </>}
-      {(own || (host && host.l.do !== 'manual')) && <button type="button" className="sd-set sd-flip" data-highlight-row="" onClick={() => onScript(own || host)}><span>去剧本里改</span><PencilSimple size={16} /></button>}
-      {(shot || effect || host) && <h3 className="sd-group">整集</h3>}
-      <Flip name="点击光圈" on={post.pulse} run={() => put(p => ({ ...p, pulse: !p.pulse }))} />
-    </HighlightGroup>
+      {(own || host?.l.do !== 'manual') && (own || host) && <button type="button" className="sd-set sd-flip" data-highlight-row="" onClick={() => onScript(own || host)}><span>去剧本里改</span><PencilSimple size={16} /></button>}
+      <h3 className="sd-group">整集</h3>
+      <button type="button" className="sd-set sd-flip" data-highlight-row="" onClick={() => setPick(null)}><span>声音</span><SpeakerHigh size={16} /></button>
+      {light}
+    </HighlightGroup></>}
   </aside>
 }

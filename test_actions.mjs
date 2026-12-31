@@ -145,7 +145,7 @@ test('放歌和调音量', () => {
   assert.equal(grammar({ system: 'windows', apps: ['ooPanel'], people }).missing(song('歌名')), true)
 })
 test('音效写在剧本里，音量分三档，也能写百分数', () => {
-  const lines = { '音效 嗡': ['hum', .7, '音效 嗡'], '音效：心跳 轻': ['heart', .35, '音效 心跳 轻'], '音效 尖刺 响': ['screech', 1, '音效 尖刺 响'], '音效 低鸣 25%': ['drone', .25, '音效 低鸣 25%'], '音效 闷响': ['thud', .7, '音效 闷响'], '音效 闷响 响': ['thud', 1, '音效 闷响 响'] }
+  const lines = { '音效 嗡': ['hum', .7, '音效 嗡'], '音效：心跳 轻': ['heart', .35, '音效 心跳 轻'], '音效 尖刺 响': ['screech', 1, '音效 尖刺 响'], '音效 电流': ['static', .35, '音效 电流'], '音效 电流 中': ['static', .7, '音效 电流 中'], '音效 低鸣 25%': ['drone', .25, '音效 低鸣 25%'], '音效 闷响': ['thud', .7, '音效 闷响'], '音效 闷响 响': ['thud', 1, '音效 闷响 响'] }
   for (const [text, [fx, vol, back]] of Object.entries(lines)) {
     const line = phone.read(text)
     assert.deepEqual(line, { do: 'sfx', fx, vol }, text)

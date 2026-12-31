@@ -16,7 +16,7 @@ import { remote } from './remote'
 import { autoZoom, handOf, mark as shape, shotsOf, Side, soundsOf, Timeline, useCamera, useLine } from './post'
 import { Agent, ArrowClockwise, CaretLeft, Copy, Desktop, DownloadSimple, Expand, FilterToolbar, FolderSimple, LightLap, MoreMenu, Pause, Play, Plus, Segments, SelectMenu, SpeakerHigh, SpeakerSlash, Stop, X } from './kit'
 import { Clock, Cues, Script, Strip } from './script'
-import { hold as holdSound, hush, playEffect } from './sound'
+import { hold as holdSound, hush, playEffect, setSound as setMix } from './sound'
 
 const AI = 'AI', NONE = { id: '', name: '', open: [], lines: [], takes: [], pick: null }
 const GAP = 1.5 // 演不了的句子停几秒，和进度条上算的一样
@@ -201,7 +201,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
   useEffect(() => { const fit = () => setWin([innerWidth, innerHeight]); addEventListener('resize', fit); return () => removeEventListener('resize', fit) }, [])
   // 舞台换了系统或应用会重新打开，装好这个项目的设备才算好
   const kitted = useRef(), device = project.system + chosen(project.system, project.apps)
-  kitted.current = { apps: project.apps, people: project.characters }
+  kitted.current = { apps: project.apps, people: project.characters, sound: post.mix }
   useEffect(() => {
     setReady(false)
     const on = async () => { const it = stage(); try { await it.load(kitted.current); it.size(sized.current.w, sized.current.h); it.mute(!sound); if (stage() === it) setReady(true) } catch (error) { say('这台设备没打开：' + error.message) } }
@@ -209,6 +209,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
     addEventListener('stage-ready', on); return () => removeEventListener('stage-ready', on)
   }, [device])
   useEffect(() => { if (ready) stage().cast(project.characters) }, [ready, project.characters])
+  useEffect(() => { setMix(post.mix); if (ready) stage().sound(post.mix) }, [ready, post.mix])
   useEffect(() => { if (ready) stage().size(w, h) }, [ready, w, h])
   useEffect(() => { if (ready) stage().theme(theme) }, [ready, theme])
   // 交还给人的时候把焦点也拿回来，不然按键会打进设备里
@@ -418,7 +419,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
     },
     async start() { visit(); if (tape.current) throw Error('已经在录了'); stage().actor(AI); await start(AI); return { recording: true } },
     async stop() { visit(); if (!tape.current) throw Error('没有在录'); const t = await finish(); if (!t) throw Error('没有录到内容'); return { take: t.id, scene: t.scene, seconds: t.frames / 30 } },
-    async export({ scene: want, quality }) { if (tape.current) throw Error('正在录制，先停止'); return { file: await send(!want, true, want ? find(want) : undefined, quality ?? undefined) } },
+    async export({ scene: want, quality }) { if (tape.current) throw Error('正在录制，先停止'); const { saved, loud } = await send(!want, true, want ? find(want) : undefined, quality ?? undefined); return { file: saved, ...loud } },
   }
   const abilities = useRef(can)
   abilities.current = can
@@ -592,7 +593,7 @@ export function Episode({ episode, project, tools, open: go2, add, say, theme, h
       {ready && !framing && <Marks at={{ kind: 'desk', ep: id, scene: scene.id, line: run?.line ?? picked ?? last.current }} size={[w, h]} frame={frame.current} direct={Boolean(run?.paused)} onStart={() => { if (mode !== 'shoot') pause(true); else halt() }} />}
     </div>
     {mode === 'post' && !pure && <>
-      <Side post={post} line={line} pick={sel} setPick={choose} put={put} drop={dropPost} onFrame={frameUp} onWait={stretch} onLine={retouch} onToggle={toggle} onScript={o => { leave(); live.current.run = null; choose(null); setMode('script'); pick(o.s, o.l, true) }} />
+      <Side sound={{ project, episode, stage: ready ? stage() : null, idle: ready && !exporting && !(run && !run.paused), moving: Boolean(run && !run.paused), say }} post={post} line={line} pick={sel} setPick={choose} put={put} drop={dropPost} onFrame={frameUp} onWait={stretch} onLine={retouch} onToggle={toggle} onScript={o => { leave(); live.current.run = null; choose(null); setMode('script'); pick(o.s, o.l, true) }} />
       {framing && <div className="sd-under" style={{ left: free[0], width: wide, top: free[3] - 52 }}><FrameBar cut={{ framing, setFraming, keep: frameKeep }} /></div>}
       <Timeline episode={episode} line={line} shots={shots} sounds={sounds} time={time_} run={run} ready={ready} pick={sel} setPick={choosePost} here={goal.current ? line.at(goal.current.x).s.id : run?.scene ?? scene.id} room={W - 24 - 26 - 44} put={put} undo={undo} redo={redo} can={{ undo: past.current.length > 0, redo: future.current.length > 0 }} onSeek={seek} onScrub={scrub} onPlay={(s, l) => { choose(null); cue(l ? line.by[l.id].a : line.scenes.find(o => o.s.id === s.id).a, true) }} onToggle={toggle} onOrder={(next, keep) => { change(e => ({ ...e, scenes: next.map(s => e.scenes.find(o => o.id === s.id)) }), keep) }} onWait={stretch} bind={show} say={say} touch={Boolean(system.touch)} />
     </>}

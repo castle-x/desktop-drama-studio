@@ -156,7 +156,7 @@ export default function messages(el, kit) {
         const here = reading(from);
         chats.add(app, from, { who: from, text }, here);
         if (!here) {
-          kit.sound('sms', 0.6);
+          kit.sound('sms');
           kit.banner({ app, title: kit.person(from).name, text, who: from, open: () => kit.launch(app, { with: from }) });
         }
         await hand.wait(500);

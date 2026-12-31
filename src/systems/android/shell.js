@@ -360,7 +360,7 @@ export default function shell(root, kit) {
   }
   function unlock() {
     if (!locked) return;
-    kit.sound('unlock', 0.6);
+    kit.sound('unlock');
     locked = false;
     screen.removeAttribute('data-locked');
     tint();
@@ -533,7 +533,7 @@ export default function shell(root, kit) {
       await hand.wait(420);
     },
     async notify({ from, text }, next, hand) {
-      kit.sound('banner', 0.6);
+      kit.sound('banner');
       banner({ app: from, title: from, text });
       await hand.wait(900);
     },

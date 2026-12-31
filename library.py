@@ -79,6 +79,14 @@ def named(value):
 
 
 GUIDE = "guide"
+FILM = -16  # the same as in src/loudness.js
+
+
+def check_mix(mix):
+    """How much louder or softer than usual this film plays each sound, in dB. Only what was changed is kept."""
+    if not isinstance(mix, dict) or len(mix) > 80 or any(not re.fullmatch(r"[\w-]{1,40}", k) or type(v) not in (int, float) or not -20 <= v <= 12 for k, v in mix.items()):
+        raise ValueError("声音的响度不对")
+    return {k: v for k, v in mix.items() if v}
 
 
 def check_post(post, took, scenes):
@@ -94,8 +102,11 @@ def check_post(post, took, scenes):
                or not o["follow"] and not all(number(o.get(k)) for k in ("x", "y")) for o in shots):
             raise ValueError("缩放的数值不对")
         recording.check_effects([{"id": o["fx"], "at": 0, "volume": o["volume"]} for o in effects])
+        mix, film = check_mix(post.get("mix") or {}), post.get("film", FILM)
+        if type(film) is not int or film not in (FILM, -14, 0):
+            raise ValueError("成片响度不对")
         post = {"shots": [o for o in shots if o["line"] in lines], "effects": [o for o in effects if o["line"] in lines],
-                "pulse": bool(post.get("pulse", True))}
+                "pulse": bool(post.get("pulse", True)), **({"mix": mix} if mix else {}), **({"film": film} if film != FILM else {})}
     if any(not number(v[0]) or not 0 <= v[0] <= 600 or not isinstance(v[1], str) for v in took.values()):
         raise ValueError("句子的时长不对")
     return post, {k: v for k, v in took.items() if k in lines}
@@ -502,10 +513,11 @@ class Library:
                     folder = Path(tmp) / str(i)
                     folder.mkdir()
                     parts.append(recording.edit(item, self.take_folder(project, episode, item["take"]) / "original.mp4",
-                                                folder, plain=len(items) > 1))
+                                                folder, plain=True))
                     effects += [{**e, "at": e["at"] + count} for e in recording.check_effects(item.get("effects") or [])]
                     count += recording.frames_of(item["clips"])
-                film = parts[0] if len(parts) == 1 else recording.join(parts, Path(tmp), effects, count)
+                target_loudness = (load(self.folder(project, episode) / "episode.json").get("post") or {}).get("film", FILM)
+                film, loud = recording.master(recording.join(parts, Path(tmp), effects, count, plain=True), Path(tmp), target_loudness)
                 if save:
                     self.renders.mkdir(parents=True, exist_ok=True)
                     target = self.renders / f"{name}-{datetime.now():%m%d-%H%M%S}.mp4"
@@ -515,7 +527,7 @@ class Library:
             if whole:
                 self.touch(project, episode, out=datetime.now().isoformat(timespec="seconds"))
                 self.tell({"type": "episode", "project": project, "episode": episode})
-            self.tell({"type": "export", "job": job, "state": "done", "name": name + ".mp4",
+            self.tell({"type": "export", "job": job, "state": "done", "name": name + ".mp4", **({"loud": loud} if loud else {}),
                        **({"saved": f"renders/{target.name}"} if save else {"url": f"/exports/{target.name}"})})
         except Exception as error:
             print("导出失败", repr(error), flush=True)

@@ -41,12 +41,13 @@ function App() {
     if (event.state === 'running') return setExporting({ text: event.of > 1 ? `导出中 ${event.step}/${event.of}` : '导出中' })
     setExporting(null); job.current = ''
     const { ok, no } = promised.current ?? {}; promised.current = null
-    if (event.state === 'failed') no?.(Error(event.error)); else ok?.(event.saved ?? event.name)
+    if (event.state === 'failed') no?.(Error(event.error)); else ok?.(event)
     if (event.state === 'failed') return no ? undefined : say(event.error)
-    if (event.saved) return say({ text: `已存到 ${event.saved}`, duration: 6000 })
+    const loud = event.loud ? `响度 ${event.loud.lufs} LUFS，` : ''
+    if (event.saved) return say({ text: `${loud}已存到 ${event.saved}`, duration: 6000 })
     const link = document.createElement('a')
     link.href = event.url; link.download = event.name; link.click()
-    return say('已下载 ' + event.name)
+    return say({ text: `${loud}已下载 ${event.name}`, duration: 6000 })
   }
   const [list, home, toolsOf] = useProjects(say, hear, (_, made) => setFresh(new Set(made)))
   useTooltips(); useButtonGlow()

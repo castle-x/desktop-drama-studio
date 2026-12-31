@@ -3,7 +3,8 @@
 import { createInterface } from 'node:readline';
 import { grammar } from './src/actions.js';
 import { agents, connectPrompt } from './src/connect.js';
-import { effectOf, effects, VOLUME } from './src/effects.js';
+import { effectOf, effects, usual } from './src/effects.js';
+import { about, named, FILM, FILMS, RANGE } from './src/loudness.js';
 import { chosen, QUALITY, systems } from './src/systems/index.js';
 import { clip } from './clip.mjs';
 
@@ -60,7 +61,7 @@ const howto = (words) => ({
   apps: words.apps.map(words.appName),
   people: words.others.map((p) => p.name),
   groups: words.groups.map((p) => p.name),
-  writing: words.actions.map((a) => a.do === 'sfx' ? `音效：音效 嗡（可用：${effects.map((e) => e.name).join('、')}；后面可加音量 轻、中、响 或 30%，默认中。后期和成片里都有，不占时间）` : `${a.label}：${a.fill.trim()}${/[：>\s]$/.test(a.fill) || ['browse'].includes(a.do) ? '…' : ''}`),
+  writing: words.actions.map((a) => a.do === 'sfx' ? `音效：音效 嗡（可用：${effects.map((e) => e.name).join('、')}；后面可加音量 轻、中、响 或 30%，默认中，${effects.filter((e) => e.sharp).map((e) => e.name).join('、')}默认轻。后期和成片里都有，不占时间）` : `${a.label}：${a.fill.trim()}${/[：>\s]$/.test(a.fill) || ['browse'].includes(a.do) ? '…' : ''}`),
   note: '一行一句。认不出的写法原样留在剧本里，标成「演不了」，播放时跳过。用户只看不演，能写成动作的都写成动作，写不成的告诉用户缺什么。',
 });
 const when = (text) => {
@@ -130,28 +131,40 @@ const tools = {
   stop_recording: ['停止录制。这一场在后期和成片里就改用刚录的画面，不再照剧本演', {}, [], () => desk('stop', {}, 180)],
   pick_take: ['这一场用手动录的哪一条；take 不填就改回照剧本演', { ...S, take: str('录制编号') }, ['project', 'episode', 'scene'], async (a) => { const { p, e, s } = await find(a); if (a.take && !s.takes.some((t) => t.id === a.take)) throw Error('这一场没有这条录制'); await saveEpisode(p, e, { scenes: e.scenes.map((x) => (x === s ? { ...x, manual: a.take } : x)) }); return { used: a.take ?? '照剧本' }; }],
   read_post: ['看一集的后期：缩放和音效。每一处都跟着剧本里的一句走，after 是那句开始后第几秒。剧本里写的「特写」「音效」不在这里，去剧本里改', E, ['project', 'episode'], async (a) => postOf((await find(a)).e)],
-  edit_post: ['改一集的后期，只传要改的部分，填了就整份换掉。zooms 是镜头推近：line 是剧本里那句的编号，after 是那句开始后第几秒，seconds 是多长，zoom 是放大几倍，不填 x 和 y 就跟着鼠标；effects 是音效，volume 是 0 到 1；clicks 是要不要点击光圈', {
+  edit_post: ['改一集的后期，只传要改的部分，填了就整份换掉。zooms 是镜头推近：line 是剧本里那句的编号，after 是那句开始后第几秒，seconds 是多长，zoom 是放大几倍，不填 x 和 y 就跟着鼠标；effects 是音效，volume 是 0 到 1；clicks 是要不要点击光圈；sounds 是把某种声音整集调响或调轻几分贝，如 { "卫星消息": -3, "心跳": 2 }，0 是不调，-20 是静音，没写的不变；从没做过后期的集，自动缩放还没存下来，要连 zooms 一起给；film 是成片响度，单位 LUFS，建议 ' + FILM + '，0 是不处理', {
     ...E,
     zooms: { type: 'array', items: { type: 'object', properties: { line: { type: 'string' }, after: { type: 'number', minimum: 0 }, seconds: { type: 'number', minimum: 0.3 }, zoom: { type: 'number', minimum: 1, maximum: 3 }, x: { type: 'number' }, y: { type: 'number' } }, required: ['line', 'seconds', 'zoom'] } },
     effects: { type: 'array', items: { type: 'object', properties: { line: { type: 'string' }, after: { type: 'number', minimum: 0 }, name: { type: 'string', enum: effects.map((e) => e.name) }, volume: { type: 'number', exclusiveMinimum: 0, maximum: 1 } }, required: ['line', 'name'] } },
     clicks: { type: 'boolean' },
+    sounds: { type: 'object', additionalProperties: { type: 'number', minimum: RANGE[0], maximum: RANGE[1] } },
+    film: { type: 'integer', enum: FILMS },
   }, ['project', 'episode'], async (a) => {
     const { p, e } = await find(a), old = e.post ?? { shots: [], effects: [], pulse: true }, known = new Set(e.scenes.flatMap((s) => [...s.lines.map((l) => l.id), 'm-' + s.id]));
     const lost = [...(a.zooms ?? []), ...(a.effects ?? [])].find((x) => !known.has(x.line));
     if (lost) throw Error(`剧本里没有编号是 ${lost.line} 的句子，先用 read_script 看`);
     const post = {
       shots: a.zooms?.map((s) => { const still = s.x !== undefined && s.y !== undefined; return { id: uid('z'), line: s.line, off: s.after ?? 0, sec: s.seconds, z: s.zoom, ramp: 11, follow: !still, ...(still && { x: s.x, y: s.y }) }; }) ?? old.shots,
-      effects: a.effects?.map((x) => ({ id: uid('f'), line: x.line, off: x.after ?? 0, fx: effects.find((o) => o.name === x.name).id, volume: x.volume ?? VOLUME })) ?? old.effects,
+      effects: a.effects?.map((x) => { const fx = effects.find((o) => o.name === x.name).id; return { id: uid('f'), line: x.line, off: x.after ?? 0, fx, volume: x.volume ?? usual(fx) }; }) ?? old.effects,
       pulse: a.clicks ?? old.pulse,
+      mix: { ...old.mix, ...Object.fromEntries(Object.entries(a.sounds ?? {}).flatMap(([name, db]) => soundsNamed(name).map((key) => [key, db]))) },
+      film: a.film ?? old.film,
     };
     await saveEpisode(p, e, { post });
     return postOf({ post });
   }],
-  export_episode: ['照剧本录下来，加上后期，导出成 MP4，存进 renders 文件夹。片子多长就要录多久，剧本没改过的场用上次录的。不填 scene 就导出整集', { ...S, quality: { type: 'string', enum: Object.keys(QUALITY), description: '清晰度：standard 标准、high 高清、ultra 超清。不填就用项目里选的' } }, ['project', 'episode'], async (a) => { const { p, e, s } = await find(a); return desk('export', { project: p.id, episode: e.id, scene: s?.id, quality: a.quality }, 3600); }],
+  export_episode: ['照剧本录下来，加上后期，导出成 MP4，存进 renders 文件夹。片子多长就要录多久，剧本没改过的场用上次录的。返回里 lufs 是成片响度，peak 是峰值 dBTP。不填 scene 就导出整集', { ...S, quality: { type: 'string', enum: Object.keys(QUALITY), description: '清晰度：standard 标准、high 高清、ultra 超清。不填就用项目里选的' } }, ['project', 'episode'], async (a) => { const { p, e, s } = await find(a); return desk('export', { project: p.id, episode: e.id, scene: s?.id, quality: a.quality }, 3600); }],
 };
+/** 一个中文名在不同设备上可能是不同的声音，一起调 */
+const soundsNamed = (name) => {
+  const fx = effects.find((e) => e.name === name), keys = fx ? ['fx-' + fx.id] : named(name);
+  if (!keys.length) throw Error('没有这种声音：' + name);
+  return keys;
+};
+const soundName = (key) => (key.startsWith('fx-') ? effectOf(key.slice(3))?.name : about(key)[2]) ?? key;
 const postOf = ({ post }) => post ? {
   zooms: post.shots.map((s) => ({ line: s.line, after: s.off, seconds: s.sec, zoom: s.z, ...(!s.follow && { x: s.x, y: s.y }) })),
   effects: post.effects.map((x) => ({ line: x.line, after: x.off, name: effectOf(x.fx).name, volume: x.volume })), clicks: post.pulse,
+  sounds: Object.fromEntries(Object.entries(post.mix ?? {}).map(([key, db]) => [soundName(key), db])), film: post.film ?? FILM,
 } : { note: '还没动过，用的是自动缩放' };
 
 /** 参数和说明对不上就直说，不猜、不存半截内容 */

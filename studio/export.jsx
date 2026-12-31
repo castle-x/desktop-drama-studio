@@ -1,6 +1,7 @@
 // 导出：在后台另开一台设备，照剧本从头演一遍录下来，再把缩放和音效铺上去交给本机合成。
 // 剧本没变就用上次录的，只重新合成。手动录的场直接用那条录像。
 import { useEffect, useRef } from 'react'
+import { effectGain, recorded } from '../src/loudness.js'
 import { motionPlan, sourceMap } from '../src/motion.js'
 import { QUALITY, scaleOf, sizeOf, systems } from '../src/systems/index.js'
 import { get, post as send, wait } from './api'
@@ -12,8 +13,8 @@ import { upload } from './take'
 const GAP = 1.5
 const hash = text => { let a = 5381, b = 52711; for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 + c) >>> 0 } return a.toString(36) + b.toString(36) }
 /** 每一场照哪一版录：前面的场改了，后面接着的画面也会变 */
-function versions(project, scenes, size) {
-  let chain = hash(JSON.stringify([project.system, project.apps, project.characters, size.w, size.h]))
+function versions(project, scenes, size, mix) {
+  let chain = hash(JSON.stringify([project.system, project.apps, project.characters, size.w, size.h, recorded(mix)]))
   return new Map(scenes.map(s => [s.id, chain = hash(chain + JSON.stringify([s.id, s.open, s.world, s.lines, handOf(s)?.id]))]))
 }
 const played = l => !['sfx', 'zoom'].includes(l.do), after = (lines, k) => lines.slice(k + 1).find(played)
@@ -45,7 +46,7 @@ export function Exporter({ job, onStep, onDone }) {
     const shoot = async (list, of) => {
       for (const end = performance.now() + 20000; !stage(); await wait(80)) { alive(); if (performance.now() > end) throw Error('后台的设备没打开，再试一次') }
       const it = stage(), all = episode.scenes, first = all.indexOf(list[0]), last = all.indexOf(list.at(-1)), parts = []
-      await it.load({ apps: project.apps, people: project.characters }); it.size(size.w, size.h)
+      await it.load({ apps: project.apps, people: project.characters, sound: job.post.mix }); it.size(size.w, size.h)
       it.reset(all[0]); it.actor('')
       if (first) {
         await it.skip(true)
@@ -74,7 +75,7 @@ export function Exporter({ job, onStep, onDone }) {
     const run = async () => {
       if (!wanted.length) throw Error('还没有剧本')
       await job.flush()
-      const of = versions(project, episode.scenes, size), kept = (e, s) => e.scenes.find(o => o.id === s.id)?.takes.find(t => t.of === of.get(s.id) && t.state !== 'failed')
+      const of = versions(project, episode.scenes, size, job.post.mix), kept = (e, s) => e.scenes.find(o => o.id === s.id)?.takes.find(t => t.of === of.get(s.id) && t.state !== 'failed')
       let now = await get('episodes/' + address)
       const todo = wanted.filter(s => !handOf(s) && !kept(now, s))
       if (todo.length) await shoot(todo, of)
@@ -113,7 +114,7 @@ export function Exporter({ job, onStep, onDone }) {
         const [x, y] = o.on ? host.aim ?? [w / 2, h / 2] : aimOf(o, host.spot, path[a]?.slice(1) ?? [-40, -40], w, h)
         shots.push({ a, b, x, y, z: o.on && !host.aim ? 1 : o.z, ramp: o.ramp, follow: Boolean(o.follow) })
       }
-      const sounds = soundsOf(job.line, job.post).flatMap(o => start[o.line] ? [{ id: o.fx, volume: o.volume, at: Math.min(sum - 1, start[o.line].at + Math.round(o.off * 30)) }] : [])
+      const sounds = soundsOf(job.line, job.post).flatMap(o => start[o.line] ? [{ id: o.fx, volume: effectGain(job.post.mix, o.fx, o.volume), at: Math.min(sum - 1, start[o.line].at + Math.round(o.off * 30)) }] : [])
       const plan = motionPlan({ ...look, frames: sum, clips: [[0, sum, 1]], path, clicks, launches, motion: { smooth: 0, pulse: job.post.pulse, shots } })[2]
       const out = []
       for (const { full, map, from, n } of items) {

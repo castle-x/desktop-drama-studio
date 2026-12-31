@@ -22,7 +22,7 @@ export default (root, { system, project }) =>
   createDevice({ root, system, project, shell, apps: { files }, sounds: { click: url, key: [url, url], banner: url } });
 ```
 
-`sounds` 里 `click`、`dblclick`、`rclick`、`key`、`space`、`back`、`enter` 会自动跟着鼠标和键盘响，不想响就不给。其余的用 `kit.sound('名字')` 播。应用自带的声音挂在应用函数上：`app.sounds = {...}`。
+`sounds` 里 `click`、`dblclick`、`rclick`、`key`、`space`、`back`、`enter` 会自动跟着鼠标和键盘响，不想响就不给。其余的用 `kit.sound('名字')` 播。应用自带的声音挂在应用函数上：`app.sounds = {...}`。素材多响都行，放的时候会量一遍再调齐。新名字要在 `src/loudness.js` 里登记它是哪一类、该多响、中文叫什么。自己放的声音（要循环、要随时停）用 `src/audio.js` 的 `voice()` 接出去，并用 `heard()` 说一声，后期的「声音」里才有它。
 
 ### 外壳：`(root, kit) => shell`
 

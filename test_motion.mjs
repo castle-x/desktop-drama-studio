@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { effects } from './src/effects.js';
+import { effectGain, FILM, FILMS, gainOf, measure, recorded } from './src/loudness.js';
 import { closeups, initialMotion, motionPlan, autoShots, retime, retimeEffects, total } from './src/motion.js';
 
 function make() {
@@ -78,6 +79,27 @@ test('effects stay with the picture they were put on', () => {
   let fast = [{ id: 'hum', at: 33, volume: 1 }];
   for (let i = 0; i < 5; i++) fast = retimeEffects(fast, [[0, 150, 1.25]], [[0, 150, 1.25]]);
   assert.equal(fast[0].at, 33);
+});
+test('loudness is measured the way broadcasters do, and every kind lands on its level', () => {
+  const rate = 48000, tone = (amp) => Float32Array.from({ length: rate }, (_, i) => amp * Math.sin((2 * Math.PI * 997 * i) / rate));
+  // BS.1770：997 Hz 满幅的正弦，单个声道是 -3.01；左右各一份就是 0
+  assert.ok(Math.abs(measure([tone(1), tone(0)], rate).loud + 3.01) < 0.05);
+  assert.ok(Math.abs(measure([tone(1)], rate).loud) < 0.05);
+  assert.ok(Math.abs(measure([tone(1).slice(0, rate / 10)], rate).loud + 6.02) < 0.3);
+  const heard = (name, amp, sound) => { const m = measure([tone(amp)], rate); return m.loud + 20 * Math.log10(gainOf(name, m, sound)); };
+  for (const amp of [0.05, 0.4]) assert.ok(Math.abs(heard('sms', amp) - heard('ooDidi', amp * 1.5)) < 0.1);
+  assert.ok(Math.abs(heard('sms', 0.2, { sms: -5 }) - heard('sms', 0.2) + 5) < 0.1);
+  assert.equal(heard('sms', 0.2, { key: -5 }), heard('sms', 0.2));
+  const small = measure([tone(0.0001)], rate);
+  assert.ok(gainOf('sms', small) * small.peak <= 0.9);
+  assert.equal(gainOf('sms', measure([new Float32Array(100)], rate)), 0);
+  assert.equal(gainOf('sms', measure([tone(0.2)], rate), { sms: -20 }), 0); // 拉到头是静音
+  assert.equal(effectGain({ 'fx-hum': 12 }, 'hum', 1), 1); // 合成只收 1 以内的音量
+  assert.equal(effectGain({ 'fx-hum': -6 }, 'heart', 0.7), effectGain({}, 'heart', 0.7));
+  assert.match(readFileSync('library.py', 'utf8'), new RegExp(`^FILM = ${FILM} `, 'm'));
+  assert.equal(FILMS[0], FILM);
+  assert.notDeepEqual(recorded({ sms: 4 }), recorded());
+  assert.deepEqual(recorded({ 'fx-hum': 4, key: 0 }), recorded());
 });
 test('every effect has its sound', () => {
   assert.deepEqual(

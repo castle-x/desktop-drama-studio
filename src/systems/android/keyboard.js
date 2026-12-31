@@ -76,7 +76,7 @@ export function createKeyboard(kit) {
   function tap(name) {
     if (!field) return;
     light([name]);
-    if (name !== 'enter' || spelt) kit.sound({ space: 'space', back: 'back' }[name] ?? 'key', 0.45);
+    if (name !== 'enter' || spelt) kit.sound({ space: 'space', back: 'back' }[name] ?? 'key');
     const first = spelt && match().chars[0];
     if (name === 'shift') flip('shift', (upper = !upper));
     else if (name === 'globe') {

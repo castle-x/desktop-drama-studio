@@ -509,7 +509,7 @@ export const chatApp = (skin) => function (el, kit) {
           seen = watching(id),
           { name } = kit.person(id);
         chats.add(app, id, { who: line.who, text: line.text }, seen);
-        kit.sound(skin.sound, seen ? 0.2 : 0.7);
+        kit.sound(skin.sound, seen ? 0.3 : 1);
         if (!seen) kit.banner({ app, title: name, text: id === line.who ? line.text : `${kit.person(line.who).name}: ${line.text}`, open: () => kit.launch(app, { with: id }) });
         await hand.wait(1100);
       },
@@ -533,7 +533,7 @@ export const chatApp = (skin) => function (el, kit) {
           image = kit.world.pics[line.text];
         if (!image) throw Error('没有准备这张图片：' + line.text);
         chats.add(app, id, { who: line.who, image }, seen);
-        kit.sound(skin.sound, seen ? 0.2 : 0.7);
+        kit.sound(skin.sound, seen ? 0.3 : 1);
         if (!seen) kit.banner({ app, title: kit.person(id).name, text: id === line.who ? '[图片]' : `${kit.person(line.who).name}: [图片]`, open: () => kit.launch(app, { with: id }) });
         await hand.wait(1100);
       },
@@ -544,7 +544,7 @@ export const chatApp = (skin) => function (el, kit) {
           image = kit.world.videos[line.text]?.frames[0];
         if (!image) throw Error('没有准备这段视频：' + line.text);
         chats.add(app, id, { who: line.who, image, video: line.text }, seen);
-        kit.sound(skin.sound, seen ? 0.2 : 0.7);
+        kit.sound(skin.sound, seen ? 0.3 : 1);
         if (!seen) kit.banner({ app, title: kit.person(id).name, text: id === line.who ? '[视频]' : `${kit.person(line.who).name}: [视频]`, open: () => kit.launch(app, { with: id }) });
         await hand.wait(1100);
       },
@@ -554,7 +554,7 @@ export const chatApp = (skin) => function (el, kit) {
         const id = line.to ?? line.who,
           seen = watching(id),
           said = chats.add(app, id, { who: line.who, file: line.text, got: 0 }, seen).messages.at(-1);
-        kit.sound(skin.sound, seen ? 0.2 : 0.7);
+        kit.sound(skin.sound, seen ? 0.3 : 1);
         if (!seen) kit.banner({ app, title: kit.person(id).name, text: id === line.who ? plain(said) : `${kit.person(line.who).name}: ${plain(said)}`, open: () => kit.launch(app, { with: id }) });
         await Promise.race([take(said), hand.wait(3300)]);
         await hand.wait(700);
@@ -719,7 +719,7 @@ export const chatApp = (skin) => function (el, kit) {
         const id = line.to ?? line.who,
           seen = watching(id);
         chats.add(app, id, { who: line.who, note: `"${kit.person(line.who).name}"给你发送了一个窗口抖动` }, seen);
-        kit.sound(skin.sound, seen ? 0.5 : 0.7);
+        kit.sound(skin.sound, seen ? 0.7 : 1);
         if (seen) (wx.closest('[data-win]') ?? wx).animate([0, -9, 8, -8, 7, -6, 5, -3, 0].map((x, i) => ({ translate: `${x}px ${i % 2 ? 3 : 0}px` })), { duration: 620 });
         else kit.banner({ app, title: kit.person(id).name, text: '[窗口抖动]', open: () => kit.launch(app, { with: id }) });
         await hand.wait(1100);

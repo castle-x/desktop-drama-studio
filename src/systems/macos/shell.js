@@ -72,7 +72,7 @@ export default function shell(root, kit) {
     filming = wins.isOpen(FILM);
   }
   const login = createLogin(mac, kit);
-  const boot = createBoot(mac, { kind: 'fruit', bar: true, seconds: 2.2, start: () => kit.sound('startup', 0.5), ready: login.show });
+  const boot = createBoot(mac, { kind: 'fruit', bar: true, seconds: 2.2, start: () => kit.sound('startup'), ready: login.show });
   const front = () => {
     const id = OWN.includes(wins.top()) ? 'files' : wins.top();
     return id && wins.isOpen(id) ? id : null;

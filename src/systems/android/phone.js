@@ -1,5 +1,5 @@
 // 电话：来电、通话中、通话记录和拨号键盘。
-import { context, desktopMix } from '../../audio.js';
+import { context, heard, voice } from '../../audio.js';
 import { asset, avatar, esc, glyph, iconButton, only, turn, when } from './ui.js';
 
 const pad = [
@@ -62,18 +62,17 @@ export default function phone(el, kit) {
 
   // 铃声要能随时掐断，所以自己放，不走一次性的 kit.sound
   async function ring() {
+    heard('ring', asset('assets/android/ring.wav'));
     tune ??= fetch(asset('assets/android/ring.wav'))
       .then((r) => r.arrayBuffer())
       .then((data) => context.decodeAudioData(data));
     const mine = (ringing = {}),
       buffer = await tune;
     if (ringing !== mine) return;
-    const source = context.createBufferSource(),
-      gain = context.createGain();
-    gain.gain.value = 0.5;
+    const source = context.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
-    source.connect(gain).connect(desktopMix);
+    voice('ring', source);
     source.start();
     mine.stop = () => source.stop();
   }

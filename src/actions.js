@@ -1,7 +1,7 @@
 // 剧本能写的动作都登记在这里：叫什么、怎么认出来、怎么写回去、大约几秒。
 // 编辑器、舞台和 AI 接口读的是同一份。人名来自项目的角色，应用来自项目选的系统。
 // 认不出来的写法不会报错，原样留在剧本里，标成「演不了」，放到那里停一下就过去。
-import { effectOf, effects, LEVELS, levelOf, VOLUME } from './effects.js'
+import { effectOf, effects, LEVELS, levelOf, usual } from './effects.js'
 import { readStats } from './apps/doujia/stats.js'
 import { chosen, systems } from './systems/index.js'
 
@@ -118,7 +118,7 @@ export function grammar(project) {
     { do: 'dial', label: '拨号上网', fill: '拨号', show: () => '点「连接」', read: t => t === '拨号' ? { who: 'me', do: 'dial' } : null, write: () => '拨号', seconds: () => 4 },
     { do: 'wait', always: true, label: '停顿', fill: '停顿 2 秒', show: l => `停顿 ${l.sec} 秒`, read: t => { const m = t.match(/^停顿\s*(\d+(?:\.\d+)?)/); return m && { do: 'wait', sec: +m[1] } }, write: l => `停顿 ${l.sec} 秒`, seconds: l => l.sec },
     { do: 'zoom', always: true, label: '特写', fill: '特写 屏幕时间 2.5 倍 2 秒', show: l => '特写 ' + close(l), read: t => { const m = t.match(/^特写\s*(屏幕时间|右上角时间|时间|最后一条记录|最后一句话)[\s，,]*(?:(\d+(?:\.\d+)?)\s*倍)?[\s，,]*(?:(\d+(?:\.\d+)?)\s*秒)?$/), l = m && { do: 'zoom', on: { 最后一条记录: 'log', 最后一句话: 'said' }[m[1]] ?? 'clock', z: +(m[2] ?? 2.5), sec: +(m[3] ?? 2) }; return l && l.z > 1 && l.z <= 3 && l.sec >= 1 ? l : null }, write: l => '特写 ' + close(l), seconds: l => l.sec },
-    { do: 'sfx', always: true, label: '音效', fill: '音效 ', show: l => effectOf(l.fx)?.name ?? l.fx, read: t => { const text = t.match(/^音效\s*[：:]?\s*(\S.*)$/)?.[1], fx = text && effects.find(e => text.startsWith(e.name)), rest = fx && text.slice(fx.name.length).replace(/^\s*(音量)?\s*/, ''), vol = rest === '' ? VOLUME : LEVELS.find(v => v[1] === rest)?.[0] ?? (/^\d{1,3}%$/.test(rest) ? parseInt(rest) / 100 : 0); return fx && vol > 0 && vol <= 1 ? { do: 'sfx', fx: fx.id, vol } : null }, write: l => `音效 ${effectOf(l.fx)?.name ?? l.fx}${l.vol === VOLUME ? '' : ' ' + levelOf(l.vol)}`, seconds: () => 0 },
+    { do: 'sfx', always: true, label: '音效', fill: '音效 ', show: l => effectOf(l.fx)?.name ?? l.fx, read: t => { const text = t.match(/^音效\s*[：:]?\s*(\S.*)$/)?.[1], fx = text && effects.find(e => text.startsWith(e.name)), rest = fx && text.slice(fx.name.length).replace(/^\s*(音量)?\s*/, ''), vol = rest === '' ? usual(fx.id) : LEVELS.find(v => v[1] === rest)?.[0] ?? (/^\d{1,3}%$/.test(rest) ? parseInt(rest) / 100 : 0); return fx && vol > 0 && vol <= 1 ? { do: 'sfx', fx: fx.id, vol } : null }, write: l => `音效 ${effectOf(l.fx)?.name ?? l.fx}${l.vol === usual(l.fx) ? '' : ' ' + levelOf(l.vol)}`, seconds: () => 0 },
   ]
   // 系统自己会的事（解锁、通知）写在 system.does，应用会的写在应用的 does
   const can = a => a.always || system.does?.includes(a.do) || (does(a.do).length > 0 && (a.need !== 'group' || (groups.length > 0 && does('group').length > 0)))

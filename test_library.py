@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
-from library import Library, load_raw, save_raw, write
+from library import Library, check_post, load_raw, save_raw, write
 from serve import make_server
 
 LOCAL = {"X-XP-Studio": "1"}
@@ -190,6 +190,14 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(self.call("/api/ask", {"op": "screen"}), (200, {"ok": 7}))
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg required")
+    def test_a_film_keeps_how_loud_each_sound_is(self):
+        mix = check_post({"shots": [], "effects": [], "mix": {"sms": -3.5, "key": 0, "fx-hum": 12}, "film": -14}, {}, [])[0]
+        self.assertEqual((mix["mix"], mix["film"]), ({"sms": -3.5, "fx-hum": 12}, -14))
+        self.assertNotIn("film", check_post({"shots": [], "effects": [], "film": -16}, {}, [])[0])
+        for wrong in ({"mix": {"sms": 13}}, {"mix": {"sms": True}}, {"mix": {"a b": 1}}, {"mix": [1]}, {"film": -3}, {"film": True}):
+            with self.assertRaises(ValueError):
+                check_post({"shots": [], "effects": [], **wrong}, {}, [])
+
     def test_script_sounds_come_with_the_take(self):
         self.save("e1", 0, "第一集")
         hum = {"id": "hum", "at": 3, "volume": .7}
@@ -216,6 +224,7 @@ class LibraryTest(unittest.TestCase):
         self.wait(lambda: self.call("/api/exports/" + job)[1]["state"] in ("done", "failed"))
         done = self.call("/api/exports/" + job)[1]
         self.assertEqual(done["state"], "done", done)
+        self.assertLess(abs(done["loud"]["lufs"] + 16), 1)
         film = self.root / done["saved"]
         frames = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-count_packets",
                                           "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", str(film)])

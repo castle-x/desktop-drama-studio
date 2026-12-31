@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { effectOf, effects, levelOf, LEVELS, VOLUME } from '../src/effects.js'
+import { effectOf, effects, levelOf, LEVELS, usual } from '../src/effects.js'
 import { newLine } from './store'
 import { useLang } from './lang'
 import { aimed, noted, NoteHere, Pins, useNotes } from './notes'
@@ -59,7 +59,7 @@ function Tones({ anchor, onPick }) {
   useEffect(() => () => hush(), [])
   return createPortal(<HighlightGroup ref={box} role="menu" aria-label="音效" className="menu-panel sd-menu sc-tones" style={at ?? { visibility: 'hidden' }}>
     {effects.map(e => <div key={e.id} className="menu-row sd-side-row"><button type="button" role="menuitem" className="menu-item" onClick={() => onPick(e.id)}><SpeakerHigh size={16} className="menu-item-icon" aria-hidden="true" /><span className="menu-item-label">{e.name}</span><span className="tabular-nums sd-fill">{e.seconds.toFixed(1)} 秒</span></button>
-      <span className="menu-row-acts"><button type="button" className="menu-row-action" aria-label={on === e.id ? '停止' : '试听'} onClick={() => { if (on === e.id) { hush(); setOn('') } else { tryOut(e.id, VOLUME, () => setOn(old => old === e.id ? '' : old)); setOn(e.id) } }}>{on === e.id ? <Stop size={14} weight="fill" /> : <Play size={14} weight="fill" />}</button></span></div>)}
+      <span className="menu-row-acts"><button type="button" className="menu-row-action" aria-label={on === e.id ? '停止' : '试听'} onClick={() => { if (on === e.id) { hush(); setOn('') } else { tryOut(e.id, usual(e.id), () => setOn(old => old === e.id ? '' : old)); setOn(e.id) } }}>{on === e.id ? <Stop size={14} weight="fill" /> : <Play size={14} weight="fill" />}</button></span></div>)}
     <span className="menu-divider" aria-hidden="true" /><p>后期里也能听到，声音和音量还能再调</p>
   </HighlightGroup>, document.body)
 }
@@ -96,7 +96,7 @@ function Composer({ lines, onAdd, onClose }) {
     <Pop>{list.length > 0 && <PopLayer float as={HighlightGroup} role="menu" aria-label="动作" className="menu-panel sd-menu sd-actions" data-placement="up">
       {list.map((a, i) => { const sfx = a.do === 'sfx'; return <button key={a.label} type="button" role="menuitem" className="menu-item" data-at={(i === at && !sub) || undefined} data-sfx={sfx ? '' : undefined} aria-expanded={sfx ? Boolean(sub) : undefined} onPointerEnter={event => setSub(sfx ? event.currentTarget : null)} onClick={event => pick(a, event.currentTarget)}><span className="menu-item-label">{a.label}</span>{sfx ? <span className="sd-fill">{effects.slice(0, 3).map(e => e.name).join('、')}</span> : a.fill.trim() !== a.label && <span className="sd-fill">{a.fill}</span>}{sfx && <CaretDown size={14} className="sc-more" aria-hidden="true" />}</button> })}
     </PopLayer>}</Pop>
-    {sub && list.length > 0 && <Tones anchor={sub} onPick={id => { setSub(null); setOpen(false); onAdd(newLine({ do: 'sfx', fx: id, vol: VOLUME })) }} />}
+    {sub && list.length > 0 && <Tones anchor={sub} onPick={id => { setSub(null); setOpen(false); onAdd(newLine({ do: 'sfx', fx: id, vol: usual(id) })) }} />}
   </form></div>
 }
 

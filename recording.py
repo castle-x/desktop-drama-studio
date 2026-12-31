@@ -18,6 +18,8 @@ COLOR = ("scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+f
 SOUND = ["-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"]
 # Scenes that will be joined keep plain PCM, so sound is only compressed once.
 PLAIN = ["-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le"]
+# Peaks stay under -1 dBTP once compressed. A film may be raised until its peaks are held back this many dB.
+CEILING, HOLD, RAISE = -1.5, 6, 14
 
 
 def size(data):
@@ -195,9 +197,10 @@ def edit(data, source, folder, plain=False):
     return folder / output
 
 
-def join(parts, folder, effects=(), count=0):
+def join(parts, folder, effects=(), count=0, plain=False):
     """Put finished scenes one after another. Scenes of another size are fitted into the first one's frame.
-    `effects` are placed on the whole film, `count` frames long."""
+    `effects` are placed on the whole film, `count` frames long. A plain one still has to go through `master`."""
+    output, sound = ("joined.mov", PLAIN) if plain else ("result.mp4", SOUND)
     sizes = [tuple(map(int, subprocess.check_output(
         ["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height",
          "-of", "csv=p=0", str(p)], text=True).strip().split(","))) for p in parts]
@@ -208,7 +211,7 @@ def join(parts, folder, effects=(), count=0):
         more, layers, heard = lay(effects, 1, count, "0:a")
         mixed = ["-filter_complex", ";".join(layers), "-map", "0:v", "-map", f"[{heard}]"] if layers else []
         subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "concat", "-safe", "0", "-i", "list.txt", *more, *mixed,
-                        "-c:v", "copy", *SOUND, "result.mp4"], cwd=folder, check=True, timeout=1200)
+                        "-c:v", "copy", *sound, output], cwd=folder, check=True, timeout=1200)
     else:
         n = len(parts)
         fit = ";".join(f"[{i}:v]scale={width}:{height}:flags=bicubic+accurate_rnd+full_chroma_int:force_original_aspect_ratio=decrease,"
@@ -218,8 +221,45 @@ def join(parts, folder, effects=(), count=0):
         subprocess.run(["ffmpeg", "-nostdin", "-v", "error", *sum((["-i", str(p)] for p in parts), []), *more,
                         "-filter_complex", ";".join([f"{fit};{chain}concat=n={n}:v=1:a=1[raw][a];[raw]{COLOR}[v]", *layers]),
                         "-map", "[v]", "-map", f"[{heard}]",
-                        *VIDEO, *SOUND, "result.mp4"], cwd=folder, check=True, timeout=1200)
-    return folder / "result.mp4"
+                        *VIDEO, *sound, output], cwd=folder, check=True, timeout=1200)
+    return folder / output
+
+
+def loudness(film, through="anull"):
+    """Integrated loudness (LUFS) and true peak (dBTP). None for silence."""
+    said = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-i", str(film), "-map", "0:a", "-af",
+                           f"{through},ebur128=peak=true:framelog=quiet", "-f", "null", "-"],
+                          capture_output=True, text=True, check=True, timeout=600).stderr.split("Summary:")[-1]
+    value = lambda name: float(re.search(name + r":\s+(-?inf|nan|-?[\d.]+)", said)[1])
+    loud, peak = value("I"), value("Peak")
+    return None if not math.isfinite(peak) or loud <= -69 else (loud, peak)
+
+
+def master(film, folder, target):
+    """Bring a film with plain sound to `target` LUFS, compress the sound and say how loud it came out.
+    Without a target the level is left alone."""
+    now, ceiling, gain = loudness(film), CEILING, 0
+    # Look at peaks between the samples too.
+    through = lambda: (f"volume={gain:.2f}dB,aresample=192000,alimiter=limit={10 ** (ceiling / 20):.4f}:level=false:attack=2:release=80,"
+                       "aresample=48000") if target and now else "anull"
+    if target and now:
+        most = min(RAISE, CEILING - now[1] + HOLD)
+        gain = min(target - now[0], most)
+        for _ in range(3):
+            # Give back what holding the peaks took.
+            short = target - loudness(film, through())[0]
+            if short < .3 or gain >= most:
+                break
+            gain = min(gain + short, most)
+    for _ in range(4):
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(film), "-map", "0:v", "-map", "0:a", "-c:v", "copy",
+                        "-af", through(), *SOUND, "master.mp4"], cwd=folder, check=True, timeout=1200)
+        done = loudness(folder / "master.mp4")
+        # Compression lets short clicks spring back up, by more than a decibel. Hold them lower and try again.
+        if not (target and done) or done[1] <= -1:
+            break
+        ceiling -= done[1] + 1.2
+    return folder / "master.mp4", done and {"lufs": round(done[0], 1), "peak": round(done[1], 1)}
 
 
 def pictures(film, frames, folder):

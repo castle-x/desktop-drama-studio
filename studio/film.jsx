@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { effectOf } from '../src/effects.js'
 import { media } from './api'
-import { hush, playEffect } from './sound'
+import { hush, playMixed } from './sound'
 
 const long = ([a, b, s]) => Math.max(1, Math.round((b - a) / s))
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -15,7 +15,7 @@ export function Film({ cut, at }) {
     const el = video.current
     if (!playing) { el.pause(); return undefined }
     let raf, ended = false, last = performance.now(), f = now.current >= n - 1 ? 0 : now.current, heard = Math.floor(f)
-    const sound = (e, from) => playEffect(e.id, e.volume, from).catch(() => {})
+    const sound = (e, from) => playMixed(e.id, e.volume, from).catch(() => {})
     for (const e of marks.current) if (e.at <= heard && heard - e.at < effectOf(e.id).seconds * 30) sound(e, (f - e.at) / 30)
     el.currentTime = map[Math.floor(f)] / 30; el.play().catch(() => {})
     const tick = time => {

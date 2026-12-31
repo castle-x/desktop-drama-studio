@@ -3,7 +3,7 @@
 // perform 是命令层：一句剧本对应一串真的鼠标和键盘事件，手动、照剧本、AI 看起来像同一个人在用。
 import * as time from './time.js';
 import { backstage } from './backstage.js';
-import { context, desktopMix, holdAudio, monitorMix, quiet } from './audio.js';
+import { context, desktopMix, holdAudio, listen, monitorMix, quiet, setSound } from './audio.js';
 import { build, record, snapshot } from './recorder.js';
 import { box, createHand, shown, Stopped } from './systems/hand.js';
 import { systems } from './systems/index.js';
@@ -45,8 +45,9 @@ async function perform(line, next) {
 
 const stage = {
   system: system.id,
-  /** 装好这个项目的设备。project: { apps, people } */
+  /** 装好这个项目的设备。project: { apps, people, sound }，sound 是这部片子把每种声音调了多少 */
   async load(project) {
+    setSound(project.sound);
     const { default: mount } = await import(`./systems/${system.id}/index.js`);
     device = mount(root, { system, project });
     device.size(size.w, size.h);
@@ -54,6 +55,10 @@ const stage = {
   },
   /** 角色改了名字或头像 */
   cast: (people) => device.cast(people),
+  /** 换一份每种声音的响度，正在响的也跟着变 */
+  sound: setSound,
+  /** 每响一声说一次：名字、文件、倍数、是不是快进 */
+  listen,
   perform,
   /** 手动拍的时候，让好友说话、来电。不动指针 */
   cue: (line) => device.cue(line),

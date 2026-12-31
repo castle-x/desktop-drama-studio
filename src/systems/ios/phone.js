@@ -1,5 +1,5 @@
 // 电话：来电、通话中、最近通话、通讯录、拨号键盘。来电和通话画在外壳给的那一层上（kit.call）。
-import { context, desktopMix } from '../../audio.js';
+import { context, heard, voice } from '../../audio.js';
 import { asset, avatar, esc, glyph, short, today } from './ui.js';
 
 const KEYS = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['*', ''], ['0', '+'], ['#', '']];
@@ -73,14 +73,13 @@ export default function phone(el, kit) {
   async function ring() {
     quiet();
     const mine = (ringing = {});
+    heard('ring', asset('ring.wav'));
     const buffer = await tune;
     if (ringing !== mine) return;
-    const source = context.createBufferSource(),
-      gain = context.createGain();
+    const source = context.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
-    gain.gain.value = 0.5;
-    source.connect(gain).connect(desktopMix);
+    voice('ring', source);
     source.start();
     mine.stop = () => source.stop();
   }
