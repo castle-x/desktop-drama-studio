@@ -15,13 +15,14 @@ const LOOK = 'look', // 快速查看的窗口
 const WINDOWS = {
   files: { w: 940, h: 560, r: 26, at: [19, 19], dy: -8 },
   weixing: { w: 880, h: 600, r: 20, at: [12, 12], dx: 40 },
+  oo: { w: 900, h: 604, r: 20, at: [12, 12], dx: 16, dy: -6 },
   browser: { w: 1032, h: 604, r: 26, at: [19, 19], dx: -4 },
   notes: { w: 960, h: 560, r: 26, at: [19, 19], dx: -30, dy: -4 },
   terminal: { w: 646, h: 478, r: 16, at: [9, 9], dx: -60, dy: 10 },
 };
 const PLAIN = { w: 880, h: 580, r: 20, at: [12, 12] };
 // 程序坞的次序。项目没选用的应用不出现，后面这些只是摆着
-const DOCK = ['files', 'apps', 'browser', 'messages', 'mail', 'calendar', 'photos', 'music', 'notes', 'terminal', 'weixing', 'settings', '|', 'trash'];
+const DOCK = ['files', 'apps', 'browser', 'messages', 'mail', 'calendar', 'photos', 'music', 'notes', 'terminal', 'weixing', 'oo', 'settings', '|', 'trash'];
 const DECOR = { apps: 'App', messages: '信息', mail: '邮件', calendar: '日历', photos: '照片', music: '音乐', settings: '系统设置', trash: '废纸篓' };
 const STAY = 5200; // 横幅停多久
 

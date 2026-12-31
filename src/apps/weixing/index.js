@@ -1,22 +1,20 @@
 // 卫星：电脑版和手机版是同一份数据、同一套动作，只是版面不同。版面由系统清单里的 touch 决定。
+// 电脑上的 OO（../oo/）用的也是这一套，名字、侧栏、工具栏和提示音由 skin 给，样子在它自己的样式里。
 import { playData } from '../../audio.js';
 import { icon } from './icons.js';
 import { cells, deskBook, entry, escape, face, hash, person, phoneBook, plain, progress, row, talk as talkRows } from './rows.js';
 
 const url = (name) => new URL(`../../../assets/weixing/${name}`, import.meta.url).href;
 const plus = `<button class="wx-tool" title="更多">${icon('add')}</button>`;
-const tool = (name, title, go = '') => `<button class="wx-tool" title="${title}"${go && ` data-go="${go}"`}>${icon(name)}</button>`;
+export const tool = (name, title, go = '') => `<button class="wx-tool" title="${title}"${go && ` data-go="${go}"`}>${icon(name)}</button>`;
 
-const desk = `
-  <nav class="wx-nav" data-part="卫星侧栏">
+const desk = (skin) => `
+  <nav class="wx-nav" data-part="${skin.name}侧栏">
     <i class="wx-drag" data-drag></i>
     <span class="wx-mine"></span>
     <button data-go="tab" data-id="chats" title="聊天">${icon('chats')}${icon('chats-on')}<b class="wx-dot"></b></button>
     <button data-go="tab" data-id="contacts" title="通讯录">${icon('contacts')}${icon('contacts-on')}</button>
-    <button title="收藏">${icon('fav')}</button>
-    <button title="朋友圈">${icon('moments')}</button>
-    <button title="小程序">${icon('mini')}</button>
-    <button class="wx-low" title="手机">${icon('phone')}</button>
+    ${skin.nav}
     <button title="更多">${icon('menu')}</button>
   </nav>
   <aside class="wx-side">
@@ -33,12 +31,13 @@ const desk = `
     <div class="wx-blank" data-part="空聊天区"><i class="wx-drag" data-drag></i>${icon('chats-on')}</div>
     <section class="wx-page wx-info" data-part="资料卡"><i class="wx-drag" data-drag></i><div class="wx-card"></div></section>
     <section class="wx-page wx-talk" data-part="聊天窗口">
-      <header class="wx-bar" data-part="聊天标题"><i class="wx-drag" data-drag></i><h2></h2>${tool('more', '聊天信息')}</header>
+      <header class="wx-bar" data-part="聊天标题"><i class="wx-drag" data-drag></i><h2></h2>${skin.top}</header>
       <div class="wx-scroll wx-says"><div></div></div>
       <footer class="wx-write">
-        <div class="wx-tools" data-part="聊天工具栏">${tool('emoji', '表情')}${tool('file', '发送文件')}${tool('shot', '截图')}${tool('history', '聊天记录', 'log')}<span></span>${tool('call', '语音通话')}${tool('video', '视频通话')}</div>
-        <textarea data-part="输入框" data-go="write" aria-label="输入消息"></textarea>
+        <div class="wx-tools" data-part="聊天工具栏">${skin.tools}</div>
+        <textarea data-part="输入框" data-go="write" aria-label="输入消息"></textarea>${skin.foot ?? ''}
       </footer>
+      ${skin.roster ? '<aside class="wx-roster" data-part="群成员" hidden></aside>' : ''}
     </section>
   </main>
   <section class="wx-log" data-part="聊天记录窗口" hidden>
@@ -102,10 +101,10 @@ function paint(box, rows) {
   box.replaceChildren(...box.rows.values());
 }
 
-export default function weixing(el, kit) {
+export const chatApp = (skin) => function (el, kit) {
   const { touch, id: system } = kit.system,
     { chats, id: app } = kit;
-  el.innerHTML = `<div class="wx ${touch ? 'wx-phone' : 'wx-desk'} wx-${system}">${touch ? phone : desk}</div>`;
+  el.innerHTML = `<div class="wx ${touch ? 'wx-phone' : 'wx-desk'} wx-${system} ${skin.look ?? ''}">${touch ? phone : desk(skin)}</div>`;
   el.firstElementChild.insertAdjacentHTML('beforeend', '<div class="wx-view" data-part="查看图片" data-bar="light" hidden><img alt="" decoding="sync"></div>');
   const wx = el.firstElementChild,
     viewer = wx.lastElementChild,
@@ -217,6 +216,11 @@ export default function weixing(el, kit) {
       grows = says.last && last > says.last && says.of === chat.id && touch,
       before = body.offsetHeight;
     paint(talk.querySelector('h2'), [`<span>${escape(kit.person(chat.id).name)}</span>`, ...(group ? [`<i>(${kit.crowd(chat.id)})</i>`] : [])]);
+    if (skin.roster) {
+      const box = talk.querySelector('.wx-roster');
+      box.hidden = !group;
+      if (group) paint(box, skin.roster(kit, chat.id));
+    }
     paint(body, talkRows(kit, chat, group, touch));
     drawFiles(body);
     if (says.last !== last || says.of !== chat.id) says.scrollTop = 0;
@@ -225,16 +229,16 @@ export default function weixing(el, kit) {
     if (grows && more > 0) body.animate([{ transform: `translateY(${more}px)` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
   }
 
-  const wxid = (id) => 'wxid_' + [...'0123456789'].map((c) => (hash(c + id) % 36).toString(36)).join('');
+  const wxid = skin.number;
   function card(id) {
     const who = kit.person(id),
       group = isGroup(id),
-      head = `<div class="wx-who">${face(kit, id, touch ? 64 : 60)}<div><h2>${escape(who.name)}</h2>${group ? `<p>${kit.crowd(id)} 位成员</p>` : `<p>卫星号：${wxid(id)}</p>`}</div></div>`;
+      head = `<div class="wx-who">${face(kit, id, touch ? 64 : 60)}<div><h2>${escape(who.name)}</h2>${group ? `<p>${kit.crowd(id)} 位成员</p>` : `<p>${skin.name}号：${wxid(id)}</p>`}</div></div>`;
     if (touch)
       return [head, cells([['', '朋友资料']]), cells([['', '朋友圈']]), `<div class="wx-acts"><button data-go="chat" data-id="${escape(id)}">${icon('chats')}发消息</button><button>${icon('video')}音视频通话</button></div>`];
     return [
       head,
-      ...(group ? [] : ['<dl><dt>备注</dt><dd>点击添加备注</dd></dl>', '<dl><dt>朋友圈</dt><dd></dd></dl>']),
+      ...(group ? [] : ['<dl><dt>备注</dt><dd>点击添加备注</dd></dl>', `<dl><dt>${skin.moments}</dt><dd></dd></dl>`]),
       `<div class="wx-acts"><button data-go="chat" data-id="${escape(id)}">${icon('chats')}发消息</button>${group ? '' : `<button>${icon('call')}语音聊天</button><button>${icon('video')}视频聊天</button>`}</div>`,
     ];
   }
@@ -462,7 +466,7 @@ export default function weixing(el, kit) {
     }
   }
   async function tap(target, hand) {
-    if (!target) throw Error('卫星里找不到这个人或群');
+    if (!target) throw Error(skin.name + '里找不到这个人或群');
     await reach(target, hand);
     await hand.click(target);
     await hand.wait(touch ? 420 : 240);
@@ -499,7 +503,7 @@ export default function weixing(el, kit) {
           seen = watching(id),
           { name } = kit.person(id);
         chats.add(app, id, { who: line.who, text: line.text }, seen);
-        kit.sound('weixingMessage', seen ? 0.2 : 0.7);
+        kit.sound(skin.sound, seen ? 0.2 : 0.7);
         if (!seen) kit.banner({ app, title: name, text: id === line.who ? line.text : `${kit.person(line.who).name}: ${line.text}`, open: () => kit.launch(app, { with: id }) });
         await hand.wait(1100);
       },
@@ -523,7 +527,7 @@ export default function weixing(el, kit) {
           image = kit.world.pics[line.text];
         if (!image) throw Error('没有准备这张图片：' + line.text);
         chats.add(app, id, { who: line.who, image }, seen);
-        kit.sound('weixingMessage', seen ? 0.2 : 0.7);
+        kit.sound(skin.sound, seen ? 0.2 : 0.7);
         if (!seen) kit.banner({ app, title: kit.person(id).name, text: id === line.who ? '[图片]' : `${kit.person(line.who).name}: [图片]`, open: () => kit.launch(app, { with: id }) });
         await hand.wait(1100);
       },
@@ -534,7 +538,7 @@ export default function weixing(el, kit) {
           image = kit.world.videos[line.text]?.frames[0];
         if (!image) throw Error('没有准备这段视频：' + line.text);
         chats.add(app, id, { who: line.who, image, video: line.text }, seen);
-        kit.sound('weixingMessage', seen ? 0.2 : 0.7);
+        kit.sound(skin.sound, seen ? 0.2 : 0.7);
         if (!seen) kit.banner({ app, title: kit.person(id).name, text: id === line.who ? '[视频]' : `${kit.person(line.who).name}: [视频]`, open: () => kit.launch(app, { with: id }) });
         await hand.wait(1100);
       },
@@ -544,7 +548,7 @@ export default function weixing(el, kit) {
         const id = line.to ?? line.who,
           seen = watching(id),
           said = chats.add(app, id, { who: line.who, file: line.text, got: 0 }, seen).messages.at(-1);
-        kit.sound('weixingMessage', seen ? 0.2 : 0.7);
+        kit.sound(skin.sound, seen ? 0.2 : 0.7);
         if (!seen) kit.banner({ app, title: kit.person(id).name, text: id === line.who ? plain(said) : `${kit.person(line.who).name}: ${plain(said)}`, open: () => kit.launch(app, { with: id }) });
         await Promise.race([take(said), hand.wait(3300)]);
         await hand.wait(700);
@@ -704,6 +708,16 @@ export default function weixing(el, kit) {
         }
         await hand.wait(900);
       },
+      /** 对方抖了一下窗口：开着就整个窗口抖，没开着就来一条通知 */
+      async shake(line, next, hand) {
+        const id = line.to ?? line.who,
+          seen = watching(id);
+        chats.add(app, id, { who: line.who, note: `"${kit.person(line.who).name}"给你发送了一个窗口抖动` }, seen);
+        kit.sound(skin.sound, seen ? 0.5 : 0.7);
+        if (seen) (wx.closest('[data-win]') ?? wx).animate([0, -9, 8, -8, 7, -6, 5, -3, 0].map((x, i) => ({ translate: `${x}px ${i % 2 ? 3 : 0}px` })), { duration: 620 });
+        else kit.banner({ app, title: kit.person(id).name, text: '[窗口抖动]', open: () => kit.launch(app, { with: id }) });
+        await hand.wait(1100);
+      },
       async recall(line, next, hand) {
         const said = (c) => c.messages.findLast((m) => m.who === line.who && !m.note)?.id ?? 0,
           [latest] = chats.list(app).sort((a, b) => said(b) - said(a));
@@ -712,7 +726,7 @@ export default function weixing(el, kit) {
         await hand.wait(900);
       },
     },
-    outside: ['say', 'recall', 'pic', 'video', 'sendfile', 'ghost', 'garble', 'ahead'],
+    outside: ['say', 'recall', 'pic', 'video', 'sendfile', 'ghost', 'garble', 'ahead', 'shake'],
     open(args) {
       if (args?.with) openChat(args.with);
       else if (!touch && state.chat) input.focus({ preventScroll: true });
@@ -770,5 +784,19 @@ export default function weixing(el, kit) {
       };
     },
   };
-}
+};
+
+const weixing = chatApp({
+  name: '卫星',
+  sound: 'weixingMessage',
+  moments: '朋友圈',
+  number: (id) => 'wxid_' + [...'0123456789'].map((c) => (hash(c + id) % 36).toString(36)).join(''),
+  nav: `<button title="收藏">${icon('fav')}</button>
+    <button title="朋友圈">${icon('moments')}</button>
+    <button title="小程序">${icon('mini')}</button>
+    <button class="wx-low" title="手机">${icon('phone')}</button>`,
+  top: tool('more', '聊天信息'),
+  tools: `${tool('emoji', '表情')}${tool('file', '发送文件')}${tool('shot', '截图')}${tool('history', '聊天记录', 'log')}<span></span>${tool('call', '语音通话')}${tool('video', '视频通话')}`,
+});
 weixing.sounds = { weixingMessage: url('message.wav') };
+export default weixing;

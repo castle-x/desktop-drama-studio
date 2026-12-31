@@ -1,0 +1,208 @@
+/* OO，2026 年的电脑版。骨架是卫星的 wx-desk，这里只改颜色、形状和多出来的几块。 */
+.mac-win[data-win='oo'] > .mac-body {
+  overflow: visible;
+}
+.wx-oo {
+  --green: #0099ff;
+  --red: #f74c30;
+  --ink: #1a1c1f;
+  --dim: #7a7f87;
+  --faint: #a3a8b0;
+  --hair: #e9ebee;
+  --ground: #f3f4f6;
+  --pale: #fff;
+  grid-template-columns: 78px 228px minmax(0, 1fr);
+}
+.wx-oo .wx-face {
+  border-radius: 50%;
+}
+.wx-oo .wx-mosaic {
+  background: #dfe7f0;
+}
+
+/* 侧栏 */
+.wx-oo .wx-nav {
+  gap: 6px;
+  background: #e9f1fa;
+}
+.wx-oo .wx-nav button {
+  border-radius: 12px;
+  color: #4a5460;
+  --under: #d3e8fb;
+}
+.wx-oo .wx-nav button:hover {
+  background: rgb(0 60 120 / 0.06);
+}
+.wx-oo .wx-nav button.wx-on {
+  background: rgb(0 153 255 / 0.13);
+  color: var(--green);
+}
+
+/* 会话列表 */
+.wx-oo .wx-side {
+  border-right-color: var(--hair);
+}
+.wx-oo .wx-find,
+.wx-oo .wx-side .wx-tool {
+  border-radius: 9px;
+  background: #f1f3f5;
+}
+.wx-oo .wx-side .wx-scroll {
+  padding: 0 8px 8px;
+}
+.wx-oo .wx-side .wx-row {
+  padding: 0 10px;
+  border-radius: 12px;
+}
+.wx-oo .wx-row:hover {
+  background: #f3f5f7;
+}
+.wx-oo .wx-row p {
+  color: var(--dim);
+}
+.wx-oo .wx-row.wx-on {
+  background: var(--green);
+}
+.wx-oo .wx-row.wx-on :is(h3, p, time, p i) {
+  color: #fff;
+}
+.wx-oo .wx-row.wx-on :is(p, time) {
+  opacity: 0.86;
+}
+
+/* 聊天 */
+.wx-oo .wx-bar {
+  height: 56px;
+  border-bottom-color: var(--hair);
+}
+.wx-oo .wx-bar h2 {
+  font-weight: 500;
+}
+.wx-top {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.wx-top .wx-tool {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: #3d444d;
+}
+.wx-top .wx-tool:hover,
+.wx-oo .wx-tools .wx-tool:hover {
+  background: rgb(0 20 50 / 0.06);
+}
+.wx-top .wx-i {
+  width: 20px;
+  height: 20px;
+}
+.wx-oo .wx-say p {
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+.wx-oo .wx-say p::before {
+  display: none;
+}
+.wx-oo .wx-my p {
+  --bubble: #0099ff;
+  color: #fff;
+}
+.wx-oo .wx-say a {
+  color: #0078d4;
+}
+.wx-oo .wx-my a {
+  color: #fff;
+  text-decoration: underline;
+}
+.wx-oo :is(.wx-image, .wx-file) {
+  border-radius: 12px;
+}
+.wx-oo .wx-file > i {
+  background: var(--green);
+}
+.wx-oo .wx-write {
+  position: relative;
+  height: 160px;
+  margin: 0 12px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+}
+.wx-oo .wx-tools {
+  padding: 4px 8px 0;
+}
+.wx-oo .wx-tools .wx-tool {
+  border-radius: 9px;
+  color: #3d444d;
+}
+.wx-oo .wx-tools .wx-i {
+  width: 20px;
+  height: 20px;
+}
+.wx-oo .wx-write textarea {
+  height: 72px;
+  padding: 2px 16px 0;
+}
+.wx-oo .wx-send {
+  position: absolute;
+  display: block;
+  right: 12px;
+  bottom: 10px;
+  width: 68px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--green);
+  color: #fff;
+  font-size: 13px;
+  opacity: 0.4;
+}
+.wx-oo.wx-typed .wx-send {
+  opacity: 1;
+}
+
+/* 群成员，放在聊天右边 */
+.wx-roster {
+  position: absolute;
+  top: 56px;
+  right: 0;
+  bottom: 0;
+  width: 148px;
+  padding: 6px 8px;
+  overflow: hidden auto;
+  border-left: 1px solid var(--hair);
+  scrollbar-width: none;
+}
+.wx-roster[hidden] {
+  display: none;
+}
+.wx-oo .wx-talk:has(.wx-roster:not([hidden])) :is(.wx-says, .wx-write) {
+  margin-right: 148px;
+}
+.wx-oo .wx-talk:has(.wx-roster:not([hidden])) .wx-write {
+  margin-right: 160px;
+}
+.wx-oo .wx-roster h4 {
+  padding: 8px 6px 6px;
+  color: var(--dim);
+}
+.wx-member {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.wx-member:hover {
+  background: rgb(0 20 50 / 0.05);
+}
+.wx-member > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

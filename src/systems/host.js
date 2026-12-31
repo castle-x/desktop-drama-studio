@@ -5,12 +5,23 @@ import { changeFile, now, setWorld, world } from '../world.js';
 import { createChats } from './chats.js';
 import { chosen } from './index.js';
 
+const NEAR = ['look', 'unlook', 'magnify', 'watch', 'log', 'unlog', 'aside', 'ahead'];
+
 export function createDevice({ root, system, shell: makeShell, apps: makers, sounds = {}, project }) {
   let people = project.people;
   const ids = chosen(system.id, project.apps).filter((id) => makers[id]),
     can = (id, act) => (system.apps[id].does ?? []).includes(act);
-  /** 剧本里没写明哪个应用时，用第一个会做这件事的 */
-  const route = (line, act = line.do) => (line.in && ids.includes(line.in) ? line.in : ids.find((id) => can(id, act)));
+  /** 剧本里没写明哪个应用时，用第一个会做这件事的。看图、翻记录看的是眼前那个应用；撤回的是这个人最近说的那句 */
+  const route = (line, act = line.do) => {
+    if (line.in && ids.includes(line.in)) return line.in;
+    const able = ids.filter((id) => can(id, act));
+    if (able.length > 1 && NEAR.includes(act) && able.includes(shell.front())) return shell.front();
+    if (able.length > 1 && act === 'recall') {
+      const said = (id) => Math.max(0, ...chats.list(id).flatMap((c) => c.messages.filter((m) => m.who === line.who && !m.note).map((m) => m.id)));
+      return able.reduce((best, id) => (said(id) > said(best) ? id : best));
+    }
+    return able[0];
+  };
   const chats = createChats(() => people);
   const bank = soundBank({ ...sounds, ...Object.assign({}, ...ids.map((id) => makers[id].sounds ?? {})) });
   const kit = {
