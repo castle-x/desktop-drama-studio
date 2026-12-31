@@ -10,8 +10,8 @@ export default {
     { w: 1280, h: 720, scales: [1.5, 2, 3], name: '16:9' },
     { w: 1280, h: 800, scales: [1.5, 2, 3], name: '16:10' },
   ],
-  styles: ['systems/macos/macos', 'systems/boot', 'apps/weixing/weixing', 'apps/oo/oo', 'apps/doujia/doujia'],
-  does: ['notify', 'boot', 'net', 'change', 'trash'],
+  styles: ['systems/macos/macos', 'systems/boot', 'apps/weixing/weixing', 'apps/oo/oo', 'apps/doujia/doujia', 'apps/cloude/cloude'],
+  does: ['notify', 'boot', 'shutdown', 'net', 'change', 'trash'],
   open: [],
   apps: {
     files: { name: '仿达', aka: ['访达', 'Finder'], version: '系统自带', icon: 'assets/macos/files.svg', always: true, does: ['file'] },
@@ -19,6 +19,7 @@ export default {
     oo: { name: 'OO', aka: ['QQ', '腾讯QQ', 'TIM'], version: '2026 年的电脑版', icon: 'assets/oo/oo.svg', does: ['say', 'reply', 'group', 'recall', 'pic', 'sendfile', 'look', 'magnify', 'video', 'watch', 'unlook', 'ghost', 'garble', 'log', 'aside', 'unlog', 'ahead', 'shake'] },
     browser: { name: 'Bafari 浏览器', aka: ['Bafari', 'Safari 浏览器', 'Safari', '浏览器'], version: '系统自带', icon: 'assets/macos/browser.svg', does: ['browse', 'upload', 'title', 'tags', 'publish', 'stats'] },
     notes: { name: '备忘录', version: '系统自带', icon: 'assets/macos/notes.svg', does: ['write'] },
+    cloude: { name: 'Cloude', aka: ['Claude', '克劳德'], version: '2026 年底的桌面版', icon: 'assets/cloude/cloude.svg', does: ['drop', 'ask', 'tell', 'tool', 'make'] },
     terminal: { name: '终端', version: '系统自带', icon: 'assets/macos/terminal.svg', does: ['cmd', 'out'] },
   },
 };

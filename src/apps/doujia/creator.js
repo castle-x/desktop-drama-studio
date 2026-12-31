@@ -5,7 +5,7 @@ import { NUMBERS, readStats } from './stats.js';
 
 export const HOST = 'creator.doujiia.com';
 const MOST = 30, // 标题最多几个字
-  UPLOAD = 9000; // 传一部影片要多久
+  WAIT = [3500, 9000]; // 传一部影片最快、最慢要多久
 const TABS = ['全部作品', '已发布', '审核中', '草稿'];
 const esc = (text) => String(text ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const size = (text) => [...text].length;
@@ -81,8 +81,8 @@ export default function creator(kit) {
     return `<h2 class="dj-h">作品管理</h2><div class="dj-tabs">${TABS.map((name) => `<span data-go="tab" data-id="${name}" class="${name === tab ? 'dj-on' : ''}">${name}${name === TABS[0] ? ' ' + works.length : works.some((w) => w.state === name) ? ' ' + works.filter((w) => w.state === name).length : ''}</span>`).join('')}</div>
       ${list
         .map(
-          (w) => `<div class="dj-work" data-at="${works.indexOf(w)}" data-part="作品「${esc(w.title)}」"><span>${cover(w.cover, w.title)}<b>${clock(w.long)}</b></span><div><h3>${esc(w.title)}</h3><time>${day(w.time)}<u class="${w.state === '草稿' ? 'dj-draft' : ''}">${w.state}</u></time>
-          <ul>${Object.entries(NUMBERS).map(([name, key]) => `<li>${name}<b data-key="${key}">${esc(w[key])}</b></li>`).join('')}</ul></div></div>`,
+          (w) => `<div class="dj-work" data-at="${works.indexOf(w)}" data-part="作品「${esc(w.title)}」"><span>${cover(w.cover, w.title)}${w.long ? `<b>${clock(w.long)}</b>` : ''}</span><div><h3>${esc(w.title)}</h3><time>${day(w.time)}<u class="${w.state === '草稿' ? 'dj-draft' : ''}">${w.state}</u></time>
+          <ul>${Object.entries(NUMBERS).map(([name, key]) => `<li>${name}<b data-key="${key}">${esc(w[key])}</b></li>`).join('')}${Object.entries(w.more ?? {}).map(([name, n]) => `<li>${esc(name)}<b>${esc(n)}</b></li>`).join('')}</ul></div></div>`,
         )
         .join('') || '<p class="dj-none">这里还没有作品</p>'}`;
   }
@@ -126,7 +126,7 @@ export default function creator(kit) {
   /** 传到哪了 */
   function moved() {
     const { got } = draft,
-      text = done() ? '上传完成' : `${Math.floor(got * 100)}%　还剩 ${Math.ceil(((1 - got) * UPLOAD) / 1000)} 秒`,
+      text = done() ? '上传完成' : `${Math.floor(got * 100)}%　还剩 ${Math.ceil(((1 - got) * draft.wait) / 1000)} 秒`,
       note = $('.dj-up em');
     if (note.textContent !== text) note.textContent = text;
     $('.dj-line').hidden = done();
@@ -138,19 +138,19 @@ export default function creator(kit) {
     const film = filmOf(name),
       mine = ++round,
       start = performance.now();
-    draft = { title: '', tags: [], ...draft, file: name, cover: film?.frames[0], long: film ? lengthOf(film) : 0, got: 0 };
+    draft = { title: '', tags: [], ...draft, file: name, cover: film?.frames[0], long: film ? lengthOf(film) : 0, wait: Math.min(WAIT[1], Math.max(WAIT[0], parseFloat(kit.fileSize(name)) * 700)), got: 0 };
     page = 'new';
     draw();
     const tick = () => {
       if (mine !== round) return;
-      draft.got = Math.min(1, (performance.now() - start) / UPLOAD);
+      draft.got = Math.min(1, (performance.now() - start) / draft.wait);
       if (page === 'new') moved();
       if (!done()) setTimeout(tick, 80);
     };
     setTimeout(tick, 80);
   }
   function put(state) {
-    works.unshift({ title: draft.title.trim() || draft.file.replace(/\.[^.]+$/, ''), time: kit.now(), long: draft.long, cover: draft.cover, plays: 0, likes: 0, comments: 0, shares: 0, state });
+    works.unshift({ title: draft.title.trim() || draft.file.replace(/\.[^.]+$/, ''), time: kit.now(), long: draft.long, cover: draft.cover, plays: 0, likes: 0, comments: 0, shares: 0, state, ...(works.some((w) => w.more) && { more: { 收藏: 0, 完播率: '-', 吸粉量: 0 } }) });
     clear();
     tab = TABS[0];
     page = 'works';
@@ -290,7 +290,7 @@ export default function creator(kit) {
     reset() {
       clearTimeout(fading);
       el.querySelector('.dj-toast')?.remove();
-      works = world.works.map((w) => ({ long: 30, plays: 0, likes: 0, comments: 0, shares: 0, state: '已发布', ...w, time: (w.time ?? world.clock).replace('T', ' '), cover: world.pics[w.cover] ?? (/^data:image\//.test(w.cover) ? w.cover : undefined) }));
+      works = world.works.map((w) => ({ plays: 0, likes: 0, comments: 0, shares: 0, state: '已发布', ...w, time: (w.time ?? world.clock).replace('T', ' '), cover: world.pics[w.cover] ?? (/^data:image\//.test(w.cover) ? w.cover : undefined) }));
       this.home();
     },
     spot({ do: act }) {

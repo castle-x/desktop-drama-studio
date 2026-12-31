@@ -1,0 +1,363 @@
+/* Cloude，2026 年底的桌面版：中性灰的底，陶土色只给星芒和发送按钮。 */
+.cl {
+  --clay: #d97757;
+  --ink: #0b0b0b;
+  --mid: #515151;
+  --dim: #878787;
+  --hair: rgb(0 0 0 / 0.09);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  background: #fff;
+  color: var(--ink);
+  font-family: -apple-system, 'PingFang SC', sans-serif;
+  font-size: 14px;
+  line-height: 22px;
+}
+.cl-star {
+  flex: none;
+  display: block;
+  width: 34px;
+  height: 34px;
+  color: var(--clay);
+}
+
+/* 侧栏 */
+.cl-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 48px 8px 8px;
+  border-right: 1px solid var(--hair);
+  background: #fafafa;
+  font-size: 13px;
+  line-height: 20px;
+}
+.mac .cl-side nav button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.mac .cl-side nav button:hover,
+.cl-past > div:hover {
+  background: rgb(0 0 0 / 0.045);
+}
+.cl-side h4 {
+  margin: 16px 10px 4px;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 400;
+}
+.cl-past {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.cl-past > div {
+  overflow: hidden;
+  height: 30px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  color: var(--mid);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cl-past > .cl-on {
+  background: rgb(0 0 0 / 0.07);
+  color: var(--ink);
+}
+.cl-side footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 6px 0 0;
+  padding: 8px 8px 2px;
+  border-top: 1px solid var(--hair);
+}
+.cl-me {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #444;
+  color: #fff;
+  font-size: 13px;
+  font-style: normal;
+}
+.cl-me img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cl-side footer b,
+.cl-side footer em {
+  display: block;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 15px;
+}
+.cl-side footer em {
+  color: var(--dim);
+  font-weight: 400;
+}
+
+/* 右边：还没开始时输入框在中间，说过话以后在底下 */
+.cl-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+.cl-main > header {
+  flex: none;
+  align-self: stretch;
+  height: 46px;
+  padding: 12px 20px;
+  font-size: 13px;
+  line-height: 22px;
+}
+.cl-main > header b {
+  font-weight: 500;
+}
+.cl-feed {
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  padding: 6px max(28px, calc(50% - 300px)) 18px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.cl-feed > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cl-home .cl-feed {
+  display: none;
+}
+.cl-main h1 {
+  display: none;
+}
+.mac .cl-home h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 138px 0 26px;
+  font-family: ui-serif, 'New York', 'Songti SC', serif;
+  font-size: 34px;
+  line-height: 42px;
+}
+
+/* 输入框 */
+.cl-box {
+  flex: none;
+  width: min(600px, calc(100% - 56px));
+  padding: 12px 12px 10px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.12),
+    0 4px 18px rgb(0 0 0 / 0.05);
+}
+.cl-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cl-files:not(:empty) {
+  margin-bottom: 10px;
+}
+.cl-file {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 52px;
+  padding: 0 14px 0 8px;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.cl .mac-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.cl .mac-icon img {
+  width: 36px;
+  height: 36px;
+}
+.cl .mac-ext {
+  display: none;
+}
+.cl-file b,
+.cl-made b {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.cl-file em,
+.cl-made em {
+  display: block;
+  color: var(--dim);
+  font-size: 11px;
+  font-style: normal;
+  line-height: 14px;
+}
+.mac .cl-box textarea {
+  display: block;
+  width: 100%;
+  height: 24px;
+  padding: 1px 4px;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 22px;
+}
+.mac .cl-box textarea::placeholder {
+  color: var(--dim);
+}
+.cl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.cl-home .cl-row {
+  margin-top: 20px;
+}
+.cl-row > span {
+  flex: 1;
+}
+.cl-row em {
+  color: var(--mid);
+  font-size: 13px;
+  font-style: normal;
+}
+.mac .cl-row button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--mid);
+}
+.mac .cl-row button:hover {
+  background: rgb(0 0 0 / 0.05);
+}
+.mac .cl-row .cl-send,
+.mac .cl-row .cl-send:hover {
+  background: var(--clay);
+  color: #fff;
+  transition: opacity 0.15s;
+}
+.mac .cl-row .cl-send:disabled {
+  opacity: 0.4;
+}
+.mac .cl-note {
+  flex: none;
+  padding: 8px 0 9px;
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 14px;
+}
+.cl-home .cl-note {
+  display: none;
+}
+
+/* 对话 */
+.cl-mine {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.mac .cl-mine p {
+  max-width: 80%;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.05);
+  font-size: 15px;
+  line-height: 22px;
+}
+.mac .cl-said {
+  font-size: 15px;
+  line-height: 25px;
+  white-space: pre-wrap;
+}
+.cl-tool h5 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 6px;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+.mac .cl-tool pre {
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: #f6f6f6;
+  color: var(--mid);
+  font-family: 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  line-height: 19px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cl-tool pre b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.cl-made {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 62px;
+  padding: 0 12px;
+  border-radius: 13px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+.cl-made:hover {
+  background: #fafafa;
+}
+.cl-made > span:nth-child(2) {
+  flex: 1;
+}
+.mac .cl-made button {
+  height: 28px;
+  padding: 0 13px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
+  font-size: 13px;
+}
+.cl-wait {
+  padding-top: 14px;
+}
+.cl-wait[hidden] {
+  display: none;
+}
+.cl-wait .cl-star {
+  width: 22px;
+  height: 22px;
+  animation: cl-turn 1.6s ease-in-out infinite;
+}
+@keyframes cl-turn {
+  50% {
+    transform: rotate(90deg) scale(0.78);
+  }
+  100% {
+    transform: rotate(180deg);
+  }
+}

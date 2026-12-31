@@ -2,7 +2,7 @@
 import creator, { HOST } from '../../apps/doujia/creator.js';
 import { parts, world } from '../../world.js';
 import { createPicker } from './pick.js';
-import { at, esc, glyph, locate, shapeOf } from './ui.js';
+import { at, esc, glyph, isOldFilm, locate, shapeOf } from './ui.js';
 
 const TILES = [['邮箱', 'mail', '#2f9bff'], ['新闻', 'book', '#ff5a5f'], ['天气', 'sun', '#38b6f0'], ['地图', 'pin', '#35c46a'], ['视频', 'play', '#7a5cf0'], ['购物', 'cart', '#ff9a2e'], ['百科', 'globe', '#5c6675'], ['收藏', 'star', '#f5b80a']];
 const START = `<div class="mac-start"><section><h2>个人收藏</h2><div class="mac-tiles">${TILES.map(
@@ -38,7 +38,7 @@ export default function browser(el, kit) {
     strip = $('.mac-tabs');
   let tabs, tab, loading;
   const picker = createPicker(el.firstElementChild);
-  const isFilm = (name, node = '') => shapeOf(name, node) === 'video';
+  const isFilm = (name, node = '') => shapeOf(name, node) === 'video' && !isOldFilm(name);
   const site = creator({
     ...kit,
     glyph,

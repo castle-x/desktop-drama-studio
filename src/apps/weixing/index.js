@@ -425,6 +425,12 @@ export const chatApp = (skin) => function (el, kit) {
     );
     for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => done.abort(), done);
   });
+  // 收完的文件能直接拖走，外壳没有给 carry 就是这台设备拖不了
+  says.addEventListener('pointerdown', (e) => {
+    const card = e.target.closest('.wx-file'),
+      m = card && chats.get(app, state.chat).messages.find((one) => String(one.id) === card.dataset.id);
+    if (m && !e.button && (m.got ?? 1) === 1) kit.carry?.(e, card.querySelector('.wx-icon'), ['下载', m.file]);
+  });
   find.addEventListener('input', draw);
   seek?.addEventListener('input', draw);
   // 手指按住一页往上推

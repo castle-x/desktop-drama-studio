@@ -94,7 +94,7 @@ const KINDS = {
   xls: ['sheet', 'Excel 工作簿'], xlsx: ['sheet', 'Excel 工作簿'], csv: ['sheet', 'CSV 文稿'], numbers: ['sheet', 'Numbers 表格'],
   ppt: ['slides', 'PowerPoint 演示文稿'], pptx: ['slides', 'PowerPoint 演示文稿'], key: ['slides', 'Keynote 演示文稿'],
   png: ['image', 'PNG 图像'], jpg: ['image', 'JPEG 图像'], jpeg: ['image', 'JPEG 图像'], gif: ['image', 'GIF 图像'], heic: ['image', 'HEIF 图像'], webp: ['image', 'WebP 图像'],
-  mp4: ['video', 'MPEG-4 影片'], mov: ['video', 'QuickTime 影片'], avi: ['video', 'AVI 影片'],
+  mp4: ['video', 'MPEG-4 影片'], mov: ['video', 'QuickTime 影片'], avi: ['video', 'AVI 影片'], wmv: ['video', 'Windows Media 影片'],
   mp3: ['audio', 'MP3 音频'], m4a: ['audio', 'Epple MPEG-4 音频'], wav: ['audio', '波形音频'], flac: ['audio', 'FLAC 音频'],
   zip: ['zip', 'ZIP 归档'], rar: ['zip', 'RAR 归档'], '7z': ['zip', '7-Zip 归档'], gz: ['zip', 'GZip 归档'], dmg: ['zip', '磁盘映像'],
   py: ['code', 'Python 脚本'], js: ['code', 'JavaScript 脚本'], ts: ['code', 'TypeScript 源代码'], html: ['code', 'HTML 文稿'], css: ['code', 'CSS 样式表'], json: ['code', 'JSON 文稿'], sh: ['code', 'Shell 脚本'], c: ['code', 'C 源代码'], cpp: ['code', 'C++ 源代码'], java: ['code', 'Java 源代码'], swift: ['code', 'Swift 源代码'],
@@ -104,6 +104,8 @@ export const isFolder = (node) => typeof node === 'object';
 export const isPicture = (node) => typeof node === 'string' && node.startsWith('data:image');
 export const kindOf = (name, node) => (isFolder(node) ? '文件夹' : (KINDS[ext(name)]?.[1] ?? (isPicture(node) ? '图像' : '文稿')));
 export const shapeOf = (name, node) => (isFolder(node) ? 'folder' : isPicture(node) ? 'image' : (KINDS[ext(name)]?.[0] ?? 'doc'));
+/** 过去的影片格式，这台电脑放不了，发布后台也不收 */
+export const isOldFilm = (name) => ext(name) === 'wmv';
 /** 文件的图标。图片显示缩略图，别的在纸上印扩展名 */
 export function fileIcon(name, node) {
   if (isPicture(node)) return `<img class="mac-thumb" src="${node}" alt="" draggable="false">`;
@@ -116,7 +118,7 @@ export const seedOf = (name) => [...name].reduce((sum, c) => (sum * 31 + c.codeP
 // 文字文件按真的字数算大小，别的按种类给一个像样的数
 const WEIGHT = { image: 2.6e6, video: 4.2e8, audio: 7e6, zip: 6e7, pdf: 9e5, word: 6e4, sheet: 4e4, slides: 5e6 };
 export function sizeText(name, node) {
-  const told = filmOf(name)?.size;
+  const told = world.sizes[name] ?? filmOf(name)?.size;
   if (told) return told;
   const weight = WEIGHT[shapeOf(name, node)],
     bytes = weight ? weight * (0.4 + (seedOf(name) % 100) / 80) : new Blob([node]).size;

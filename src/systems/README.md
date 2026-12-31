@@ -52,7 +52,7 @@ export default (root, { system, project }) =>
 | `spot(line)` | 应用在最前时，这一句落在哪个元素上 |
 | `describe()` | 给 AI 看：现在显示着什么（标题、消息、文字） |
 
-可选：`open(args)`（被 `kit.launch(id, args)` 打开时）、`enter()`（换场或网络通断）、`cast()`（角色改了名字）、`changed(路径)`（文件变了，正显示着的要跟着变）。
+可选：`open(args)`（被 `kit.launch(id, args)` 打开时）、`near(line)`（应用在最前、手边就能做这一句时，返回做它的函数，不切去别的应用）、`enter()`（换场或网络通断）、`cast()`（角色改了名字）、`changed(路径)`（文件变了，正显示着的要跟着变）。
 
 外壳把应用弄到最前时要经过 `kit.launch`，应用靠它的 `open()` 知道自己被看到了，未读在这时清掉。外壳的样式只写在自己的类名下，不写裸的 `button`、`input`，会影响应用里的控件。
 
@@ -84,6 +84,9 @@ export default (root, { system, project }) =>
 | `open` | `app` | 打开应用（外壳的 `show` 处理）；`app: 'chat'` 带 `with`。XP 上还没登录过的 OO 会先输密码、点「登录」；这一场的 `open` 里有 `ooPanel` 就是早登录了 |
 | `close` | `app` | 关掉应用（外壳的 `leave` 处理） |
 | `file` | `text` | 打开文件或文件夹，写法 `文稿/旧照片/说明.txt`，一层层点进去。影片在 `world.videos` 里有同名的就开播放窗口，看到准备的画面放完；`long` 是播放条上的时长 |
+| `drop` | `text` | 把文件拖到程序坞的 Cloude 图标上，松手就挂在它的输入框里。正看着的聊天里有这个文件就从聊天里拖，否则去「下载」里找 |
+| `ask` | `text` | 在 Cloude 里打字发出去，连同挂着的文件 |
+| `tool` / `tell` / `make` | `text` | Cloude 运行命令（第一行是命令，后面几行是输出）/ 一个字一个字回答 / 交出文件，同时放进「下载」。都要先 `ask` |
 | `browse` | `text` | 访问网址。`world.pages[网址]` 是 `{ title, html }`，没有就显示打不开 |
 | `upload` / `title` / `tags` / `publish` | `text` | 抖加创作者中心里选影片上传 / 填标题 / 加话题（空格隔开）/ 发布（没传完就等传完）。要先 `browse` 到 `creator.doujiia.com` |
 | `stats` | `text` | 最新一条作品的数字滚到 `播放 12.8万 点赞 1.6万 评论 2315 分享 4087`，写哪几样就动哪几样 |
@@ -96,6 +99,7 @@ export default (root, { system, project }) =>
 | `notify` | `from`、`text` | 系统通知 |
 | `unlock` | | 从锁屏进来 |
 | `boot` | | 从黑屏开机，一直演到能操作（电脑含登录，手机停在锁屏）。只有 XP 按当年的速度慢慢演，现在的设备两秒左右 |
+| `shutdown` | | 从菜单里点「关机…」，确认，窗口收走，黑屏。只有水果电脑会，之后除了 `boot` 都演不了 |
 | `refresh` | `n` | 在桌面空白处右键刷新几次 |
 | `song` | `text` | 在播放器的歌单里一口气滚到这首歌，双击，从头放。可以只写歌名，歌单里没有就报错。`world.songs` 里写到的歌排在歌单最后，照剧本打开时总停在第一首 |
 | `volume` | `level`、`at` | 按住音量滑块拖到百分之几。有 `at` 就停着手听，歌放到第几秒才去拖，看的是播放器的播放位置 |

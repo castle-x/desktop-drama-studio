@@ -5,11 +5,12 @@
 // videos 聊天里会发的视频，也是同名影片文件放出来的画面（名字: { fps, frames: [data:image], sound: data:audio, long: 播放条上写几秒, size: '236 MB' }），影片文件写不写 .mp4 都认；
 // sizes 文件标多大（文件名: '12.6 MB'），没写就按内容算；later 里压缩包的内容写成文件夹那样的对象，收下是一个文件，解压才看得到里面；
 // songs 播放器的歌单里排在最后的几首，按写的顺序（要演翻着找歌，就把要找的那首写在这里）；
-// works 发布后台里以前的作品，新的在前（{ title, time, long, cover: world.pics 里的名字或 data:image, plays, likes, comments, shares }）；
+// works 发布后台里以前的作品，新的在前（{ title, time, long, cover: world.pics 里的名字或 data:image, plays, likes, comments, shares, more: 后面再加的几样 { 收藏: '2.4万' } }），long 不写或写 0 就不标时长；
+// asks Cloude 侧栏里以前的任务，新的在前，一条一个标题；
 // crowd 群标题上写几个人（群编号: 人数），不写就用角色里的 size，再没有就按实际的人数。
 // wall XP 的桌面壁纸：不写是蓝天草地，写 'vora' 是藏在里面的彩蛋；games XP 桌面上摆哪些 2008 年的游戏：true 是全部，也可以写一组名字，不写就不摆；tools 同样写法，摆程序员当年装的软件；account XP 的登录账户，不写就和主角同名
 const defaults = {
-  clock: '2008-11-14T21:43', chat: null, chats: [], ahead: [], group: '我的好友', hide: [], offline: [], wall: '', games: null, tools: null, account: '', net: true, pages: {}, files: null, notes: [], lock: false, off: false, wifi: 'Home-5G', later: {}, sizes: {}, songs: [], pics: {}, videos: {}, works: [], crowd: {},
+  clock: '2008-11-14T21:43', chat: null, chats: [], ahead: [], group: '我的好友', hide: [], offline: [], wall: '', games: null, tools: null, account: '', net: true, pages: {}, files: null, notes: [], lock: false, off: false, wifi: 'Home-5G', later: {}, sizes: {}, songs: [], pics: {}, videos: {}, works: [], asks: [], crowd: {},
 };
 export const world = {
   ...defaults,

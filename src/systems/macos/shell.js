@@ -6,7 +6,7 @@ import { createIme } from '../ime.js';
 import { createLogin } from './login.js';
 import { drawLook } from './look.js';
 import { createMenuBar } from './menubar.js';
-import { asset, at, closeMenu, esc, fileIcon, FROST, glyph, isFolder, make, popMenu, shapeOf, sizeText } from './ui.js';
+import { asset, at, closeMenu, esc, fileIcon, FROST, glyph, isFolder, isOldFilm, make, popMenu, shapeOf, sizeText } from './ui.js';
 import { createWindows } from './windows.js';
 
 const LOOK = 'look', // 快速查看的窗口
@@ -17,12 +17,13 @@ const WINDOWS = {
   weixing: { w: 880, h: 600, r: 20, at: [12, 12], dx: 40 },
   oo: { w: 900, h: 604, r: 20, at: [12, 12], dx: 16, dy: -6 },
   browser: { w: 1032, h: 604, r: 26, at: [19, 19], dx: -4 },
+  cloude: { w: 900, h: 604, r: 20, at: [16, 16], dx: 10, dy: -6 },
   notes: { w: 960, h: 560, r: 26, at: [19, 19], dx: -30, dy: -4 },
   terminal: { w: 646, h: 478, r: 16, at: [9, 9], dx: -60, dy: 10 },
 };
 const PLAIN = { w: 880, h: 580, r: 20, at: [12, 12] };
 // 程序坞的次序。项目没选用的应用不出现，后面这些只是摆着
-const DOCK = ['files', 'apps', 'browser', 'messages', 'mail', 'calendar', 'photos', 'music', 'notes', 'terminal', 'weixing', 'oo', 'settings', '|', 'trash'];
+const DOCK = ['files', 'apps', 'browser', 'messages', 'mail', 'calendar', 'photos', 'music', 'notes', 'cloude', 'terminal', 'weixing', 'oo', 'settings', '|', 'trash'];
 const DECOR = { apps: 'App', messages: '信息', mail: '邮件', calendar: '日历', photos: '照片', music: '音乐', settings: '系统设置', trash: '废纸篓' };
 const STAY = 5200; // 横幅停多久
 
@@ -58,6 +59,7 @@ export default function shell(root, kit) {
       changed();
     },
     hide: (id) => wins.isOpen(id) && wins.minimize(id),
+    shutdown: askOff,
   });
 
   function changed() {
@@ -103,8 +105,10 @@ export default function shell(root, kit) {
     else kit.look(name, node, el.firstElementChild, ['桌面', name]);
   }
   desk.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.mac-file');
     wins.blur();
-    pick(e.target.closest('.mac-file'));
+    pick(el);
+    if (el && !e.button) kit.carry(e, el.firstElementChild, ['桌面', el.dataset.name]);
   });
   desk.addEventListener('dblclick', (e) => {
     const el = e.target.closest('.mac-file');
@@ -148,6 +152,91 @@ export default function shell(root, kit) {
     kit.sound('banner');
   }
 
+  // 提示框：图标、一句标题、一句说明、几个按钮，最后一个是蓝的。点了哪个就交给 done
+  let alert = null;
+  function ask({ icon, title, text, buttons = ['好'], done = () => {} }) {
+    alert?.remove();
+    alert = make(`<div class="mac-alert" data-part="提示框">${FROST}<img src="${icon}" alt="" draggable="false"><b>${esc(title)}</b><p>${esc(text)}</p><footer>${buttons.map((name) => `<button>${name}</button>`).join('')}</footer></div>`);
+    mac.append(alert);
+    alert.animate([{ opacity: 0, scale: 0.94 }, {}], { duration: 180, easing: 'ease-out' });
+    alert.addEventListener('click', (e) => {
+      const button = e.target.closest('button');
+      if (!button) return;
+      alert.remove();
+      alert = null;
+      done(button.textContent);
+    });
+  }
+  /** 蓝色的那个按钮。没有提示框就是 undefined */
+  const yes = () => alert?.querySelector('button:last-child');
+
+  // 关机：先问一句，点了「关机」窗口一个个收掉，再黑屏
+  let leaving = 0;
+  function askOff() {
+    ask({
+      icon: asset('system.svg'),
+      title: '你确定要现在将电脑关机吗？',
+      text: '所有打开的应用都会退出。',
+      buttons: ['取消', '关机'],
+      done(name) {
+        if (name !== '关机') return;
+        for (const id of wins.open()) wins.close(id);
+        leaving = setTimeout(() => {
+          boot.off();
+          mac.querySelector('.boot').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-in' });
+        }, 520);
+      },
+    });
+  }
+
+  // 拖文件：图标跟着指针走，松手时下面是能收文件的应用（窗口或程序坞图标）就交给它，不是就飞回去
+  const accepts = (id) => kit.ids.includes(id) && kit.system.apps[id].does?.includes('drop');
+  kit.finder = {};
+  kit.carry = (start, icon, path) => {
+    const done = new AbortController(),
+      { left, top } = mac.getBoundingClientRect(),
+      home = icon.getBoundingClientRect();
+    let ghost = null,
+      over = null,
+      to = [start.clientX, start.clientY];
+    const mark = (next) => {
+      if (over === next) return;
+      over?.classList.remove('mac-aimed');
+      over = next;
+      over?.classList.add('mac-aimed');
+    };
+    const under = () => {
+      const el = document.elementFromPoint(...to)?.closest('.mac-tile, .mac-win');
+      return el && accepts(el.dataset.app ?? el.dataset.win) ? el : null;
+    };
+    document.addEventListener(
+      'pointermove',
+      (e) => {
+        to = [e.clientX, e.clientY];
+        if (!ghost && Math.hypot(to[0] - start.clientX, to[1] - start.clientY) < 5) return;
+        if (!ghost) {
+          ghost = make(`<div class="mac-carried"><span class="mac-icon">${icon.innerHTML}</span><b>${esc(path.at(-1))}</b></div>`);
+          mac.append(ghost);
+        }
+        ghost.style.transform = `translate(${Math.round(to[0] - left - 40)}px, ${Math.round(to[1] - top - 36)}px)`;
+        mark(under());
+      },
+      done,
+    );
+    const drop = () => {
+      done.abort();
+      const id = over && (over.dataset.app ?? over.dataset.win);
+      mark(null);
+      if (!ghost) return;
+      if (id) {
+        ghost.remove();
+        kit.launch(id, { file: path });
+      } else
+        ghost.animate([{}, { transform: `translate(${home.left - left}px, ${home.top - top}px)`, opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).onfinish = () => ghost.remove();
+    };
+    for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, drop, done);
+  };
+
   // 应用能用的：弹出菜单、快速查看、应用图标、输入法
   kit.menu = (e, items, pick) => popMenu(mac, items, spot(e), pick);
   kit.appIcon = iconOf;
@@ -165,6 +254,8 @@ export default function shell(root, kit) {
   kit.look = (name, node, icon, path = [name]) => {
     looking = path.join('/');
     for (const id of OWN) wins.close(id);
+    if (isOldFilm(name))
+      return ask({ icon: asset('video.svg'), title: `无法打开文稿“${name}”。`, text: '文件可能已损坏，或是 QuickTime Player 无法识别的文件格式。' });
     const reel = shapeOf(name, node) === 'video' && filmOf(name);
     if (reel) {
       source = icon;
@@ -186,8 +277,13 @@ export default function shell(root, kit) {
   const look = wins.add(LOOK, { part: '快速查看窗口', r: 26, bare: true, dx: 60, dy: -10 });
   const screen = wins.add(FILM, { part: '影片窗口', r: 16, at: [12, 12], dy: -21 });
   film = createFilm(screen.body);
-  /** 正放着影片就看到画面放完，指针挪到窗口外面不挡着 */
+  /** 正放着影片就看到画面放完，指针挪到窗口外面不挡着。打不开就看清提示，点「好」 */
   kit.watch = async (hand) => {
+    if (alert) {
+      await hand.wait(1500);
+      await press(hand, yes());
+      return;
+    }
     if (!rolling) return;
     await rolling;
     rolling = null;
@@ -238,6 +334,24 @@ export default function shell(root, kit) {
         hand.jump([Math.round(width * 0.56), Math.round(height * 0.6)]);
         await login.enter(hand);
       },
+      /** 把文件拖到程序坞的图标上，应用打开时已经带着它。正看着的聊天里就有这个文件，直接从聊天里拖，没有才去仿达找 */
+      async drop({ text }, next, hand) {
+        const id = kit.ids.find(accepts);
+        const card = [...(wins.get(front())?.el.querySelectorAll('.wx-file') ?? [])].findLast((el) => el.dataset.name === text);
+        if (!card) await show('files', hand);
+        const icon = card?.querySelector('.wx-icon') ?? (await kit.finder.reveal(text, hand));
+        await hand.drag(icon, tile(id).firstElementChild, 1000);
+        await hand.wait(800);
+      },
+      /** 系统菜单里点「关机…」，再点一次确认，等到屏幕全黑 */
+      async shutdown(line, next, hand) {
+        await bar.shutdown(hand);
+        await hand.wait(900);
+        await hand.click(yes());
+        while (boot.phase() !== 'off') await hand.wait(40);
+        hand.jump([-40, -40]);
+        await hand.wait(1000);
+      },
       net: ({ off }, next, hand) => bar.net(Boolean(off), hand),
       /** 在桌面图标上按右键，选「移到废纸篓」 */
       async trash({ text }, next, hand) {
@@ -257,7 +371,7 @@ export default function shell(root, kit) {
     },
     outside: ['notify'],
     clock: () => bar.clock,
-    spot: (line) => ({ notify: bar.clock, net: bar.wifi })[line.do] ?? (['change', 'trash'].includes(line.do) ? [...desk.children].find((f) => f.dataset.name === parts(line.file ?? line.text).at(-1)) : null),
+    spot: (line) => ({ notify: bar.clock, net: bar.wifi, shutdown: mac.querySelector('.mac-bar nav span') })[line.do] ?? (['change', 'trash'].includes(line.do) ? [...desk.children].find((f) => f.dataset.name === parts(line.file ?? line.text).at(-1)) : null),
     phase: () => (boot.phase() === 'on' && login.shown() ? 'login' : boot.phase()),
     power: () => (boot.phase() === 'on' ? boot.off() : boot.start()),
     net: () => bar.signs(),
@@ -273,6 +387,10 @@ export default function shell(root, kit) {
       timers.clear();
       banners.replaceChildren();
       closeMenu(mac);
+      clearTimeout(leaving);
+      alert?.remove();
+      alert = null;
+      mac.querySelector('.mac-carried')?.remove();
       ime.hide();
       running.clear();
       running.add('files');
@@ -291,6 +409,7 @@ export default function shell(root, kit) {
       front: front() && kit.system.apps[front()].name,
       windows: wins.open().map((id) => (id === LOOK ? '快速查看：' + look.body.querySelector('b').textContent : id === FILM ? '影片：' + looking.split('/').at(-1) : kit.system.apps[id].name)),
       desktop: Object.keys(at(['桌面'])),
+      ...(alert && { alert: alert.innerText }),
       notices: [...banners.children].map((el) => el.innerText),
     }),
   };

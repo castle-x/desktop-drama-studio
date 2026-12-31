@@ -121,7 +121,12 @@ export default function manager(el, kit) {
       go((back ? past : next).pop(), true);
     }
   });
-  list.addEventListener('pointerdown', (e) => pick(e.target.closest('.mac-file')));
+  list.addEventListener('pointerdown', (e) => {
+    const file = e.target.closest('.mac-file'),
+      f = file && entries()[file.dataset.i];
+    pick(file);
+    if (f?.path && !e.button) kit.carry(e, file.querySelector('.mac-icon'), f.path);
+  });
   list.addEventListener('dblclick', (e) => {
     const file = e.target.closest('.mac-file');
     if (file) open(file);
@@ -141,8 +146,17 @@ export default function manager(el, kit) {
     const parts = text.replace(/^~?\/+/, '').split('/').map((p) => p.trim()).filter(Boolean);
     return at(parts) === undefined && parts.length === 1 && !(parts[0] in SIDE) ? locate(parts[0]) : parts;
   };
-  return {
-    acts: {
+  /** 把放着这个文件的文件夹打开，给出它的图标 */
+  kit.finder.reveal = async (text, hand) => {
+    const to = target(text);
+    if (!to || at(to) === undefined) throw Error('电脑里没有这个文件：' + text);
+    const dir = to.slice(0, -1);
+    if (find.value || path.join('/') !== dir.join('/')) await acts.file({ text: dir.join('/') }, null, hand);
+    const file = named(to.at(-1));
+    file.scrollIntoView({ block: 'nearest' });
+    return file.querySelector('.mac-icon');
+  };
+  const acts = {
       async file({ text }, next, hand) {
         const to = target(text);
         if (!to || (at(to) === undefined && !(to[0] in SIDE))) throw Error('电脑里没有这个文件：' + text);
@@ -167,7 +181,9 @@ export default function manager(el, kit) {
         }
         await kit.watch(hand);
       },
-    },
+  };
+  return {
+    acts,
     open(args) {
       if (args?.path) go(args.path);
     },

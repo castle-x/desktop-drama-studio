@@ -89,6 +89,9 @@ export function createDevice({ root, system, shell: makeShell, apps: makers, sou
     }
     if (line.do === 'close') return shell.leave(line.app, hand);
     if (shell.acts?.[line.do]) return shell.acts[line.do](line, next, hand);
+    // 正看着的应用手边就有，不用切去别处
+    const near = apps[shell.front()]?.near?.(line);
+    if (near) return near(line, next, hand);
     const id = line.do === 'open' ? chatApp(line) : route(line),
       act = apps[id]?.acts[line.do === 'open' ? 'chat' : line.do];
     if (!act) throw Error('现在选用的应用里，没有会做这件事的');

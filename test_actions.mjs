@@ -230,6 +230,20 @@ test('发文件和发布后台写得出也认得回来', () => {
   for (const text of ['作品数据 很多', '作品数据 播放 12 转发 3', '填标题 ' + '长'.repeat(31), '乙发文件 下载/a.zip', '我发文件 a.zip']) assert.equal(mac.read(text).do, 'free', text)
   assert.equal(grammar({ system: 'ios', apps: null, people }).read('乙发文件 a.zip').do, 'free')
 })
+test('把文件丢给 Cloude、让它干活、关机写得出也认得回来', () => {
+  const mac = grammar({ system: 'macos', apps: null, people })
+  const lines = {
+    '丢给 Cloude 录像1.wmv': { who: 'me', do: 'drop', text: '录像1.wmv' },
+    '问 Cloude：转成 MP4': { who: 'me', do: 'ask', text: '转成 MP4' },
+    'Cloude 运行 ffprobe 录像1.wmv\nwmv3, 1024x768': { do: 'tool', text: 'ffprobe 录像1.wmv\nwmv3, 1024x768' },
+    'Cloude：转好了：在「下载」里': { do: 'tell', text: '转好了：在「下载」里' },
+    'Cloude 交出文件 录像1.mp4': { do: 'make', text: '录像1.mp4' },
+    '关机': { who: 'me', do: 'shutdown' },
+  }
+  for (const [text, line] of Object.entries(lines)) { assert.deepEqual(mac.read(text), line, text); assert.equal(mac.write(line), text); assert.equal(mac.missing(line), false) }
+  const without = grammar({ system: 'macos', apps: ['files'], people })
+  for (const text of ['问 Cloude：转成 MP4', '丢给 Cloude 录像1.wmv']) { const line = without.read(text); assert.ok(line.do === 'free' || without.missing(line), text) }
+})
 test('收到的文件放进下载，影片按名字对上画面', async () => {
   const { filmOf, lengthOf, receiveFile, setWorld, world } = await import('./src/world.js')
   setWorld({ files: { 下载: { '旧.txt': '原来的' } }, later: { '下载/新.txt': '准备好的' }, videos: { 发给2026: { fps: 10, frames: ['a', 'b'], long: 103 } } })

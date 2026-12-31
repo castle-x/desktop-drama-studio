@@ -287,6 +287,92 @@
   background: rgb(255 255 255 / 0.3);
 }
 
+/* 提示框 */
+.mac-alert {
+  position: absolute;
+  z-index: 70;
+  top: 50%;
+  left: 50%;
+  width: 268px;
+  margin: -130px 0 0 -134px;
+  padding: 18px 16px 16px;
+  border-radius: 26px;
+  background: rgb(246 247 249 / 0.9);
+  box-shadow:
+    var(--rim),
+    0 0 0 0.5px rgb(0 0 0 / 0.18),
+    0 18px 50px rgb(0 0 0 / 0.32);
+  --frost: blur(30px) saturate(1.8);
+}
+.mac-alert img {
+  display: block;
+  width: 52px;
+  height: 52px;
+  margin: 0 0 12px 2px;
+  object-fit: contain;
+}
+.mac-alert b {
+  display: block;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.mac .mac-alert p {
+  padding: 5px 4px 0;
+  font-size: 12px;
+  line-height: 17px;
+}
+.mac-alert footer {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.mac .mac-alert button {
+  flex: 1;
+  height: 30px;
+  border-radius: 15px;
+  background: rgb(0 0 0 / 0.09);
+  font-weight: 500;
+}
+.mac .mac-alert button:last-child {
+  background: var(--blue);
+  color: #fff;
+}
+.mac .mac-alert button:active {
+  filter: brightness(0.88);
+}
+
+/* 拖着的文件。aimed 是松手就会收下它的地方 */
+.mac-carried {
+  position: absolute;
+  z-index: 75;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 80px;
+  opacity: 0.82;
+  pointer-events: none;
+}
+.mac-carried > b {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.mac-tile.mac-aimed > .mac-face {
+  filter: brightness(0.62);
+}
+.mac-tile.mac-aimed > em {
+  display: block;
+}
+
 /* 菜单 */
 .mac-menu {
   position: absolute;

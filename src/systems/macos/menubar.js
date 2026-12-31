@@ -1,4 +1,4 @@
-// 菜单栏：系统菜单、当前应用的菜单、右侧状态。菜单只是样子，除了「退出」「隐藏」「关闭窗口」。
+// 菜单栏：系统菜单、当前应用的菜单、右侧状态。菜单只是样子，除了「退出」「隐藏」「关闭窗口」「关机」。
 import { world } from '../../world.js';
 import { closeMenu, esc, FROST, glyph, make, popMenu } from './ui.js';
 
@@ -40,7 +40,7 @@ const WEEK = '日一二三四五六';
 export const clockText = (now) =>
   `${+now.slice(5, 7)}月${+now.slice(8, 10)}日 周${WEEK[new Date(now.slice(0, 10) + 'T00:00Z').getUTCDay()]} ${now.slice(11, 16)}`;
 
-export function createMenuBar(host, kit, { close, hide }) {
+export function createMenuBar(host, kit, { close, hide, shutdown }) {
   const el = make(`<header class="mac-bar" data-part="菜单栏"><nav></nav><div class="mac-status">
     <span class="mac-battery"><i></i></span><span class="mac-wifi" data-part="无线网图标">${glyph('wifi', 17)}</span><span>${glyph('search', 16, 2)}</span><span>${glyph('control', 17, 1.8)}</span><time></time>
   </div></header>`);
@@ -57,6 +57,7 @@ export function createMenuBar(host, kit, { close, hide }) {
     popMenu(host, menus[title], [tab.offsetLeft, el.offsetHeight + 1], (picked) => {
       lit(null);
       if (picked === '关闭窗口' || picked === '退出' + name) close(app, picked !== '关闭窗口');
+      if (picked === '关机…') shutdown();
       if (picked === '隐藏' + name || picked === '最小化') hide(app);
     });
     lit(tab);
@@ -119,6 +120,12 @@ export function createMenuBar(host, kit, { close, hide }) {
     clock,
     dismiss,
     wifi,
+    /** 点系统菜单里的「关机…」 */
+    async shutdown(hand) {
+      await hand.click(nav.firstElementChild);
+      await hand.wait(420);
+      await hand.click([...host.querySelectorAll('.mac-menu .mac-item')].find((one) => one.innerText.trim() === '关机…'));
+    },
     async net(off, hand) {
       if (world.net === !off) throw Error(off ? '已经断开了' : '已经连上网了');
       await hand.click(wifi);

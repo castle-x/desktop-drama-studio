@@ -52,6 +52,7 @@ export function grammar(project) {
   }
   // 「某某发图片 名字」：前面的写法和说话一样
   const sent = t => { const m = t.match(/^(.+?)发图片\s*[：:]?\s*(\S+)$/); return m && said(`${m[1]}：${m[2]}`, w => w !== 'me', (id, text, at) => ({ who: id, do: 'pic', ...at, text })) }
+  const helper = does('ask')[0], ai = helper ? appName(helper) : 'AI', isAi = text => Boolean(helper) && appOf(text) === helper
   const one = others[0]?.name ?? '对方', me = name('me') || '我', screen = people.find(p => p.screen)
 
   const all = [
@@ -82,6 +83,7 @@ export function grammar(project) {
     { do: 'answer', label: '接听', fill: '接听', show: () => '接听', read: t => t === '接听' ? { who: 'me', do: 'answer' } : null, write: () => '接听', seconds: () => 2 },
     { do: 'hangup', label: '挂断', fill: '挂断', show: () => '挂断', read: t => t === '挂断' ? { who: 'me', do: 'hangup' } : null, write: () => '挂断', seconds: () => 1.6 },
     { do: 'boot', label: '开机', fill: '开机', show: () => '开机', read: t => t === '开机' ? { who: 'me', do: 'boot' } : null, write: () => '开机', seconds: () => system.id === 'windows' ? 2.8 : system.touch ? 2.5 : 5 },
+    { do: 'shutdown', label: '关机', fill: '关机', show: () => '关机', read: t => t === '关机' ? { who: 'me', do: 'shutdown' } : null, write: () => '关机', seconds: () => 5 },
     { do: 'refresh', label: '刷新桌面', fill: '刷新桌面', show: l => '刷新桌面' + (l.n ? ` ${l.n} 次` : ''), read: t => { const m = t.match(/^刷新桌面\s*(?:([两2-5])\s*[次下])?$/); return m && { who: 'me', do: 'refresh', ...(m[1] && { n: m[1] === '两' ? 2 : +m[1] }) } }, write: l => '刷新桌面' + (l.n ? ` ${l.n} 次` : ''), seconds: l => 1.5 * (l.n ?? 1) },
     { do: 'net', label: '连接网络', fill: '连接网络', show: l => l.off ? '断开网络' : '连接网络', read: t => /^(连接|连上)(网络|无线网|网)$/.test(t) ? { who: 'me', do: 'net' } : /^(断开(网络|无线网)|断网)$/.test(t) ? { who: 'me', do: 'net', off: true } : null, write: l => l.off ? '断开网络' : '连接网络', seconds: () => 4 },
     { do: 'unlock', label: '解锁', fill: '解锁', show: () => '解锁', read: t => /^解锁(手机)?$/.test(t) ? { who: 'me', do: 'unlock' } : null, write: () => '解锁', seconds: () => 1.6 },
@@ -107,6 +109,12 @@ export function grammar(project) {
     { do: 'tags', label: '加话题', fill: '加话题 ', lead: () => '加话题', read: t => { const text = after('加话题', t); return text && { who: 'me', do: 'tags', text } }, write: l => '加话题 ' + l.text, seconds: l => 1.2 + typed(l) * .36 },
     { do: 'publish', label: '发布影片', fill: '发布影片', show: () => '发布影片', read: t => /^发布(影片|视频|作品)$/.test(t) ? { who: 'me', do: 'publish' } : null, write: () => '发布影片', seconds: () => 3 },
     { do: 'stats', label: '作品数据', fill: '作品数据 播放 12.8万 点赞 1.6万 评论 2315 分享 4087', lead: () => '最新作品的数字涨到', read: t => { const text = after('作品数据', t); return text && readStats(text).length ? { do: 'stats', text } : null }, write: l => '作品数据 ' + l.text, seconds: () => 3 },
+    // AI 助手：丢文件给它、问它，和它自己说话、敲命令、交文件。它的名字写在前面，跟着应用走
+    { do: 'drop', label: '丢文件给 AI', fill: `丢给 ${ai} `, lead: () => `把文件丢给 ${ai}`, read: t => { const m = t.match(/^丢给\s*(\S+)\s+(\S.*)$/); return m && isAi(m[1]) ? { who: 'me', do: 'drop', text: m[2].trim() } : null }, write: l => `丢给 ${ai} ${l.text}`, seconds: () => 4.4 },
+    { do: 'ask', label: '问 AI', fill: `问 ${ai}：`, lead: () => `问 ${ai}`, read: t => { const m = t.match(/^问\s*([^：:\n]{1,20})[：:]\s*([\s\S]+)$/); return m && isAi(m[1]) ? { who: 'me', do: 'ask', text: m[2].trim() } : null }, write: l => `问 ${ai}：${l.text}`, seconds: l => 2 + typed(l) * .28 },
+    { do: 'tool', label: 'AI 敲命令', fill: `${ai} 运行 `, lead: () => `${ai} 运行`, mono: true, read: t => { const m = t.match(/^(\S+)\s*运行\s+([\s\S]+)$/); return m && isAi(m[1]) ? { do: 'tool', text: m[2].trim() } : null }, write: l => `${ai} 运行 ${l.text}`, seconds: l => 1.4 + (l.text.split('\n').length - 1) * .26 },
+    { do: 'make', label: 'AI 交文件', fill: `${ai} 交出文件 `, lead: () => `${ai} 交出文件`, read: t => { const m = t.match(/^(\S+)\s*交出文件\s*([^\s/\\][^/\\]*)$/); return m && isAi(m[1]) ? { do: 'make', text: m[2].trim() } : null }, write: l => `${ai} 交出文件 ${l.text}`, seconds: () => .7 },
+    { do: 'tell', label: 'AI 回答', fill: ai + '：', lead: () => `${ai} 回答`, read: t => { const m = t.match(/^([^：:\n]{1,20})[：:]\s*([\s\S]+)$/); return m && isAi(m[1]) ? { do: 'tell', text: m[2].trim() } : null }, write: l => `${ai}：${l.text}`, seconds: l => .5 + typed(l) * .024 },
     { do: 'dial', label: '拨号上网', fill: '拨号', show: () => '点「连接」', read: t => t === '拨号' ? { who: 'me', do: 'dial' } : null, write: () => '拨号', seconds: () => 4 },
     { do: 'wait', always: true, label: '停顿', fill: '停顿 2 秒', show: l => `停顿 ${l.sec} 秒`, read: t => { const m = t.match(/^停顿\s*(\d+(?:\.\d+)?)/); return m && { do: 'wait', sec: +m[1] } }, write: l => `停顿 ${l.sec} 秒`, seconds: l => l.sec },
     { do: 'zoom', always: true, label: '特写', fill: '特写 屏幕时间 2.5 倍 2 秒', show: l => '特写 ' + close(l), read: t => { const m = t.match(/^特写\s*(屏幕时间|右上角时间|时间|最后一条记录|最后一句话)[\s，,]*(?:(\d+(?:\.\d+)?)\s*倍)?[\s，,]*(?:(\d+(?:\.\d+)?)\s*秒)?$/), l = m && { do: 'zoom', on: { 最后一条记录: 'log', 最后一句话: 'said' }[m[1]] ?? 'clock', z: +(m[2] ?? 2.5), sec: +(m[3] ?? 2) }; return l && l.z > 1 && l.z <= 3 && l.sec >= 1 ? l : null }, write: l => '特写 ' + close(l), seconds: l => l.sec },

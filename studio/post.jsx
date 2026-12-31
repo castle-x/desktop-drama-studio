@@ -51,7 +51,7 @@ export const soundsOf = (line, post) => placed(line, [...post.effects, ...line.o
 const hang = (line, x) => { const host = line.at(clamp(x, 0, line.all - .01)); return { line: host.l.id, off: Math.max(0, x - host.a) } }
 
 // 会动鼠标去点的句子，自动缩放就推到它们那里
-const CLICKS = ['open', 'song', 'volume', 'accept', 'receive', 'unzip', 'file', 'look', 'watch', 'upload', 'publish', 'trash']
+const CLICKS = ['open', 'song', 'volume', 'accept', 'receive', 'unzip', 'file', 'look', 'watch', 'upload', 'publish', 'trash', 'drop', 'shutdown']
 export function autoZoom(line) {
   const out = []
   for (const { s, l, a, b } of line.lines) {

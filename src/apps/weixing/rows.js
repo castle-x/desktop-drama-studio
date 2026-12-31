@@ -59,7 +59,7 @@ function picture(kit, m) {
 
 /** 收文件的卡片。收到多少由 progress 填，卡片自己不换，图标不会闪 */
 const fileCard = (kit, m) =>
-  `<div class="wx-file" data-go="file" data-id="${m.id}" data-part="文件消息"><div><span><b>${escape(m.file)}</b><em></em></span><span class="wx-icon">${kit.fileIcon?.(m.file) ?? ''}</span></div><i></i><small></small></div>`;
+  `<div class="wx-file" data-go="file" data-id="${m.id}" data-name="${escape(m.file)}" data-part="文件消息"><div><span><b>${escape(m.file)}</b><em></em></span><span class="wx-icon">${kit.fileIcon?.(m.file) ?? ''}</span></div><i></i><small></small></div>`;
 export function progress(kit, el, m) {
   const got = m.got ?? 1,
     size = kit.fileSize?.(m.file) ?? '',
