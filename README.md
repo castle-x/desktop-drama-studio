@@ -120,7 +120,7 @@ Windows 上把 `python3` 换成 `python`，把 `.venv/bin/python` 换成 `.venv\
 - 键盘声来自 [Bucklespring](https://github.com/zevv/bucklespring)，使用 GPL-2.0。
 - Windows XP、QQ2008 和千千静听的原版图片和提示音，版权归各自的权利人。
 
-本项目是用于拍摄的模拟界面，与 Windows、Android 等名称和标志所属的公司没有关联，也没有得到它们的认可。
+本项目免费开源，仅供学习和参考。
 
 ## 致谢
 
